@@ -72,6 +72,10 @@ export const views = {
                 name: 'PlotsPage',
                 path: 'plots',
             },
+            maps: {
+                name: 'MapsPage',
+                path: 'maps',
+            },
             years: {
                 name: 'PlantingYearsPage',
                 path: 'planting-years',

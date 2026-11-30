@@ -1,0 +1,99 @@
+<template>
+  <fr-page title="Maps">
+    <template #actions>
+      <span class="map-count text-medium-emphasis text-body-medium">
+        {{ shownCount }} of {{ maps.length }} maps
+      </span>
+    </template>
+
+    <fr-fade-in>
+      <fr-alert v-if="alert.isVisible" :type="alert.type" :text="alert.message" class="mb-4"/>
+    </fr-fade-in>
+
+    <fr-card flush>
+      <fr-data-table
+          :headers="headers"
+          :items="maps"
+          item-value="mapId"
+          :sort-by="[{ key: 'name', order: 'asc' }]"
+          :search="filter"
+          :items-per-page="-1"
+          hide-default-footer
+          no-data-text="No maps found"
+          @update:current-items="onShown"
+      >
+        <template #top>
+          <fr-text-field
+              v-model="filter"
+              prepend-inner-icon="mdi-magnify"
+              label="Filter maps"
+              clearable
+              hide-details
+          />
+        </template>
+        <template #item.size="{ item }">{{ sizeOf(item) }}</template>
+      </fr-data-table>
+    </fr-card>
+  </fr-page>
+</template>
+
+<script>
+import { mapActions, mapState } from "pinia";
+import {
+  FrAlert, FrCard, FrDataTable, FrFadeIn, FrPage, FrTextField,
+} from "@feral-auth/vue-components";
+import { useMapsStore } from "@/store";
+import { alertOf } from "@/store/alerts";
+import { formatSize } from "@/utils/display";
+import sorting from "@/utils/sorting";
+
+export default {
+  name: 'MapsPage',
+
+  components: {
+    FrAlert, FrCard, FrDataTable, FrFadeIn, FrPage, FrTextField,
+  },
+
+  data() {
+    return {
+      filter: '',
+      // How many rows the table shows: every map, or those the filter matches
+      shownCount: 0,
+      // Only the name sorts. The table's search matches each cell's value
+      // on its own, and a missing description matches nothing. Size isn't a
+      // field of the map, so the search never reads it
+      headers: [
+        { title: 'Name', key: 'name', sortRaw: sorting.byProperty('name') },
+        { title: 'Description', key: 'description', sortable: false },
+        { title: 'Size', key: 'size', sortable: false },
+      ],
+    };
+  },
+
+  computed: {
+    ...mapState(useMapsStore, ['maps']),
+
+    alert() {
+      return alertOf(useMapsStore());
+    },
+  },
+
+  methods: {
+    ...mapActions(useMapsStore, ['fetchMaps']),
+
+    sizeOf(map) {
+      return formatSize(map.lengthInInches, map.widthInInches);
+    },
+
+    // The table's rows after its search, sort and paging: with every map on
+    // one page, the maps the filter matches
+    onShown(rows) {
+      this.shownCount = rows.length;
+    },
+  },
+
+  mounted() {
+    this.fetchMaps();
+  },
+}
+</script>

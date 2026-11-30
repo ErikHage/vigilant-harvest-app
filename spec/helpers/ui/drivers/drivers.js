@@ -13,6 +13,7 @@ import { createGardenPageDriver } from './garden-page-driver';
 import { createHarvestsPageDriver } from './harvests-page-driver';
 import { createJournalPageDriver } from './journal-page-driver';
 import { createLoginPageDriver } from './login-page-driver';
+import { createMapsPageDriver } from './maps-page-driver';
 import { createPlantCategoriesPageDriver } from './plant-categories-page-driver';
 import { createPlantDetailsPageDriver } from './plant-details-page-driver';
 import { createPlantEditPageDriver } from './plant-edit-page-driver';
@@ -48,6 +49,7 @@ export function createDrivers(page) {
         feralLoginPage: createFeralLoginPageDriver(page),
         dashboardPage: createDashboardPageDriver(page),
         plotsPage: createPlotsPageDriver(page),
+        mapsPage: createMapsPageDriver(page),
         plantsPage: createPlantsPageDriver(page),
         plantDetailsPage: createPlantDetailsPageDriver(page),
         plantEditPage: createPlantEditPageDriver(page),

@@ -7,7 +7,7 @@ import { asGardener } from './support/sessions';
 import { status } from './support/status-codes';
 import {
     deleteActivitySchedule, deletePlant, deletePlantCategory, deletePlantSubcategory, deletePlanting,
-    deletePlantingYear, deletePlot, listActivitySchedules, listPlantCategories, listPlantingYears, listPlantings,
+    deletePlantingYear, deletePlot, deleteMap, listMaps, listActivitySchedules, listPlantCategories, listPlantingYears, listPlantings,
     listPlants, listPlots, logout, searchHarvests, deleteHarvest, listJournalEntries, deleteJournalEntry,
     listActivityLog, deleteActivityLogEntry,
 } from './support/service-client';
@@ -73,6 +73,15 @@ const kinds = {
         matches: (plot, listed) => [plot.friendlyName, ...plot.formerNames].includes(listed.friendlyName),
         remove: (token, listed) => deletePlot(token, listed.plotId),
         describe: plot => `the plot ${plot.friendlyName}`,
+    },
+    map: {
+        list: listMaps,
+        // A map renamed on the page is found by either name, saved or not.
+        // Its plots' places on it go with it, and its plots stay, so it
+        // needs no order against them
+        matches: (map, listed) => [map.name, ...map.formerNames].includes(listed.name),
+        remove: (token, listed) => deleteMap(token, listed.mapId),
+        describe: map => `the map ${map.name}`,
     },
     planting: {
         list: listPlantings,
@@ -251,6 +260,7 @@ async function endBrowserSession(page) {
  */
 export function createWorld(page) {
     const plotsByAlias = new Map();
+    const mapsByAlias = new Map();
     const plantingYearsByAlias = new Map();
     const categoriesByAlias = new Map();
     const subcategoriesByAlias = new Map();
@@ -265,7 +275,7 @@ export function createWorld(page) {
     const unsavedNamesByAlias = new Map();
     let unknownPlantingId;
     const aliasMaps = [
-        plotsByAlias, plantingYearsByAlias, categoriesByAlias, subcategoriesByAlias, plantsByAlias, schedulesByAlias,
+        plotsByAlias, mapsByAlias, plantingYearsByAlias, categoriesByAlias, subcategoriesByAlias, plantsByAlias, schedulesByAlias,
         plantingsByAlias, entriesByAlias, scheduleItemsByAlias, unsavedNamesByAlias,
     ];
     // Newest first, the order cleanup deletes in
@@ -324,6 +334,29 @@ export function createWorld(page) {
             Object.assign(plot, { friendlyName: madeUpName(alias), lengthInInches: 120, widthInInches: 36, plotType: 'Planter' });
             return copyOf(plot);
         },
+
+        /**
+         * As `newPlot`, for a map: 12' 6" long (west to east) by 3' wide
+         * (north to south), sizes that read in feet and inches both, with a
+         * description, and no plots on it.
+         */
+        newMap(alias) {
+            return remember('map', mapsByAlias, alias, {
+                name: madeUpName(alias),
+                formerNames: [],
+                description: 'Made up by the UI suite.',
+                lengthInInches: 150,
+                widthInInches: 36,
+            });
+        },
+
+        mapNamed: alias => known(mapsByAlias, alias, 'map', 'garden.hasMap'),
+
+        /**
+         * Text that no map's name or description holds: unique to the run, so
+         * not even another worker's map.
+         */
+        noSuchMapText: () => madeUpName('no-such-map'),
 
         /**
          * As `newPlot`, for a planting of the plant called `plantAlias` in the

@@ -10,6 +10,7 @@ import DashboardDefaultPage from "@/components/views/dashboard/DashboardDefaultP
 import PlantsPage from "@/components/views/dashboard/plants/PlantsPage.vue";
 import PlantEditPage from "@/components/views/dashboard/plants/PlantEditPage.vue";
 import PlotsPage from "@/components/views/dashboard/plots/PlotsPage.vue";
+import MapsPage from "@/components/views/dashboard/maps/MapsPage.vue";
 import PlantingsPage from "@/components/views/dashboard/plantings/PlantingsPage.vue";
 import GardenPage from "@/components/views/dashboard/garden/GardenPage.vue";
 import HarvestsPage from "@/components/views/dashboard/harvests/HarvestsPage.vue";
@@ -145,6 +146,14 @@ const routes = [
                 path: views.dashboard.children.plots.path,
                 name: views.dashboard.children.plots.name,
                 component: PlotsPage,
+                meta: {
+                    requiresAuthenticated: true,
+                },
+            },
+            {
+                path: views.dashboard.children.maps.path,
+                name: views.dashboard.children.maps.name,
+                component: MapsPage,
                 meta: {
                     requiresAuthenticated: true,
                 },

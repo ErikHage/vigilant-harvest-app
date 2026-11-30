@@ -29,6 +29,7 @@ const destinations = {
     activityLog: 'Activity Log',
     plants: 'Plants',
     plots: 'Plots',
+    maps: 'Maps',
     plantingYears: 'Years',
     plantings: 'Plantings',
     harvests: 'Harvests',

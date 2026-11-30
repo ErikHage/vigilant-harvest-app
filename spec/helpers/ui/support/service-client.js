@@ -71,6 +71,15 @@ export const upsertPlot = (token, plot) => garden('PUT', '/plots', { token, body
 
 export const deletePlot = (token, plotId) => garden('DELETE', `/plots/${plotId}`, { token });
 
+/** Every map, with its own fields only: no plots. */
+export const listMaps = token => garden('GET', '/maps', { token });
+
+/** The reply is the map, with its id. With no `plots`, nothing is placed on it. */
+export const insertMap = (token, map) => garden('POST', '/maps', { token, body: map });
+
+/** Answers 204. The plots placed on it are taken off it, and kept. */
+export const deleteMap = (token, mapId) => garden('DELETE', `/maps/${mapId}`, { token });
+
 export const listPlants = token => garden('GET', '/plants', { token });
 
 /** Creates a plant, or updates the one with `plant.plantId`; the reply is the plant. */

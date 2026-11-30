@@ -1,13 +1,13 @@
 import { createPinia, setActivePinia } from 'pinia';
 import * as stores from '@/store';
 
-// All 11 stores share one setAlertMessage action (src/store/alerts.js). One
+// All 12 stores share one setAlertMessage action (src/store/alerts.js). One
 // table tests it in each, here rather than in each store's spec, since each
 // store must keep its own timer
 const allStores = Object.entries(stores).filter(([name]) => /^use\w+Store$/.test(name));
 
 describe('setAlertMessage', () => {
-    it('is defined by all 11 stores', () => {
+    it('is defined by all 12 stores', () => {
         expect(allStores.map(([name]) => name)).toEqual([
             'useCommonStore',
             'useAuthenticationStore',
@@ -15,6 +15,7 @@ describe('setAlertMessage', () => {
             'useActivitySchedulesStore',
             'usePlantsStore',
             'usePlotsStore',
+            'useMapsStore',
             'usePlantingsStore',
             'useHarvestsStore',
             'useJournalStore',

@@ -13,6 +13,12 @@ export const user = () => required();
 /** A plot the test named, by its alias. */
 export const plot = () => required();
 
+/** A map the test named, by its alias. */
+export const map = () => required();
+
+/** Maps the test named, by their aliases, comma-separated. */
+export const maps = () => optional().multiple({ separator: ', ' });
+
 /** A single sign-on token feral never issued. The only kind a spec can name. */
 export const token = () => required().allowedValues('made-up');
 

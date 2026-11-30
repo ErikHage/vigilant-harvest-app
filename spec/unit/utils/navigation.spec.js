@@ -8,7 +8,7 @@ describe('navigation', () => {
             expect(titles(sectionsFor(true))).toEqual([
                 [undefined, ['Dashboard']],
                 ['Planning', ['Plan']],
-                ['Garden', ['Overview', 'Plots', 'Plants', 'Plantings', 'Harvests']],
+                ['Garden', ['Overview', 'Plots', 'Maps', 'Plants', 'Plantings', 'Harvests']],
                 ['Recordkeeping', ['Journal', 'Activity Log', 'Stats']],
                 ['Config', ['Years', 'Categories', 'Activity Schedules']],
             ]);
@@ -17,7 +17,7 @@ describe('navigation', () => {
         it('leaves out the year-specific pages without one, and the sections left empty', () => {
             expect(titles(sectionsFor(false))).toEqual([
                 [undefined, ['Dashboard']],
-                ['Garden', ['Plots', 'Plants']],
+                ['Garden', ['Plots', 'Maps', 'Plants']],
                 ['Config', ['Years', 'Categories', 'Activity Schedules']],
             ]);
         });
@@ -46,6 +46,7 @@ describe('navigation', () => {
         it('marks the link a page is at', () => {
             expect(activeViewFor('/dashboard/plants')).toBe('PlantsPage');
             expect(activeViewFor('/dashboard/activity-log')).toBe('ActivityLog');
+            expect(activeViewFor('/dashboard/maps')).toBe('MapsPage');
         });
 
         it('marks the link a page is under', () => {
@@ -85,6 +86,10 @@ describe('navigation', () => {
             expect(crumbsFor('/dashboard/plants', withYear)).toEqual([
                 { title: 'Garden', to: '/dashboard/garden' },
                 { title: 'Plants' },
+            ]);
+            expect(crumbsFor('/dashboard/maps', withYear)).toEqual([
+                { title: 'Garden', to: '/dashboard/garden' },
+                { title: 'Maps' },
             ]);
             expect(crumbsFor('/dashboard/activity-log', withYear)).toEqual([
                 { title: 'Recordkeeping', to: '/dashboard/journal' },

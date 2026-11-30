@@ -97,7 +97,7 @@ describe('App', () => {
 
             expect(drawerLinks(wrapper)).toEqual([
                 'Dashboard', 'Plan',
-                'Overview', 'Plots', 'Plants', 'Plantings', 'Harvests',
+                'Overview', 'Plots', 'Maps', 'Plants', 'Plantings', 'Harvests',
                 'Journal', 'Activity Log', 'Stats',
                 'Years', 'Categories', 'Activity Schedules',
             ]);
@@ -106,7 +106,7 @@ describe('App', () => {
         it('leaves the year-specific pages out of the drawer with no planting year', async () => {
             const { wrapper } = await mountApp({ plantingYear: null });
 
-            expect(drawerLinks(wrapper)).toEqual(['Dashboard', 'Plots', 'Plants', 'Years', 'Categories', 'Activity Schedules']);
+            expect(drawerLinks(wrapper)).toEqual(['Dashboard', 'Plots', 'Maps', 'Plants', 'Years', 'Categories', 'Activity Schedules']);
         });
 
         it('adds the year-specific pages once a year is chosen', async () => {
@@ -116,7 +116,7 @@ describe('App', () => {
             await flushPromises();
 
             expect(drawerLinks(wrapper)).toContain('Plan');
-            expect(drawerLinks(wrapper)).toHaveLength(13);
+            expect(drawerLinks(wrapper)).toHaveLength(14);
         });
 
         it("marks the page's link, or the link it's under", async () => {

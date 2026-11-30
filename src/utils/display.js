@@ -12,6 +12,23 @@ export const heatMap = {
 };
 
 /**
+ * A length in whole inches as feet and inches: `40'`, `12' 6"`, `6"`. A map
+ * and its plots are measured in inches, and a garden reads better in feet
+ */
+export function formatInches(inches) {
+    const feet = Math.floor(inches / 12);
+    const rest = inches % 12;
+    if (feet === 0) return `${rest}"`;
+    if (rest === 0) return `${feet}'`;
+    return `${feet}' ${rest}"`;
+}
+
+/** A length by a width, each as `formatInches` gives it: `40' × 30'`. */
+export function formatSize(lengthInInches, widthInInches) {
+    return `${formatInches(lengthInInches)} × ${formatInches(widthInInches)}`;
+}
+
+/**
  * A yes or no as words. The service stores a sowing yes or no as "1" or "0",
  * and climbing as a boolean; anything else, such as a sowing's free text
  * ("6 weeks before last frost"), is shown as it is.

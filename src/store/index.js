@@ -5,6 +5,7 @@ import storageUtils from "@/utils/storage-utils";
 import authenticationApi from "@/api/authentication-api";
 import plantsApi from "@/api/plants-api";
 import plotsApi from "@/api/plots-api";
+import mapsApi from "@/api/maps-api";
 import plantingsApi from "@/api/plantings-api";
 import harvestsApi from "@/api/harvests-api";
 import journalApi from "@/api/journal-api";
@@ -370,6 +371,27 @@ export const usePlotsStore = defineStore('plots', {
         return {
             plots: [],
             plotsById: {},
+            alertVisible: false,
+            alertType: 'success',
+            alertMessage: null,
+        };
+    },
+});
+
+export const useMapsStore = defineStore('maps', {
+    actions: {
+        async fetchMaps() {
+            try {
+                this.maps = await mapsApi.listMaps(storageUtils.tryToLoadTokenFromStorage());
+            } catch (err) {
+                this.setAlertMessage(err, 'error', 'error fetching maps');
+            }
+        },
+        setAlertMessage,
+    },
+    state: () => {
+        return {
+            maps: [],
             alertVisible: false,
             alertType: 'success',
             alertMessage: null,

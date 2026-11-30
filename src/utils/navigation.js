@@ -22,6 +22,7 @@ const allSections = [
         items: [
             { value: children.garden.name, title: 'Overview', icon: 'mdi-sprout-outline', to: pathTo('garden'), isYearSpecific: true },
             { value: children.plots.name, title: 'Plots', icon: 'mdi-vector-square', to: pathTo('plots') },
+            { value: children.maps.name, title: 'Maps', icon: 'mdi-map-outline', to: pathTo('maps') },
             { value: children.plants.name, title: 'Plants', icon: 'mdi-leaf', to: pathTo('plants') },
             { value: children.plantings.name, title: 'Plantings', icon: 'mdi-shovel', to: pathTo('plantings'), isYearSpecific: true },
             { value: children.harvests.name, title: 'Harvests', icon: 'mdi-basket', to: pathTo('harvests'), isYearSpecific: true },

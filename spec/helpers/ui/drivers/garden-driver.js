@@ -3,7 +3,7 @@ import { asGardener } from '../support/sessions';
 import {
     assignPlantSchedules, insertActivitySchedule, insertPlantCategory, insertPlantSubcategory, insertPlanting,
     insertJournalEntry, insertPlantingYear, listActivitySchedules, listHarvestTypes, listPlantCategories, listPlantings,
-    insertScheduleItem, listPlants, listPlots, performPlantingAction, upsertHarvests, upsertPlant, upsertPlot,
+    insertMap, insertScheduleItem, listPlants, listPlots, performPlantingAction, upsertHarvests, upsertPlant, upsertPlot,
 } from '../support/service-client';
 import { status } from '../support/status-codes';
 
@@ -58,6 +58,15 @@ export function createGardenDriver() {
 
             const reply = await asGardener(token => upsertPlot(token, {
                 friendlyName, lengthInInches, widthInInches, plotType, isActive: true,
+            }));
+            expectThat(answered(reply, status.created), 'the service to create it (201)', describe(reply), what);
+        },
+
+        async createMap({ name, description, lengthInInches, widthInInches }) {
+            const what = `arranging the map ${name}`;
+
+            const reply = await asGardener(token => insertMap(token, {
+                name, description, lengthInInches, widthInInches,
             }));
             expectThat(answered(reply, status.created), 'the service to create it (201)', describe(reply), what);
         },

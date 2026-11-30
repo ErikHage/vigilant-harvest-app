@@ -1,6 +1,6 @@
 import { asGardener } from './sessions';
 import {
-    listActivitySchedules, listPlantCategories, listPlantingYears, listPlantings, listPlants, listPlots,
+    listActivitySchedules, listMaps, listPlantCategories, listPlantingYears, listPlantings, listPlants, listPlots,
 } from './service-client';
 
 /**
@@ -16,7 +16,7 @@ const isFixtureYear = year => year >= FIXTURE_YEARS.min && year <= FIXTURE_YEARS
 
 /**
  * Each kind of thing the suite can leave behind, and how to see it in its
- * list. Harvests, journal entries, activity-log entries and schedule items
+ * list. A plot's place on a map goes with the map, or with the plot. Harvests, journal entries, activity-log entries and schedule items
  * have no list of their own: they hang off a planting, a year or a schedule
  * listed here, and the service's foreign keys tie them to it.
  */
@@ -24,6 +24,10 @@ const kinds = [
     {
         what: 'plot', list: listPlots,
         leftovers: plots => plots.filter(plot => isFixtureName(plot.friendlyName)).map(plot => plot.friendlyName),
+    },
+    {
+        what: 'map', list: listMaps,
+        leftovers: maps => maps.filter(map => isFixtureName(map.name)).map(map => map.name),
     },
     {
         what: 'plant', list: listPlants,

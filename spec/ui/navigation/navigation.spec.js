@@ -12,7 +12,7 @@ test.describe('The dashboard\'s drawer', () => {
     });
 
     test('leads to each page that doesn\'t depend on the year', async ({
-        dashboardPage, plantsPage, plotsPage, plantingYearsPage, plantCategoriesPage, activitySchedulesPage,
+        dashboardPage, plantsPage, plotsPage, mapsPage, plantingYearsPage, plantCategoriesPage, activitySchedulesPage,
     }) => {
         await dashboardPage.nav.goTo('page: plants');
         await plantsPage.checkIsShown();
@@ -20,7 +20,10 @@ test.describe('The dashboard\'s drawer', () => {
         await plantsPage.nav.goTo('page: plots');
         await plotsPage.checkIsShown();
 
-        await plotsPage.nav.goTo('page: plantingYears');
+        await plotsPage.nav.goTo('page: maps');
+        await mapsPage.checkIsShown();
+
+        await mapsPage.nav.goTo('page: plantingYears');
         await plantingYearsPage.checkIsShown();
 
         await plantingYearsPage.nav.goTo('page: plantCategories');

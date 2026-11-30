@@ -1,7 +1,7 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
 import {
-    arrangedStatus, category, entry, harvestType, item, leap, on, optionalPlot, optionalYear, plant, planting, plantings, plot,
+    arrangedStatus, category, entry, harvestType, item, leap, map, on, optionalPlot, optionalYear, plant, planting, plantings, plot,
     quantity, schedule, schedules, subcategory, tags, year,
 } from '../params';
 
@@ -17,6 +17,16 @@ export function createGarden(world, driver) {
             const params = parseDslArgs(args, { plot: plot() });
 
             await driver.createPlot(world.newPlot(params.plot));
+        },
+
+        /**
+         * There is a map called `map`, 12' 6" by 3', with a made-up
+         * description and no plots on it.
+         */
+        async hasMap(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.createMap(world.newMap(params.map));
         },
 
         /**

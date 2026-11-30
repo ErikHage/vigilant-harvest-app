@@ -1,4 +1,24 @@
-import { heatMap, yesOrNo } from '@/utils/display';
+import { formatInches, formatSize, heatMap, yesOrNo } from '@/utils/display';
+
+describe('formatInches', () => {
+    it.each([
+        [480, "40'"],
+        [150, `12' 6"`],
+        [12, "1'"],
+        [13, `1' 1"`],
+        [6, '6"'],
+        [1, '1"'],
+        [0, '0"'],
+    ])('reads %i inches as %s', (inches, words) => {
+        expect(formatInches(inches)).toBe(words);
+    });
+});
+
+describe('formatSize', () => {
+    it('reads a length by a width, each in feet and inches', () => {
+        expect(formatSize(480, 150)).toBe(`40' × 12' 6"`);
+    });
+});
 
 describe('heatMap', () => {
     it('has a colour for each score from 0 to 9', () => {
