@@ -36,6 +36,12 @@ describe('mapsApi', () => {
             },
         },
         {
+            name: 'deleteMap',
+            call: () => mapsApi.deleteMap('a-token', 'map-1'),
+            verb: 'delete',
+            url: `${serviceUrl}/maps/map-1`,
+        },
+        {
             name: 'listMaps',
             call: () => mapsApi.listMaps('a-token'),
             verb: 'get',

@@ -38,6 +38,27 @@ export function createMapDetailsPageDriver(page, pageErrors) {
     const card = page.getByRole('tooltip').locator('.map-plot-card');
 
     return {
+        /**
+         * Opens Delete Map, which names the map and says what becomes of its
+         * plots, which are kept, then clicks Delete, or Cancel when
+         * `confirm` is false, and waits for the dialog to close.
+         */
+        async deleteMap({ name, placements }, confirm) {
+            const what = `${confirm ? 'deleting' : 'not deleting'} the map ${name}`;
+            const dialog = page.getByRole('dialog');
+            const count = placements.length;
+            // The dialog's words for the plots, restated
+            const plotsKept = count === 0 ? 'It has no plots on it.'
+                : count === 1 ? 'Its plot is kept, free to place on another map.'
+                    : `Its ${count} plots are kept, free to place on another map.`;
+
+            await main.getByRole('button', { name: 'Delete', exact: true }).click();
+            await expectText(dialog.locator('.delete-map-question'), `Delete the map "${name}"?`, what);
+            await expectText(dialog.locator('.delete-map-plots'), plotsKept, what);
+            await dialog.getByRole('button', { name: confirm ? 'Delete' : 'Cancel', exact: true }).click();
+            await expectHidden(dialog, what);
+        },
+
         async edit() {
             await main.getByRole('link', { name: 'Edit', exact: true }).click();
         },

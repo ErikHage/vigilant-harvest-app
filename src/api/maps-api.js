@@ -58,8 +58,19 @@ async function updateMap(actorToken, mapId, map) {
     return response.data;
 }
 
+// Deletes the map. The plots placed on it are taken off it, and kept
+async function deleteMap(actorToken, mapId) {
+    const response = await axios.delete(`${vigilantHarvestServiceUrl.v0}/maps/${mapId}`, {
+        headers: {
+            'x-feral-auth-token': actorToken,
+        },
+    });
+    return response.data;
+}
+
 export default {
     createMap: withApiErrorHandling(createMap),
+    deleteMap: withApiErrorHandling(deleteMap),
     updateMap: withApiErrorHandling(updateMap),
     listMaps: withApiErrorHandling(listMaps),
     getMap: withApiErrorHandling(getMap),

@@ -1,6 +1,7 @@
 <template>
   <fr-page :title="shownMap?.name">
     <template v-if="shownMap" #actions>
+      <delete-map-dialog :map="shownMap" :on-submit="deleteAndLeave"/>
       <fr-btn prepend-icon="mdi-pencil" :to="editPath">Edit</fr-btn>
     </template>
 
@@ -32,6 +33,7 @@
 <script>
 import { mapActions, mapState } from "pinia";
 import { FrAlert, FrBtn, FrCard, FrFadeIn, FrPage, FrSpinner } from "@feral-auth/vue-components";
+import DeleteMapDialog from "@/components/maps/DeleteMapDialog.vue";
 import GardenMapDrawing from "@/components/maps/GardenMapDrawing.vue";
 import { useMapsStore } from "@/store";
 import { alertOf } from "@/store/alerts";
@@ -42,7 +44,7 @@ export default {
   name: 'MapDetailsPage',
 
   components: {
-    FrAlert, FrBtn, FrCard, FrFadeIn, FrPage, FrSpinner, GardenMapDrawing,
+    DeleteMapDialog, FrAlert, FrBtn, FrCard, FrFadeIn, FrPage, FrSpinner, GardenMapDrawing,
   },
 
   computed: {
@@ -72,7 +74,14 @@ export default {
   },
 
   methods: {
-    ...mapActions(useMapsStore, ['fetchMap']),
+    ...mapActions(useMapsStore, ['deleteMap', 'fetchMap']),
+
+    // Deletes the map, then goes back to the list. A failure rejects, so the
+    // confirmation stays open and says why
+    async deleteAndLeave() {
+      await this.deleteMap(this.mapId);
+      this.$router.push(`${views.dashboard.path}/maps`);
+    },
   },
 
   mounted() {

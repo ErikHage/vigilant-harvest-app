@@ -22,6 +22,24 @@ export function createMapDetailsPage(world, driver) {
     return {
         ...shellComponents(world),
 
+        /**
+         * Deletes the `map`, by Delete and then Delete in the confirmation,
+         * which names it and says its plots are kept. A map deleted goes back
+         * to the maps page.
+         */
+        async deleteMap(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.deleteMap(world.mapNamed(params.map), true);
+        },
+
+        /** Opens Delete for the `map`, checks it names it and its plots, as `deleteMap` does, and cancels. */
+        async cancelDeletingMap(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.deleteMap(world.mapNamed(params.map), false);
+        },
+
         /** Opens the map's edit page, by Edit. No parameters. */
         async edit(...args) {
             parseDslArgs(args, {});

@@ -198,4 +198,38 @@ describe('useMapsStore', () => {
             expect(store.alertMessage).toBe('error reading the other maps');
         });
     });
+
+    describe('deleteMap', () => {
+        it('deletes the map, and forgets it as the one last fetched', async () => {
+            mapsApi.getMap.mockResolvedValue(aMapWithPlots());
+            await store.fetchMap('map-1');
+            mapsApi.deleteMap.mockResolvedValue(undefined);
+
+            await store.deleteMap('map-1');
+
+            expect(mapsApi.deleteMap).toHaveBeenCalledWith('a-token', 'map-1');
+            expect(store.map).toBeNull();
+            expect(store.alertVisible).toBe(false);
+        });
+
+        it('keeps another map it last fetched', async () => {
+            mapsApi.getMap.mockResolvedValue(aMapWithPlots());
+            await store.fetchMap('map-1');
+            mapsApi.deleteMap.mockResolvedValue(undefined);
+
+            await store.deleteMap('map-2');
+
+            expect(store.map.mapId).toBe('map-1');
+        });
+
+        it('shows an alert, logs, and rejects, when it fails', async () => {
+            const err = httpError(500);
+            mapsApi.deleteMap.mockRejectedValue(err);
+
+            await expect(store.deleteMap('map-1')).rejects.toBe(err);
+
+            expect(store.alertMessage).toBe('error deleting map');
+            expect(consoleError).toHaveBeenCalledWith(err);
+        });
+    });
 });

@@ -7,6 +7,8 @@ import { mountWithPlugins } from '../../../../../helpers/mount';
 import { aMapWithPlots } from '../../../../../helpers/maps';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { linkPaths } from '../../../../../helpers/routers';
+import { isOpen, openAction, press } from '../../../../../helpers/action-dialogs';
+import { httpError } from '../../../../../helpers/http-errors';
 
 // A router at the map's own page, so the page reads its id from the route as
 // in the app, and its Edit link resolves
@@ -21,18 +23,20 @@ async function mapRouter(mapId) {
     });
     await router.push(`/dashboard/maps/${mapId}`);
     await router.isReady();
+    vi.spyOn(router, 'push');
     return router;
 }
 
 async function mountPage({ state = {}, mapId = 'map-1' } = {}) {
     const pinia = createTestingPinia({ initialState: { maps: { map: aMapWithPlots(), ...state } } });
     const store = useMapsStore(pinia);
+    const router = await mapRouter(mapId);
     const wrapper = mountWithPlugins(MapDetailsPage, {
-        global: { plugins: [pinia, await mapRouter(mapId)] },
+        global: { plugins: [pinia, router] },
         attachTo: document.body,
     });
     await flushPromises();
-    return { wrapper, store };
+    return { wrapper, store, router };
 }
 
 describe('MapDetailsPage', () => {
@@ -96,5 +100,26 @@ describe('MapDetailsPage', () => {
         const { wrapper } = await mountPage({ state: { map: null, loading: true } });
 
         expect(wrapper.find('.v-progress-circular').exists()).toBe(true);
+    });
+
+    it('deletes the map once confirmed, then goes back to the list', async () => {
+        const { wrapper, store, router } = await mountPage();
+
+        const dialog = await openAction(wrapper, 'Delete', 'Delete Map');
+        await press(dialog, 'Delete');
+
+        expect(store.deleteMap).toHaveBeenCalledWith('map-1');
+        expect(router.push).toHaveBeenCalledWith('/dashboard/maps');
+    });
+
+    it('stays on the map when the delete fails', async () => {
+        const { wrapper, store, router } = await mountPage();
+        store.deleteMap.mockRejectedValue(httpError(500));
+
+        const dialog = await openAction(wrapper, 'Delete', 'Delete Map');
+        await press(dialog, 'Delete');
+
+        expect(router.push).not.toHaveBeenCalledWith('/dashboard/maps');
+        expect(isOpen()).toBe(true);
     });
 });

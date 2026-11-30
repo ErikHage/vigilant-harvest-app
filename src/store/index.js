@@ -402,6 +402,19 @@ export const useMapsStore = defineStore('maps', {
                 throw err;
             }
         },
+        // Deletes the map, and forgets it if it's the one last fetched. A
+        // failure alerts, and rejects, so the confirmation stays open
+        async deleteMap(mapId) {
+            try {
+                await mapsApi.deleteMap(storageUtils.tryToLoadTokenFromStorage(), mapId);
+                if (this.map?.mapId === mapId) {
+                    this.map = null;
+                }
+            } catch (err) {
+                this.setAlertMessage(err, 'error', harvestUtils.upsertErrorMessage(err, 'error deleting map'));
+                throw err;
+            }
+        },
         // Which map each placed plot is on, by plot id, for every map but
         // `exceptMapId`: the service lists maps without their plots, so each
         // other map is read. Resolves to { plotId: mapName }; on a failure,
