@@ -11,6 +11,16 @@ describe('mapsApi', () => {
 
     describeServiceCalls([
         {
+            name: 'createMap',
+            // Only the fields the service takes for a new map: never an id, nor plots
+            call: () => mapsApi.createMap('a-token', {
+                mapId: 'ignored', name: 'Back garden', description: null, lengthInInches: 480, widthInInches: 360, plots: [],
+            }),
+            verb: 'post',
+            url: `${serviceUrl}/maps`,
+            body: { name: 'Back garden', description: null, lengthInInches: 480, widthInInches: 360 },
+        },
+        {
             name: 'listMaps',
             call: () => mapsApi.listMaps('a-token'),
             verb: 'get',

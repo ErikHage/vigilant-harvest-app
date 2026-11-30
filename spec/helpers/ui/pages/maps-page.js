@@ -16,6 +16,44 @@ export function createMapsPage(world, driver) {
             await driver.filter(world.mapNamed(params.map).name);
         },
 
+        /**
+         * Creates a map called `map` through Create Map, 12' 6" by 3', with a
+         * made-up description. A map created opens its own page.
+         */
+        async createMap(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.createMap(world.newMap(params.map));
+        },
+
+        /** Opens Create Map, entering nothing. No parameters. */
+        async openCreateDialog(...args) {
+            parseDslArgs(args, {});
+
+            await driver.openCreateDialog();
+        },
+
+        /** The open Create Map dialog offers Create only once a name and both sizes are given. No parameters. */
+        async checkCreateNeedsTheRequiredFields(...args) {
+            parseDslArgs(args, {});
+
+            await driver.withholdsCreateWithNothingEntered();
+        },
+
+        /** Tries to create another map with the name of the `map` the test named, which the service refuses. */
+        async createMapNamedLike(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.tryToCreateMap(world.mapNamed(params.map));
+        },
+
+        /** After `createMapNamedLike`: the dialog stays open, saying the name is taken, as does the page's alert. */
+        async checkCreateIsRejectedAsTaken(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.createIsRejectedAsTaken(world.mapNamed(params.map));
+        },
+
         /** Opens the `map`'s page from its name in the table. */
         async openMap(...args) {
             const params = parseDslArgs(args, { map: map() });

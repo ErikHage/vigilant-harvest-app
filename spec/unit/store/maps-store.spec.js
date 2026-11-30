@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { useMapsStore } from '@/store';
 import mapsApi from '@/api/maps-api';
-import { httpError } from '../../helpers/http-errors';
+import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors';
 import { aMap, aMapWithPlots } from '../../helpers/maps';
 
 vi.mock('@/api/maps-api');
@@ -100,6 +100,41 @@ describe('useMapsStore', () => {
 
             expect(store.alertMessage).toBe('error fetching map');
             expect(store.loading).toBe(false);
+        });
+    });
+
+    describe('createMap', () => {
+        const newMap = { name: 'Side yard', description: null, lengthInInches: 150, widthInInches: 36 };
+
+        it('saves the map, and resolves to it, with its id, with no alert and no reload', async () => {
+            const created = aMapWithPlots({ mapId: 'map-9', ...newMap }, []);
+            mapsApi.createMap.mockResolvedValue(created);
+
+            await expect(store.createMap(newMap)).resolves.toEqual(created);
+
+            expect(mapsApi.createMap).toHaveBeenCalledWith('a-token', newMap);
+            expect(mapsApi.listMaps).not.toHaveBeenCalled();
+            expect(store.alertVisible).toBe(false);
+        });
+
+        it("shows the service's reason for a refused map, and rejects", async () => {
+            const err = apiError(400, serviceErrorBody(400, 'A map called "Side yard" already exists'));
+            mapsApi.createMap.mockRejectedValue(err);
+
+            await expect(store.createMap(newMap)).rejects.toBe(err);
+
+            expect(store.alertMessage).toBe('A map called "Side yard" already exists');
+            expect(store.alertType).toBe('error');
+        });
+
+        it('shows an alert, logs, and rejects, when it fails otherwise', async () => {
+            const err = httpError(500);
+            mapsApi.createMap.mockRejectedValue(err);
+
+            await expect(store.createMap(newMap)).rejects.toBe(err);
+
+            expect(store.alertMessage).toBe('error creating map');
+            expect(consoleError).toHaveBeenCalledWith(err);
         });
     });
 });

@@ -1,4 +1,5 @@
-import { expectText, expectThat, expectVisible } from './assertions';
+import { expectDisabled, expectHidden, expectText, expectThat, expectVisible } from './assertions';
+import { saveIsRejectedSaying } from './page-alert';
 import { createRoutedPageDriver } from './routed-page-driver';
 import { escaped } from './urls';
 
@@ -30,6 +31,15 @@ export function createMapsPageDriver(page) {
     const rowOf = name => rows.filter({ has: page.locator('td:first-child', { hasText: exactly(name) }) });
     // Beside the title: "<shown> of <all> maps"
     const count = main.locator('.map-count');
+    const dialog = page.getByRole('dialog');
+    const create = dialog.getByRole('button', { name: 'Create', exact: true });
+
+    async function fillIn({ name, description, lengthInInches, widthInInches }) {
+        await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
+        await dialog.getByRole('textbox', { name: 'Description' }).fill(description);
+        await dialog.getByRole('spinbutton', { name: 'Length (inches)' }).fill(String(lengthInInches));
+        await dialog.getByRole('spinbutton', { name: 'Width (inches)' }).fill(String(widthInInches));
+    }
 
     return {
         ...createRoutedPageDriver(page, {
@@ -38,6 +48,41 @@ export function createMapsPageDriver(page) {
             // FrPage's title is a real heading, unlike the older pages' PageTitle
             marker: main => main.getByRole('heading', { level: 1, name: 'Maps', exact: true }),
         }),
+
+        async openCreateDialog() {
+            await main.getByRole('button', { name: 'Create Map' }).click();
+            await expectVisible(dialog.getByText('Create Map', { exact: true }), 'opening the Create Map dialog');
+        },
+
+        /** Creates the map through Create Map, and waits for the dialog to close. */
+        async createMap(map) {
+            const what = `creating the map ${map.name}`;
+
+            await this.openCreateDialog();
+            await fillIn(map);
+            await create.click();
+            await expectHidden(dialog, what);
+        },
+
+        /** Fills in Create Map with `map`'s details and clicks Create, and nothing more: a refused save keeps it open. */
+        async tryToCreateMap(map) {
+            await this.openCreateDialog();
+            await fillIn(map);
+            await create.click();
+        },
+
+        /** With nothing entered, the Create Map dialog withholds Create. */
+        async withholdsCreateWithNothingEntered() {
+            await expectDisabled(create, 'the Create Map dialog, before anything is entered');
+        },
+
+        /**
+         * The service refused the map for its name: the dialog stays open,
+         * saying so, as does the page's alert, which fades after three seconds.
+         */
+        async createIsRejectedAsTaken({ name }) {
+            await saveIsRejectedSaying(page, 'Map name already in use', `creating a second map called ${name}`);
+        },
 
         /** Opens the map's page from its name in the table, filtering to it first. */
         async openMap({ name }) {

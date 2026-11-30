@@ -380,6 +380,16 @@ export const usePlotsStore = defineStore('plots', {
 
 export const useMapsStore = defineStore('maps', {
     actions: {
+        // Resolves to the new map, with its id. A failure alerts, with the
+        // service's reason for a 400, and rejects, so the dialog stays open
+        async createMap(map) {
+            try {
+                return await mapsApi.createMap(storageUtils.tryToLoadTokenFromStorage(), map);
+            } catch (err) {
+                this.setAlertMessage(err, 'error', harvestUtils.upsertErrorMessage(err, 'error creating map'));
+                throw err;
+            }
+        },
         async fetchMaps() {
             try {
                 this.maps = await mapsApi.listMaps(storageUtils.tryToLoadTokenFromStorage());

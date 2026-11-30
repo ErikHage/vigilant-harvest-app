@@ -24,7 +24,24 @@ async function getMap(actorToken, mapId) {
     return response.data;
 }
 
+// Creates a map with no plots on it: its name, description and size. The
+// reply is the map, with its id
+async function createMap(actorToken, map) {
+    const response = await axios.post(`${vigilantHarvestServiceUrl.v0}/maps`, {
+        name: map.name,
+        description: map.description,
+        lengthInInches: map.lengthInInches,
+        widthInInches: map.widthInInches,
+    }, {
+        headers: {
+            'x-feral-auth-token': actorToken,
+        },
+    });
+    return response.data;
+}
+
 export default {
+    createMap: withApiErrorHandling(createMap),
     listMaps: withApiErrorHandling(listMaps),
     getMap: withApiErrorHandling(getMap),
 };

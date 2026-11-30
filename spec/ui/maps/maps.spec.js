@@ -46,3 +46,37 @@ test.describe('The maps page', () => {
         await mapsPage.breadcrumbs.checkLeadsToPage('section: Garden', 'page: Maps');
     });
 });
+
+test.describe('Creating a map', () => {
+    test.beforeEach(async ({ loginPage, dashboardPage, mapsPage }) => {
+        await loginPage.logIn('user: gardener');
+        await dashboardPage.checkIsShown();
+        await mapsPage.open();
+        await mapsPage.checkIsShown();
+    });
+
+    test('opens the new map, empty, and lists it', async ({ mapsPage, mapDetailsPage }) => {
+        await mapsPage.createMap('map: side');
+
+        await mapDetailsPage.checkIsShownFor('map: side');
+        await mapDetailsPage.checkShowsMap('map: side');
+        await mapDetailsPage.checkShowsNoPlots();
+        await mapDetailsPage.breadcrumbs.goTo('crumb: Maps');
+        await mapsPage.filter('map: side');
+        await mapsPage.checkListsOnly('map: side');
+    });
+
+    test('offers Create only once a name and both sizes are given', async ({ mapsPage }) => {
+        await mapsPage.openCreateDialog();
+
+        await mapsPage.checkCreateNeedsTheRequiredFields();
+    });
+
+    test('keeps the dialog open, saying why, for a name already taken', async ({ garden, mapsPage }) => {
+        await garden.hasMap('map: back');
+
+        await mapsPage.createMapNamedLike('map: back');
+
+        await mapsPage.checkCreateIsRejectedAsTaken('map: back');
+    });
+});

@@ -6,6 +6,9 @@ import { mountWithPlugins } from '../../../../../helpers/mount';
 import { inputLabelled } from '../../../../../helpers/fields';
 import { aMap } from '../../../../../helpers/maps';
 import { linkPaths, linkRouter } from '../../../../../helpers/routers';
+import { typeInto } from '../../../../../helpers/fields';
+import { isOpen, openAction, press } from '../../../../../helpers/action-dialogs';
+import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
 
 // As GET /maps sends them, in no order the page relies on
 const maps = [
@@ -18,12 +21,14 @@ const maps = [
 async function mountPage({ state = {}, errorHandler } = {}) {
     const pinia = createTestingPinia({ initialState: { maps: { maps, ...state } } });
     const store = useMapsStore(pinia);
+    const router = linkRouter();
+    vi.spyOn(router, 'push');
     const wrapper = mountWithPlugins(MapsPage, {
-        global: { plugins: [pinia, linkRouter()], ...(errorHandler ? { config: { errorHandler } } : {}) },
+        global: { plugins: [pinia, router], ...(errorHandler ? { config: { errorHandler } } : {}) },
         attachTo: document.body,
     });
     await flushPromises();
-    return { wrapper, store };
+    return { wrapper, store, router };
 }
 
 const rows = wrapper => wrapper.findAll('tbody tr').filter(row => row.findAll('td').length === 3)
@@ -119,5 +124,43 @@ describe('MapsPage', () => {
         const { wrapper } = await mountPage({ state: { alertVisible: true, alertType: 'error', alertMessage: 'error fetching maps' } });
 
         expect(wrapper.find('.v-alert').text()).toBe('error fetching maps');
+    });
+
+    describe('creating a map', () => {
+        afterEach(() => {
+            document.body.innerHTML = '';
+        });
+
+        async function createSideYard(wrapper) {
+            const dialog = await openAction(wrapper, 'Create Map', 'Create Map');
+            await typeInto(dialog, 'Name', 'Side yard');
+            await typeInto(dialog, 'Length (inches)', '150');
+            await typeInto(dialog, 'Width (inches)', '36');
+            await press(dialog, 'Create');
+        }
+
+        it('creates the map, then opens it', async () => {
+            const { wrapper, store, router } = await mountPage();
+            store.createMap.mockResolvedValue(aMap({ mapId: 'map-9', name: 'Side yard' }));
+
+            await createSideYard(wrapper);
+
+            expect(store.createMap).toHaveBeenCalledWith({
+                name: 'Side yard', description: null, lengthInInches: 150, widthInInches: 36,
+            });
+            expect(router.push).toHaveBeenCalledWith('/dashboard/maps/map-9');
+            expect(isOpen()).toBe(false);
+        });
+
+        // createMap alerts, and rejects, so the dialog stays open and says why
+        it('stays on the list, with the dialog open, when the save is refused', async () => {
+            const { wrapper, store, router } = await mountPage();
+            store.createMap.mockRejectedValue(apiError(400, serviceErrorBody(400, 'A map called "Side yard" already exists')));
+
+            await createSideYard(wrapper);
+
+            expect(router.push).not.toHaveBeenCalled();
+            expect(isOpen()).toBe(true);
+        });
     });
 });

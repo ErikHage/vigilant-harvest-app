@@ -22,6 +22,9 @@
           no-data-text="No maps found"
           @update:current-items="onShown"
       >
+        <template #actions>
+          <create-map-dialog :on-submit="createAndOpen"/>
+        </template>
         <template #top>
           <fr-text-field
               v-model="filter"
@@ -47,6 +50,7 @@ import { mapActions, mapState } from "pinia";
 import {
   FrAlert, FrCard, FrDataTable, FrFadeIn, FrPage, FrTextField,
 } from "@feral-auth/vue-components";
+import CreateMapDialog from "@/components/maps/CreateMapDialog.vue";
 import { useMapsStore } from "@/store";
 import { alertOf } from "@/store/alerts";
 import { views } from "@/utils/constants";
@@ -57,7 +61,7 @@ export default {
   name: 'MapsPage',
 
   components: {
-    FrAlert, FrCard, FrDataTable, FrFadeIn, FrPage, FrTextField,
+    CreateMapDialog, FrAlert, FrCard, FrDataTable, FrFadeIn, FrPage, FrTextField,
   },
 
   data() {
@@ -85,7 +89,14 @@ export default {
   },
 
   methods: {
-    ...mapActions(useMapsStore, ['fetchMaps']),
+    ...mapActions(useMapsStore, ['createMap', 'fetchMaps']),
+
+    // Creates the map, then opens it, to place plots on. A failure rejects,
+    // so the dialog stays open and says why
+    async createAndOpen(map) {
+      const created = await this.createMap(map);
+      this.$router.push(this.pathOf(created));
+    },
 
     // The map's own page
     pathOf(map) {
