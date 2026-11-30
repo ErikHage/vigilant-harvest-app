@@ -16,11 +16,21 @@
  * so the list isn't settled while the menu is still animating.
  */
 export async function chooseOption(page, select, option) {
+    await (await showOption(page, select, option)).click();
+}
+
+/**
+ * Opens the select and scrolls its menu until `option`, an option's name or
+ * a RegExp for it, is rendered, as `chooseOption` does, and returns the
+ * option, without choosing it: for a check of an option that can't be
+ * chosen. If it never renders, the returned locator finds nothing.
+ */
+export async function showOption(page, select, option) {
     await select.locator('xpath=..').click();
     // The open select names its menu; a closing one may still be shown
     const menu = page.locator(`[id="${await select.getAttribute('aria-controls')}"]`);
     const list = menu.getByRole('listbox');
-    const wanted = menu.getByRole('option', { name: option, exact: true });
+    const wanted = menu.getByRole('option', { name: option, exact: typeof option === 'string' });
 
     await settled(list);
     await list.evaluate(element => { element.scrollTop = 0; });
@@ -33,11 +43,11 @@ export async function chooseOption(page, select, option) {
         });
         await settled(list);
         if (!moved) {
-            // At the bottom: the click below fails, naming the option
+            // At the bottom: whatever acts on it next fails, naming the option
             break;
         }
     }
-    await wanted.click();
+    return wanted;
 }
 
 // Waits until the menu has stopped animating, and the list's height and the

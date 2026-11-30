@@ -390,6 +390,38 @@ export const useMapsStore = defineStore('maps', {
                 throw err;
             }
         },
+        // Saves the map and its whole layout, and keeps the reply as `map`. A
+        // failure alerts, with the service's reason for a 400 or 409, and
+        // rejects, so the editor keeps what was entered
+        async updateMap(mapId, map) {
+            try {
+                this.map = await mapsApi.updateMap(storageUtils.tryToLoadTokenFromStorage(), mapId, map);
+                return this.map;
+            } catch (err) {
+                this.setAlertMessage(err, 'error', harvestUtils.upsertErrorMessage(err, 'error saving map'));
+                throw err;
+            }
+        },
+        // Which map each placed plot is on, by plot id, for every map but
+        // `exceptMapId`: the service lists maps without their plots, so each
+        // other map is read. Resolves to { plotId: mapName }; on a failure,
+        // alerts and resolves to what it could read
+        async placementsElsewhere(exceptMapId) {
+            const token = storageUtils.tryToLoadTokenFromStorage();
+            const placed = {};
+            try {
+                const others = (await mapsApi.listMaps(token)).filter(map => map.mapId !== exceptMapId);
+                const read = await Promise.all(others.map(map => mapsApi.getMap(token, map.mapId)));
+                for (const map of read) {
+                    for (const plot of map.plots) {
+                        placed[plot.plotId] = map.name;
+                    }
+                }
+            } catch (err) {
+                this.setAlertMessage(err, 'error', 'error reading the other maps');
+            }
+            return placed;
+        },
         async fetchMaps() {
             try {
                 this.maps = await mapsApi.listMaps(storageUtils.tryToLoadTokenFromStorage());

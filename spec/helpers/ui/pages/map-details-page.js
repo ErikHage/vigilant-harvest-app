@@ -22,6 +22,13 @@ export function createMapDetailsPage(world, driver) {
     return {
         ...shellComponents(world),
 
+        /** Opens the map's edit page, by Edit. No parameters. */
+        async edit(...args) {
+            parseDslArgs(args, {});
+
+            await driver.edit();
+        },
+
         /** Opens the page of a map the service doesn't have. No parameters. */
         async openUnknown(...args) {
             parseDslArgs(args, {});

@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { useMapsStore } from '@/store';
 import mapsApi from '@/api/maps-api';
 import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors';
-import { aMap, aMapWithPlots } from '../../helpers/maps';
+import { aMap, aMapWithPlots, aPlacedPlot } from '../../helpers/maps';
 
 vi.mock('@/api/maps-api');
 
@@ -135,6 +135,67 @@ describe('useMapsStore', () => {
 
             expect(store.alertMessage).toBe('error creating map');
             expect(consoleError).toHaveBeenCalledWith(err);
+        });
+    });
+
+    describe('updateMap', () => {
+        const changes = {
+            name: 'Back garden', description: null, lengthInInches: 480, widthInInches: 360,
+            plots: [{ plotId: 'plot-1', x: 0, y: 0, rotated: false }],
+        };
+
+        it('saves the map, and keeps and resolves to the saved one', async () => {
+            const saved = aMapWithPlots();
+            mapsApi.updateMap.mockResolvedValue(saved);
+
+            await expect(store.updateMap('map-1', changes)).resolves.toEqual(saved);
+
+            expect(mapsApi.updateMap).toHaveBeenCalledWith('a-token', 'map-1', changes);
+            expect(store.map).toEqual(saved);
+            expect(store.alertVisible).toBe(false);
+        });
+
+        it("shows the service's reason for a refused layout, keeps the map it had, and rejects", async () => {
+            mapsApi.getMap.mockResolvedValue(aMapWithPlots());
+            await store.fetchMap('map-1');
+            const err = apiError(409, serviceErrorBody(409, 'Plot "North bed" is on another map'));
+            mapsApi.updateMap.mockRejectedValue(err);
+
+            await expect(store.updateMap('map-1', changes)).rejects.toBe(err);
+
+            expect(store.alertMessage).toBe('Plot "North bed" is on another map');
+            expect(store.map).toEqual(aMapWithPlots());
+        });
+
+        it('shows an alert, and rejects, when it fails otherwise', async () => {
+            mapsApi.updateMap.mockRejectedValue(httpError(500));
+
+            await expect(store.updateMap('map-1', changes)).rejects.toBeDefined();
+
+            expect(store.alertMessage).toBe('error saving map');
+        });
+    });
+
+    describe('placementsElsewhere', () => {
+        it('reads every other map, and says which map each plot on one is on', async () => {
+            mapsApi.listMaps.mockResolvedValue([aMap(), aMap({ mapId: 'map-2', name: 'Front garden' })]);
+            mapsApi.getMap.mockResolvedValue(aMapWithPlots({ mapId: 'map-2', name: 'Front garden' }, [
+                aPlacedPlot({ plotId: 'plot-7' }), aPlacedPlot({ plotId: 'plot-8' }),
+            ]));
+
+            await expect(store.placementsElsewhere('map-1'))
+                .resolves.toEqual({ 'plot-7': 'Front garden', 'plot-8': 'Front garden' });
+
+            expect(mapsApi.getMap).toHaveBeenCalledTimes(1);
+            expect(mapsApi.getMap).toHaveBeenCalledWith('a-token', 'map-2');
+        });
+
+        it('alerts, and resolves to nothing, when the maps cannot be read', async () => {
+            mapsApi.listMaps.mockRejectedValue(httpError(500));
+
+            await expect(store.placementsElsewhere('map-1')).resolves.toEqual({});
+
+            expect(store.alertMessage).toBe('error reading the other maps');
         });
     });
 });

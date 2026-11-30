@@ -21,6 +21,21 @@ describe('mapsApi', () => {
             body: { name: 'Back garden', description: null, lengthInInches: 480, widthInInches: 360 },
         },
         {
+            name: 'updateMap',
+            // The map's own fields and its layout, each plot's place alone: not
+            // the plot's details, nor its extents on the map
+            call: () => mapsApi.updateMap('a-token', 'map-1', {
+                mapId: 'ignored', name: 'Back garden', description: null, lengthInInches: 480, widthInInches: 360,
+                plots: [{ plotId: 'plot-1', x: 24, y: 36, rotated: true, friendlyName: 'North bed', lengthOnMap: 48 }],
+            }),
+            verb: 'patch',
+            url: `${serviceUrl}/maps/map-1`,
+            body: {
+                name: 'Back garden', description: null, lengthInInches: 480, widthInInches: 360,
+                plots: [{ plotId: 'plot-1', x: 24, y: 36, rotated: true }],
+            },
+        },
+        {
             name: 'listMaps',
             call: () => mapsApi.listMaps('a-token'),
             verb: 'get',

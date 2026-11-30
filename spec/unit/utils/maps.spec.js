@@ -1,7 +1,19 @@
 import {
-    colourOf, describePlot, drawingScale, gridLines, labelSize, legendOf, otherPlotTypeColour, plotTypeColours,
+    colourOf, describePlot, drawingScale, footprintOf, gridLines, labelSize, legendOf, otherPlotTypeColour, plotTypeColours,
 } from '@/utils/maps';
 import { aPlacedPlot } from '../../helpers/maps';
+
+describe('footprintOf', () => {
+    const plot = { lengthInInches: 96, widthInInches: 48 };
+
+    it("is a plot's length west to east and its width north to south", () => {
+        expect(footprintOf(plot, false)).toEqual({ lengthOnMap: 96, widthOnMap: 48 });
+    });
+
+    it('swaps them for a turned plot', () => {
+        expect(footprintOf(plot, true)).toEqual({ lengthOnMap: 48, widthOnMap: 96 });
+    });
+});
 
 describe('gridLines', () => {
     it('draws a line every foot inside the map, but not on its edges', () => {

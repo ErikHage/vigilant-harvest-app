@@ -154,6 +154,14 @@ describe('navigation', () => {
             ]);
         });
 
+        it("reads a map's edit page with the map linking to its page, then Edit", () => {
+            expect(crumbsFor('/dashboard/maps/m-1/edit', { ...withYear, records }).slice(1)).toEqual([
+                { title: 'Maps', to: '/dashboard/maps' },
+                { title: 'Back garden', to: '/dashboard/maps/m-1' },
+                { title: 'Edit' },
+            ]);
+        });
+
         it("stops at the list until the store holds this page's record", () => {
             const others = {
                 plantsById: {},
@@ -169,6 +177,7 @@ describe('navigation', () => {
             expect(lastOf('/dashboard/plantings/pl-1/details')).toEqual({ title: 'Plantings', to: '/dashboard/plantings' });
             expect(lastOf('/dashboard/planting-years/2025')).toEqual({ title: 'Years', to: '/dashboard/planting-years' });
             expect(lastOf('/dashboard/maps/m-1')).toEqual({ title: 'Maps', to: '/dashboard/maps' });
+            expect(lastOf('/dashboard/maps/m-1/edit')).toEqual({ title: 'Maps', to: '/dashboard/maps' });
             expect(lastOf('/dashboard/activity-schedules/s-1'))
                 .toEqual({ title: 'Activity Schedules', to: '/dashboard/activity-schedules' });
             expect(crumbsFor('/dashboard/plants/p-1/details', withYear).at(-1))

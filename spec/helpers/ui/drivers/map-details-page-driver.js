@@ -38,6 +38,10 @@ export function createMapDetailsPageDriver(page, pageErrors) {
     const card = page.getByRole('tooltip').locator('.map-plot-card');
 
     return {
+        async edit() {
+            await main.getByRole('link', { name: 'Edit', exact: true }).click();
+        },
+
         async openUnknown(mapId) {
             await openPath(page, `dashboard/maps/${mapId}`);
         },

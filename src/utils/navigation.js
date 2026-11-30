@@ -113,6 +113,15 @@ const pagesUnder = [
             String(records.plantingYear?.plantingYear) === year ? [{ title: year }] : [],
     },
     {
+        pattern: /^\/dashboard\/maps\/([^/]+)\/edit$/,
+        crumbs: ([mapId], records) => {
+            const map = records.map;
+            return map?.mapId === mapId
+                ? [{ title: map.name, to: `${pathTo('maps')}/${mapId}` }, { title: 'Edit' }]
+                : [];
+        },
+    },
+    {
         pattern: /^\/dashboard\/maps\/([^/]+)$/,
         crumbs: ([mapId], records) => {
             const map = records.map;

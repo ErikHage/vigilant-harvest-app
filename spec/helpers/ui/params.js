@@ -19,6 +19,12 @@ export const map = () => required();
 /** Maps the test named, by their aliases, comma-separated. */
 export const maps = () => optional().multiple({ separator: ', ' });
 
+/** Plots the test named, by their aliases, comma-separated. */
+export const plots = () => optional().multiple({ separator: ', ' });
+
+/** A place on a map, in whole inches east (`x`) or south (`y`) of its north-west corner. */
+export const position = () => required().asInteger();
+
 /** A map's length (west to east) or width (north to south), in whole inches. */
 export const mapInches = () => optional().asInteger();
 

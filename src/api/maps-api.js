@@ -40,8 +40,27 @@ async function createMap(actorToken, map) {
     return response.data;
 }
 
+// Saves a map's name, description and size, and replaces its whole layout
+// with `plots`, each { plotId, x, y, rotated }: a plot left out is taken off
+// the map. The reply is the map, with its plots
+async function updateMap(actorToken, mapId, map) {
+    const response = await axios.patch(`${vigilantHarvestServiceUrl.v0}/maps/${mapId}`, {
+        name: map.name,
+        description: map.description,
+        lengthInInches: map.lengthInInches,
+        widthInInches: map.widthInInches,
+        plots: map.plots.map(({ plotId, x, y, rotated }) => ({ plotId, x, y, rotated })),
+    }, {
+        headers: {
+            'x-feral-auth-token': actorToken,
+        },
+    });
+    return response.data;
+}
+
 export default {
     createMap: withApiErrorHandling(createMap),
+    updateMap: withApiErrorHandling(updateMap),
     listMaps: withApiErrorHandling(listMaps),
     getMap: withApiErrorHandling(getMap),
 };

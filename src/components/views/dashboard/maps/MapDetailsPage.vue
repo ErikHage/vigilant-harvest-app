@@ -1,5 +1,9 @@
 <template>
   <fr-page :title="shownMap?.name">
+    <template v-if="shownMap" #actions>
+      <fr-btn prepend-icon="mdi-pencil" :to="editPath">Edit</fr-btn>
+    </template>
+
     <!-- outside the v-if="shownMap", so a map that fails to load says so -->
     <fr-fade-in>
       <fr-alert v-if="alert.isVisible" :type="alert.type" :text="alert.message" class="mb-4"/>
@@ -27,17 +31,18 @@
 
 <script>
 import { mapActions, mapState } from "pinia";
-import { FrAlert, FrCard, FrFadeIn, FrPage, FrSpinner } from "@feral-auth/vue-components";
+import { FrAlert, FrBtn, FrCard, FrFadeIn, FrPage, FrSpinner } from "@feral-auth/vue-components";
 import GardenMapDrawing from "@/components/maps/GardenMapDrawing.vue";
 import { useMapsStore } from "@/store";
 import { alertOf } from "@/store/alerts";
+import { views } from "@/utils/constants";
 import { formatSize } from "@/utils/display";
 
 export default {
   name: 'MapDetailsPage',
 
   components: {
-    FrAlert, FrCard, FrFadeIn, FrPage, FrSpinner, GardenMapDrawing,
+    FrAlert, FrBtn, FrCard, FrFadeIn, FrPage, FrSpinner, GardenMapDrawing,
   },
 
   computed: {
@@ -55,6 +60,10 @@ export default {
     // earlier, nor any map when this one failed to load
     shownMap() {
       return this.map?.mapId === this.mapId ? this.map : null;
+    },
+
+    editPath() {
+      return `${views.dashboard.path}/maps/${this.mapId}/edit`;
     },
 
     size() {

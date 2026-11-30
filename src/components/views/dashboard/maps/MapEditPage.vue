@@ -1,0 +1,298 @@
+<template>
+  <fr-page :title="shownMap ? `Edit ${shownMap.name}` : undefined">
+    <template v-if="shownMap" #actions>
+      <fr-btn variant="text" :to="mapPath">Cancel</fr-btn>
+      <fr-btn :disabled="!isComplete" :loading="saving" @click="save">Save</fr-btn>
+    </template>
+
+    <!-- outside the v-if="shownMap", so a map that fails to load says so -->
+    <fr-fade-in>
+      <fr-alert v-if="alert.isVisible" :type="alert.type" :text="alert.message" class="mb-4"/>
+    </fr-fade-in>
+
+    <div v-if="loading && !shownMap" class="d-flex justify-center mt-10">
+      <fr-spinner/>
+    </div>
+
+    <template v-if="shownMap && form">
+      <fr-alert v-if="saveError" type="error" :text="saveError" class="save-error mb-4"/>
+
+      <fr-card title="Map" class="mb-4">
+        <fr-text-field v-model="form.name" label="Name" :rules="[rules.name]"/>
+        <fr-textarea v-model="form.description" label="Description" rows="2" auto-grow/>
+        <fr-text-field
+            v-model.number="form.lengthInInches"
+            label="Length (inches)"
+            type="number"
+            min="1"
+            :rules="[rules.size]"
+            :hint="sizeHint(form.lengthInInches, 'west to east')"
+            persistent-hint
+        />
+        <fr-text-field
+            v-model.number="form.widthInInches"
+            label="Width (inches)"
+            type="number"
+            min="1"
+            :rules="[rules.size]"
+            :hint="sizeHint(form.widthInInches, 'north to south')"
+            persistent-hint
+        />
+      </fr-card>
+
+      <fr-card title="Plots" flush class="mb-4">
+        <fr-table class="map-layout">
+          <thead>
+          <tr>
+            <th>Plot</th>
+            <th>From the west (inches)</th>
+            <th>From the north (inches)</th>
+            <th>Rotated</th>
+            <th></th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr v-for="placed in form.layout" :key="placed.plotId" class="map-layout__row">
+            <td class="map-layout__name">{{ nameOf(placed.plotId) }}</td>
+            <td>
+              <fr-text-field
+                  v-model.number="placed.x"
+                  :aria-label="`${nameOf(placed.plotId)} from the west`"
+                  type="number"
+                  min="0"
+                  :rules="[rules.position]"
+                  hide-details="auto"
+              />
+            </td>
+            <td>
+              <fr-text-field
+                  v-model.number="placed.y"
+                  :aria-label="`${nameOf(placed.plotId)} from the north`"
+                  type="number"
+                  min="0"
+                  :rules="[rules.position]"
+                  hide-details="auto"
+              />
+            </td>
+            <td>
+              <fr-toggle v-model="placed.rotated" :aria-label="`Rotate ${nameOf(placed.plotId)}`" hide-details/>
+            </td>
+            <td>
+              <fr-icon-btn icon="mdi-close" :label="`Remove ${nameOf(placed.plotId)}`" @click="remove(placed.plotId)"/>
+            </td>
+          </tr>
+          <tr v-if="form.layout.length === 0">
+            <td colspan="5" class="text-center text-medium-emphasis py-4">No plots on this map yet</td>
+          </tr>
+          </tbody>
+        </fr-table>
+        <div class="pa-4">
+          <fr-select
+              :model-value="null"
+              :items="unplacedPlots"
+              item-value="plotId"
+              :item-props="optionOf"
+              label="Add plot"
+              hide-details
+              @update:model-value="place"
+          />
+        </div>
+      </fr-card>
+
+      <fr-card title="Preview">
+        <garden-map-drawing :map="preview"/>
+      </fr-card>
+    </template>
+  </fr-page>
+</template>
+
+<script>
+import { mapActions, mapState } from "pinia";
+import {
+  FrAlert, FrBtn, FrCard, FrFadeIn, FrIconBtn, FrPage, FrSelect, FrSpinner, FrTable, FrTextarea, FrTextField, FrToggle,
+} from "@feral-auth/vue-components";
+import GardenMapDrawing from "@/components/maps/GardenMapDrawing.vue";
+import { useMapsStore, usePlotsStore } from "@/store";
+import { alertOf } from "@/store/alerts";
+import { views } from "@/utils/constants";
+import { formatInches } from "@/utils/display";
+import { hasText, isWholeNumber } from "@/utils/form-rules";
+import { footprintOf } from "@/utils/maps";
+import { saveFailureMessage } from "@/utils/save-failures";
+import sorting from "@/utils/sorting";
+
+/**
+ * Edits a map: its name, description and size, and its layout. Each placed
+ * plot has its corner's place, in inches from the map's north-west corner,
+ * and whether it's turned; a plot can be added, at the corner, or removed.
+ * A preview redraws the map as it's edited. Save sends it all at once. The
+ * service, not the page, checks the layout: a refused save keeps what was
+ * entered and gives the service's reason.
+ */
+export default {
+  name: 'MapEditPage',
+
+  components: {
+    FrAlert, FrBtn, FrCard, FrFadeIn, FrIconBtn, FrPage, FrSelect, FrSpinner, FrTable, FrTextarea, FrTextField,
+    FrToggle, GardenMapDrawing,
+  },
+
+  data() {
+    return {
+      // The map as edited, once loaded
+      form: null,
+      // The map each plot on another map is on, by plot id
+      elsewhere: {},
+      saving: false,
+      saveError: '',
+      rules: {
+        name: value => hasText(value) || 'A name is required',
+        size: value => isWholeNumber(value, 1) || 'A whole number of inches, at least 1',
+        position: value => isWholeNumber(value, 0) || 'A whole number of inches, 0 or more',
+      },
+    };
+  },
+
+  computed: {
+    ...mapState(useMapsStore, ['map', 'loading']),
+    ...mapState(usePlotsStore, ['plots', 'plotsById']),
+
+    alert() {
+      return alertOf(useMapsStore());
+    },
+
+    mapId() {
+      return this.$route.params.mapId;
+    },
+
+    mapPath() {
+      return `${views.dashboard.path}/maps/${this.mapId}`;
+    },
+
+    // The store's map, once it's this page's
+    shownMap() {
+      return this.map?.mapId === this.mapId ? this.map : null;
+    },
+
+    isComplete() {
+      return hasText(this.form?.name)
+          && isWholeNumber(this.form.lengthInInches, 1)
+          && isWholeNumber(this.form.widthInInches, 1)
+          && this.form.layout.every(placed => isWholeNumber(placed.x, 0) && isWholeNumber(placed.y, 0));
+    },
+
+    // Every plot not on this map, by name, to add
+    unplacedPlots() {
+      const placed = new Set(this.form.layout.map(each => each.plotId));
+      return [...this.plots].filter(plot => !placed.has(plot.plotId)).sort(sorting.sortByFriendlyName);
+    },
+
+    // The map as edited, as the drawing takes it. A size not yet valid
+    // keeps the saved one, and a plot not yet placed at a valid corner
+    // isn't drawn
+    preview() {
+      return {
+        mapId: this.mapId,
+        lengthInInches: isWholeNumber(this.form.lengthInInches, 1) ? Number(this.form.lengthInInches) : this.shownMap.lengthInInches,
+        widthInInches: isWholeNumber(this.form.widthInInches, 1) ? Number(this.form.widthInInches) : this.shownMap.widthInInches,
+        plots: this.form.layout
+            .filter(placed => isWholeNumber(placed.x, 0) && isWholeNumber(placed.y, 0) && this.plotOf(placed.plotId))
+            .map(placed => {
+              const plot = this.plotOf(placed.plotId);
+              return {
+                plotId: placed.plotId,
+                friendlyName: plot.friendlyName,
+                plotType: plot.plotType,
+                isActive: plot.isActive,
+                x: Number(placed.x),
+                y: Number(placed.y),
+                rotated: placed.rotated,
+                ...footprintOf(plot, placed.rotated),
+              };
+            }),
+      };
+    },
+  },
+
+  methods: {
+    ...mapActions(useMapsStore, ['fetchMap', 'updateMap', 'placementsElsewhere']),
+    ...mapActions(usePlotsStore, ['fetchPlots']),
+
+    // A plot's details: from the plots list, or, for a placed plot that
+    // isn't in it yet, from the map
+    plotOf(plotId) {
+      return this.plotsById[plotId] ?? this.shownMap.plots.find(plot => plot.plotId === plotId);
+    },
+
+    nameOf(plotId) {
+      return this.plotOf(plotId)?.friendlyName ?? plotId;
+    },
+
+    // An option to add: inactive plots say so, and a plot on another map
+    // says which, and can't be chosen
+    optionOf(plot) {
+      const onMap = this.elsewhere[plot.plotId];
+      return {
+        title: plot.isActive ? plot.friendlyName : `${plot.friendlyName} (inactive)`,
+        subtitle: onMap ? `on ${onMap}` : undefined,
+        disabled: onMap !== undefined,
+      };
+    },
+
+    sizeHint(inches, direction) {
+      return isWholeNumber(inches, 1) ? `${formatInches(Number(inches))}, ${direction}` : direction;
+    },
+
+    // Placed at the map's north-west corner, not turned, to be moved from there
+    place(plotId) {
+      if (plotId) {
+        this.form.layout.push({ plotId, x: 0, y: 0, rotated: false });
+      }
+    },
+
+    remove(plotId) {
+      this.form.layout = this.form.layout.filter(placed => placed.plotId !== plotId);
+    },
+
+    async save() {
+      this.saving = true;
+      this.saveError = '';
+      try {
+        await this.updateMap(this.mapId, {
+          name: this.form.name,
+          // none, rather than blank
+          description: hasText(this.form.description) ? this.form.description : null,
+          lengthInInches: Number(this.form.lengthInInches),
+          widthInInches: Number(this.form.widthInInches),
+          plots: this.form.layout.map(placed => ({
+            plotId: placed.plotId, x: Number(placed.x), y: Number(placed.y), rotated: placed.rotated,
+          })),
+        });
+        this.$router.push(this.mapPath);
+      } catch (err) {
+        this.saveError = saveFailureMessage(err);
+      } finally {
+        this.saving = false;
+      }
+    },
+  },
+
+  async mounted() {
+    const [, , elsewhere] = await Promise.all([
+      this.fetchMap(this.mapId),
+      this.fetchPlots(),
+      this.placementsElsewhere(this.mapId),
+    ]);
+    this.elsewhere = elsewhere ?? {};
+    if (this.shownMap) {
+      this.form = {
+        name: this.shownMap.name,
+        description: this.shownMap.description ?? '',
+        lengthInInches: this.shownMap.lengthInInches,
+        widthInInches: this.shownMap.widthInInches,
+        layout: this.shownMap.plots.map(({ plotId, x, y, rotated }) => ({ plotId, x, y, rotated })),
+      };
+    }
+  },
+}
+</script>

@@ -9,6 +9,17 @@ const FOOT = 12;
 const TEN_FEET = 120;
 
 /**
+ * A plot's extents on a map: its length runs west to east and its width north
+ * to south, swapped when it's turned. The service sends these for a saved
+ * layout; the editor's preview works them out for one not yet saved.
+ */
+export function footprintOf({ lengthInInches, widthInInches }, rotated) {
+    return rotated
+        ? { lengthOnMap: widthInInches, widthOnMap: lengthInInches }
+        : { lengthOnMap: lengthInInches, widthOnMap: widthInInches };
+}
+
+/**
  * The grid's lines inside a map: one every foot, each across the whole map.
  * `major` marks every tenth foot, drawn stronger, so a large map still reads.
  * The map's own edges are not grid lines.

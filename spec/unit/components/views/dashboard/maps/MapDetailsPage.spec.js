@@ -5,12 +5,30 @@ import GardenMapDrawing from '@/components/maps/GardenMapDrawing.vue';
 import { useMapsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { aMapWithPlots } from '../../../../../helpers/maps';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { linkPaths } from '../../../../../helpers/routers';
+
+// A router at the map's own page, so the page reads its id from the route as
+// in the app, and its Edit link resolves
+async function mapRouter(mapId) {
+    const empty = { render: () => null };
+    const router = createRouter({
+        history: createMemoryHistory(),
+        routes: [
+            { path: '/dashboard/maps/:mapId', component: empty },
+            { path: '/:path(.*)*', component: empty },
+        ],
+    });
+    await router.push(`/dashboard/maps/${mapId}`);
+    await router.isReady();
+    return router;
+}
 
 async function mountPage({ state = {}, mapId = 'map-1' } = {}) {
     const pinia = createTestingPinia({ initialState: { maps: { map: aMapWithPlots(), ...state } } });
     const store = useMapsStore(pinia);
     const wrapper = mountWithPlugins(MapDetailsPage, {
-        global: { plugins: [pinia], mocks: { $route: { params: { mapId } } } },
+        global: { plugins: [pinia, await mapRouter(mapId)] },
         attachTo: document.body,
     });
     await flushPromises();
@@ -35,6 +53,12 @@ describe('MapDetailsPage', () => {
         expect(wrapper.find('.map-description').text()).toBe('Behind the house');
         expect(wrapper.find('.map-size-summary').text()).toBe(`40' × 30'`);
         expect(wrapper.findComponent(GardenMapDrawing).props('map').mapId).toBe('map-1');
+    });
+
+    it('links to the map\'s edit page', async () => {
+        const { wrapper } = await mountPage();
+
+        expect(linkPaths(wrapper)).toEqual(['/dashboard/maps/map-1/edit']);
     });
 
     it('leaves out a description the map has none of', async () => {

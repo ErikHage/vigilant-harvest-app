@@ -373,6 +373,53 @@ export function createWorld(page) {
             };
         },
 
+        /**
+         * Makes up a new name, description and size for the map called
+         * `alias` (30' by 20'), and remembers them as the map's from now on.
+         * Cleanup finds the map by its old name too, in case they're never
+         * saved.
+         */
+        editMap(alias) {
+            known(mapsByAlias, alias, 'map', 'garden.hasMap');
+            const map = mapsByAlias.get(alias);
+            map.formerNames.push(map.name);
+            Object.assign(map, {
+                name: madeUpName(alias), description: 'Edited by the UI suite.', lengthInInches: 360, widthInInches: 240,
+            });
+            return this.mapNamed(alias);
+        },
+
+        /**
+         * Remembers a change to the layout of the map called `alias`, made on
+         * its edit page, as the map's from now on: `place` puts the plot
+         * called `plotAlias` at the north-west corner, unturned; `move` gives
+         * it `x` and `y`; `turn` turns it, or turns it back; `remove` takes it
+         * off. The test should save it, or not check the map after.
+         */
+        changeLayout(alias, plotAlias, change, { x, y } = {}) {
+            known(mapsByAlias, alias, 'map', 'garden.hasMap');
+            known(plotsByAlias, plotAlias, 'plot', 'garden.hasPlot');
+            const map = mapsByAlias.get(alias);
+            const placed = map.layout.find(each => each.alias === plotAlias);
+            if (change === 'place') {
+                if (placed) {
+                    throw new Error(`the plot "${plotAlias}" is on the map "${alias}" already`);
+                }
+                map.layout.push({ alias: plotAlias, x: 0, y: 0, rotated: false });
+                return;
+            }
+            if (!placed) {
+                throw new Error(`the plot "${plotAlias}" isn't on the map "${alias}" in this test -- place it first`);
+            }
+            if (change === 'move') {
+                Object.assign(placed, { x, y });
+            } else if (change === 'turn') {
+                placed.rotated = !placed.rotated;
+            } else {
+                map.layout = map.layout.filter(each => each !== placed);
+            }
+        },
+
         /** A map id the service has never issued, remembered for the step that checks it. */
         newUnknownMapId() {
             unknownMapId = randomUUID();

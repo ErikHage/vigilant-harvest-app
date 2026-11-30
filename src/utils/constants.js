@@ -79,6 +79,10 @@ export const views = {
                     name: 'MapDetailsPage',
                     path: 'maps/:mapId',
                 },
+                edit: {
+                    name: 'MapEditPage',
+                    path: 'maps/:mapId/edit',
+                },
             },
             years: {
                 name: 'PlantingYearsPage',

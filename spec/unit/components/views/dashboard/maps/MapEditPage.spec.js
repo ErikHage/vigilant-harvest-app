@@ -1,0 +1,205 @@
+import { flushPromises } from '@vue/test-utils';
+import { createTestingPinia } from '@pinia/testing';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { FrSelect } from '@feral-auth/vue-components';
+import MapEditPage from '@/components/views/dashboard/maps/MapEditPage.vue';
+import GardenMapDrawing from '@/components/maps/GardenMapDrawing.vue';
+import { useMapsStore, usePlotsStore } from '@/store';
+import { mountWithPlugins } from '../../../../../helpers/mount';
+import { buttonLabelled } from '../../../../../helpers/fields';
+import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
+import { aMapWithPlots, aPlacedPlot } from '../../../../../helpers/maps';
+import { linkPaths } from '../../../../../helpers/routers';
+
+// The plots as GET /plots sends them: the bed and the fig are on this map
+const plot = (plotId, friendlyName, overrides = {}) => ({
+    plotId, friendlyName, lengthInInches: 96, widthInInches: 48, plotType: 'Raised Bed', isActive: true, ...overrides,
+});
+const plots = [
+    plot('plot-1', 'North bed'),
+    plot('plot-2', 'Fig', { lengthInInches: 36, widthInInches: 60, plotType: 'Tree' }),
+    plot('plot-3', 'Lettuce bed'),
+    plot('plot-4', 'Old bed', { isActive: false }),
+    plot('plot-5', 'Apple', { plotType: 'Tree' }),
+];
+const theMap = aMapWithPlots({}, [
+    aPlacedPlot(),
+    aPlacedPlot({ plotId: 'plot-2', friendlyName: 'Fig', plotType: 'Tree', x: 300, y: 120, rotated: true, lengthOnMap: 60, widthOnMap: 36 }),
+]);
+
+// A router at the map's edit page, so the page reads its id from the route
+async function editRouter(mapId) {
+    const empty = { render: () => null };
+    const router = createRouter({
+        history: createMemoryHistory(),
+        routes: [
+            { path: '/dashboard/maps/:mapId/edit', component: empty },
+            { path: '/:path(.*)*', component: empty },
+        ],
+    });
+    await router.push(`/dashboard/maps/${mapId}/edit`);
+    await router.isReady();
+    vi.spyOn(router, 'push');
+    return router;
+}
+
+async function mountPage({ map = theMap, mapId = 'map-1', elsewhere = { 'plot-5': 'Front garden' }, state = {} } = {}) {
+    const pinia = createTestingPinia({
+        initialState: {
+            maps: { map, ...state },
+            plots: { plots, plotsById: Object.fromEntries(plots.map(each => [each.plotId, each])) },
+        },
+    });
+    const maps = useMapsStore(pinia);
+    maps.placementsElsewhere.mockResolvedValue(elsewhere);
+    const router = await editRouter(mapId);
+    const wrapper = mountWithPlugins(MapEditPage, { global: { plugins: [pinia, router] }, attachTo: document.body });
+    await flushPromises();
+    return { wrapper, maps, plotsStore: usePlotsStore(pinia), router };
+}
+
+const rows = wrapper => wrapper.findAll('.map-layout__row').map(row => ({
+    name: row.find('.map-layout__name').text(),
+    x: row.find('input[aria-label$="from the west"]').element.value,
+    y: row.find('input[aria-label$="from the north"]').element.value,
+    rotated: row.find('input[aria-label^="Rotate"]').element.checked,
+}));
+const previewPlots = wrapper => wrapper.findComponent(GardenMapDrawing).props('map').plots
+    .map(({ friendlyName, x, y, lengthOnMap, widthOnMap }) => [friendlyName, x, y, lengthOnMap, widthOnMap]);
+const save = wrapper => buttonLabelled(wrapper, 'Save');
+const addPlot = async (wrapper, plotId) => {
+    wrapper.findComponent(FrSelect).vm.$emit('update:modelValue', plotId);
+    await flushPromises();
+};
+
+describe('MapEditPage', () => {
+    afterEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it('loads the map, the plots, and where the other maps place theirs', async () => {
+        const { maps, plotsStore } = await mountPage();
+
+        expect(maps.fetchMap).toHaveBeenCalledWith('map-1');
+        expect(plotsStore.fetchPlots).toHaveBeenCalled();
+        expect(maps.placementsElsewhere).toHaveBeenCalledWith('map-1');
+    });
+
+    it('starts from the map as saved', async () => {
+        const { wrapper } = await mountPage();
+
+        expect(wrapper.find('h1').text()).toBe('Edit Back garden');
+        expect(wrapper.find('input[type="text"]').element.value).toBe('Back garden');
+        expect(rows(wrapper)).toEqual([
+            { name: 'North bed', x: '24', y: '36', rotated: false },
+            { name: 'Fig', x: '300', y: '120', rotated: true },
+        ]);
+        expect(previewPlots(wrapper)).toEqual([['North bed', 24, 36, 96, 48], ['Fig', 300, 120, 60, 36]]);
+    });
+
+    it("offers every plot not on the map, by name, an inactive one marked, and one on another map withheld, saying which", async () => {
+        const { wrapper } = await mountPage();
+
+        // FrSelect passes its attributes on to Vuetify's select
+        const { items, 'item-props': itemProps } = wrapper.findComponent(FrSelect).vm.$attrs;
+        const options = items.map(item => ({ value: item.plotId, ...itemProps(item) }));
+
+        expect(options).toEqual([
+            { value: 'plot-5', title: 'Apple', subtitle: 'on Front garden', disabled: true },
+            { value: 'plot-3', title: 'Lettuce bed', subtitle: undefined, disabled: false },
+            { value: 'plot-4', title: 'Old bed (inactive)', subtitle: undefined, disabled: false },
+        ]);
+    });
+
+    it('places an added plot at the north-west corner, unturned, and draws it', async () => {
+        const { wrapper } = await mountPage();
+
+        await addPlot(wrapper, 'plot-3');
+
+        expect(rows(wrapper).at(-1)).toEqual({ name: 'Lettuce bed', x: '0', y: '0', rotated: false });
+        expect(previewPlots(wrapper).at(-1)).toEqual(['Lettuce bed', 0, 0, 96, 48]);
+        expect(wrapper.findComponent(FrSelect).vm.$attrs.items.map(item => item.plotId)).not.toContain('plot-3');
+    });
+
+    it('takes a removed plot off the layout and the preview', async () => {
+        const { wrapper } = await mountPage();
+
+        await wrapper.find('button[aria-label="Remove North bed"]').trigger('click');
+
+        expect(rows(wrapper).map(row => row.name)).toEqual(['Fig']);
+        expect(previewPlots(wrapper).map(([name]) => name)).toEqual(['Fig']);
+    });
+
+    it("moves a plot, and turning it swaps its extents, in the preview", async () => {
+        const { wrapper } = await mountPage();
+
+        const row = wrapper.findAll('.map-layout__row')[0];
+        await row.find('input[aria-label="North bed from the west"]').setValue('48');
+        await row.find('input[aria-label="Rotate North bed"]').setValue(true);
+        await flushPromises();
+
+        expect(previewPlots(wrapper)[0]).toEqual(['North bed', 48, 36, 48, 96]);
+    });
+
+    it.each([
+        ['a blank place', wrapper => wrapper.find('input[aria-label="Fig from the north"]').setValue('')],
+        ['a place west of the map', wrapper => wrapper.find('input[aria-label="Fig from the north"]').setValue('-1')],
+        ['no name', wrapper => wrapper.find('input[type="text"]').setValue('  ')],
+    ])('withholds Save with %s', async (_, change) => {
+        const { wrapper } = await mountPage();
+        expect(save(wrapper).attributes('disabled')).toBeUndefined();
+
+        await change(wrapper);
+        await flushPromises();
+
+        expect(save(wrapper).attributes('disabled')).toBeDefined();
+    });
+
+    it('saves the map and its whole layout, then goes back to the map', async () => {
+        const { wrapper, maps, router } = await mountPage();
+        await addPlot(wrapper, 'plot-3');
+        await wrapper.find('button[aria-label="Remove North bed"]').trigger('click');
+
+        await save(wrapper).trigger('click');
+        await flushPromises();
+
+        expect(maps.updateMap).toHaveBeenCalledWith('map-1', {
+            name: 'Back garden', description: 'Behind the house', lengthInInches: 480, widthInInches: 360,
+            plots: [
+                { plotId: 'plot-2', x: 300, y: 120, rotated: true },
+                { plotId: 'plot-3', x: 0, y: 0, rotated: false },
+            ],
+        });
+        expect(router.push).toHaveBeenCalledWith('/dashboard/maps/map-1');
+    });
+
+    it("stays, with what was entered, and gives the service's reason, when the save is refused", async () => {
+        const { wrapper, maps, router } = await mountPage();
+        maps.updateMap.mockRejectedValue(apiError(400, serviceErrorBody(400, 'Plots "North bed" and "Lettuce bed" overlap')));
+        await addPlot(wrapper, 'plot-3');
+
+        await save(wrapper).trigger('click');
+        await flushPromises();
+
+        expect(router.push).not.toHaveBeenCalled();
+        expect(wrapper.find('.save-error').text()).toBe('Plots "North bed" and "Lettuce bed" overlap');
+        expect(rows(wrapper).map(row => row.name)).toEqual(['North bed', 'Fig', 'Lettuce bed']);
+    });
+
+    it('cancels back to the map', async () => {
+        const { wrapper } = await mountPage();
+
+        expect(linkPaths(wrapper)).toContain('/dashboard/maps/map-1');
+    });
+
+    it("shows nothing of another map the store holds, only the store's alert", async () => {
+        const { wrapper } = await mountPage({
+            mapId: 'no-such-map',
+            state: { alertVisible: true, alertType: 'error', alertMessage: 'Map not found' },
+        });
+
+        expect(wrapper.find('h1').exists()).toBe(false);
+        expect(wrapper.find('.map-layout').exists()).toBe(false);
+        expect(wrapper.find('.v-alert').text()).toBe('Map not found');
+    });
+});
