@@ -50,4 +50,24 @@ test.describe('The plots page', () => {
 
         await plotsPage.checkCreateNeedsTheRequiredFields();
     });
+
+    // The service checks a placed plot's new size against its map, and
+    // refuses one that overlaps a neighbour (409). The dialog gave only
+    // "Couldn't save" for a 409 until garden maps phase 4
+    test("keeps the dialog open, giving the service's reason, for a size that won't fit the plot's map", async ({
+        garden, plotsPage,
+    }) => {
+        await garden.hasPlot('plot: bed');
+        await garden.hasPlot('plot: fig');
+        // The edit makes the bed 10' by 3': past its neighbour's west edge
+        await garden.hasMap('map: back', 'length: 240', 'width: 120',
+            'plot: bed', 'x: 0', 'y: 0',
+            'plot: fig', 'x: 96', 'y: 0');
+        await plotsPage.open();
+        await plotsPage.checkIsShown();
+
+        await plotsPage.tryToEditPlot('plot: bed');
+
+        await plotsPage.checkEditIsRejectedForNotFittingTheMap('map: back');
+    });
 });

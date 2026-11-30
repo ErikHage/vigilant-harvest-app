@@ -67,6 +67,18 @@ describe('harvestUtils', () => {
                 .toBe('harvests[0].quantity must be greater than 0');
         });
 
+        it("shows the service's message for a 409", () => {
+            const err = rejected(409, 'The new size does not fit the map "Front": Plots "Bed A" and "Bed B" overlap');
+
+            expect(harvestUtils.upsertErrorMessage(err, 'error upserting plot'))
+                .toBe('The new size does not fit the map "Front": Plots "Bed A" and "Bed B" overlap');
+        });
+
+        it('falls back for a 409 with no message', () => {
+            expect(harvestUtils.upsertErrorMessage({ status: 409, data: '' }, 'error upserting plot'))
+                .toBe('error upserting plot');
+        });
+
         it('falls back for any other status, even with a message', () => {
             expect(harvestUtils.upsertErrorMessage(rejected(500, 'boom'), 'error saving harvests'))
                 .toBe('error saving harvests');

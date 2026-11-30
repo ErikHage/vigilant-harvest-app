@@ -19,11 +19,15 @@ function harvestTypeNameById(harvestTypes, harvestTypeId) {
     return match ? match.harvestTypeName : '';
 }
 
-// a 400 names the field the service refused and why (a quantity, a date, a
-// subcategory...); show that, and the fallback for anything else
+// The service's reason, for the refusals it explains: a 400 names the field
+// it refused and why (a quantity, a date, a subcategory...), and a 409 the
+// conflict (a plot that would overlap another on its map, a record still in
+// use). The fallback for anything else
+const explainedStatuses = [400, 409];
+
 function upsertErrorMessage(err, fallback) {
     const serverMessage = err?.data?.errors?.[0]?.message;
-    return err?.status === 400 && serverMessage ? serverMessage : fallback;
+    return explainedStatuses.includes(err?.status) && serverMessage ? serverMessage : fallback;
 }
 
 function sortByQuantityDescending(a, b) {

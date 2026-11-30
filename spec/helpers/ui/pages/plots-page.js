@@ -1,6 +1,6 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
-import { active, plot } from '../params';
+import { active, map, plot } from '../params';
 import { routedPageSteps, shellComponents } from './routed-page';
 
 /** The plots page, in words. */
@@ -25,6 +25,29 @@ export function createPlotsPage(world, driver) {
 
             const formerName = world.plotNamed(params.plot).friendlyName;
             await driver.editPlot(formerName, world.editPlot(params.plot));
+        },
+
+        /**
+         * As `editPlot`, but clicks Update and nothing more: a save the service
+         * refuses keeps the dialog open. The test's `plot` has the new details
+         * from here on, saved or not; cleanup finds it by either name.
+         */
+        async tryToEditPlot(...args) {
+            const params = parseDslArgs(args, { plot: plot() });
+
+            const formerName = world.plotNamed(params.plot).friendlyName;
+            await driver.tryToEditPlot(formerName, world.editPlot(params.plot));
+        },
+
+        /**
+         * After `tryToEditPlot`: the service refused the plot's new size,
+         * which doesn't fit the `map` it's on. The dialog says why, as does
+         * the page's alert.
+         */
+        async checkEditIsRejectedForNotFittingTheMap(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.editIsRejectedForNotFittingTheMap(world.mapNamed(params.map));
         },
 
         /** Opens the Add dialog, entering nothing. No parameters. */

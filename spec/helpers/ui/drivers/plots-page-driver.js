@@ -1,4 +1,6 @@
 import { expectDisabled, expectHidden, expectText, expectVisible } from './assertions';
+import { saveIsRejectedSaying } from './page-alert';
+import { escaped } from './urls';
 import { createRoutedPageDriver } from './routed-page-driver';
 import { chooseOption } from './select';
 
@@ -66,6 +68,29 @@ export function createPlotsPageDriver(page) {
             await fillIn('Edit Plot', edited);
             await dialog.getByRole('button', { name: 'Update' }).click();
             await expectHidden(dialog, what);
+        },
+
+        /**
+         * As `editPlot`, but clicks Update and nothing more: a save the service
+         * refuses keeps the dialog open.
+         */
+        async tryToEditPlot(formerName, edited) {
+            await search.fill(formerName);
+            await expectVisible(rowOf(formerName), `editing the plot ${formerName}`);
+            await rowOf(formerName).locator('.mdi-pencil').click();
+            await fillIn('Edit Plot', edited);
+            await dialog.getByRole('button', { name: 'Update' }).click();
+        },
+
+        /**
+         * The service refused the plot's new size, which no longer fits the map
+         * it's on (409): the dialog stays open, giving the service's reason,
+         * which names the map and then the layout's problems, as does the
+         * page's alert, which fades after three seconds.
+         */
+        async editIsRejectedForNotFittingTheMap({ name }) {
+            await saveIsRejectedSaying(page, new RegExp(`^The new size does not fit the map "${escaped(name)}": .+`),
+                `resizing a plot on the map ${name}`);
         },
 
         /** With nothing entered, the Add Plot dialog withholds Create. */
