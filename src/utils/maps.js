@@ -1,0 +1,83 @@
+import { formatInches, formatSize } from './display';
+
+// A map is measured in whole inches from its top-left (northwest) corner: x
+// runs east, y runs south. Its length is its x extent, its width its y
+// extent. A placed plot's x and y are its top-left corner, and the service
+// sends its extents on the map, after any turn, as lengthOnMap and widthOnMap
+
+const FOOT = 12;
+const TEN_FEET = 120;
+
+/**
+ * The grid's lines inside a map: one every foot, each across the whole map.
+ * `major` marks every tenth foot, drawn stronger, so a large map still reads.
+ * The map's own edges are not grid lines.
+ */
+export function gridLines(lengthInInches, widthInInches) {
+    const across = (extent) => {
+        const at = [];
+        for (let inches = FOOT; inches < extent; inches += FOOT) {
+            at.push({ at: inches, major: inches % TEN_FEET === 0 });
+        }
+        return at;
+    };
+    return {
+        vertical: across(lengthInInches),
+        horizontal: across(widthInInches),
+    };
+}
+
+/**
+ * How the drawing is laid out, in the map's inches: a margin around the map
+ * for the edge labels and the N mark, and a text size that reads at any map
+ * size, both in proportion to the map's larger side.
+ */
+export function drawingScale(lengthInInches, widthInInches) {
+    const larger = Math.max(lengthInInches, widthInInches);
+    const margin = larger * 0.08;
+    return {
+        margin,
+        fontSize: larger * 0.035,
+        viewBox: [-margin, -margin, lengthInInches + 2 * margin, widthInInches + 2 * margin].join(' '),
+    };
+}
+
+/**
+ * A plot's name's size inside its rectangle: the drawing's text size, made
+ * smaller to fit a short plot. Too small to read, and none is drawn: the
+ * card on hover names it.
+ */
+export function labelSize(plot, fontSize) {
+    const size = Math.min(fontSize, plot.widthOnMap * 0.5);
+    return size >= fontSize * 0.4 ? size : 0;
+}
+
+// Each plot type's fill, and the fill of a type the app doesn't know
+export const plotTypeColours = {
+    'Bed': '#d7ccc8',
+    'Raised Bed': '#bcaaa4',
+    'Planter': '#ffe0b2',
+    'Tree': '#c8e6c9',
+};
+export const otherPlotTypeColour = '#eceff1';
+
+export const colourOf = plotType => plotTypeColours[plotType] ?? otherPlotTypeColour;
+
+/** The legend: the plot types on the map, each once, in the order the app lists them, then any other. */
+export function legendOf(plots) {
+    const types = new Set(plots.map(plot => plot.plotType));
+    const known = Object.keys(plotTypeColours).filter(type => types.has(type));
+    const others = [...types].filter(type => !(type in plotTypeColours)).sort();
+    return [...known, ...others].map(type => ({ type, colour: colourOf(type) }));
+}
+
+/** What the card says about a placed plot, a line each. */
+export function describePlot(plot) {
+    return [
+        plot.plotType,
+        `${formatSize(plot.lengthOnMap, plot.widthOnMap)} on the map`,
+        `${formatInches(plot.x)} from the west edge, ${formatInches(plot.y)} from the north edge`,
+        ...(plot.rotated ? ['Rotated'] : []),
+        ...(plot.isActive ? [] : ['Inactive']),
+    ];
+}

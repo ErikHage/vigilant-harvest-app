@@ -54,6 +54,7 @@ import {
   useActivitySchedulesStore,
   useAuthenticationStore,
   useCommonStore,
+  useMapsStore,
   usePlantingsStore,
   usePlantingYearsStore,
   usePlantsStore,
@@ -106,6 +107,11 @@ export default {
       'selectedActivitySchedule',
     ]),
 
+    ...mapState(useMapsStore, {
+      // the map last fetched, with its plots
+      storedMap: 'map',
+    }),
+
     crumbs() {
       return crumbsFor(this.$route.path, {
         isPlantingYearSelected: this.plantingYear != null,
@@ -114,6 +120,7 @@ export default {
           plantingsById: this.plantingsById,
           plantingYear: this.storedPlantingYear,
           activitySchedule: this.selectedActivitySchedule,
+          map: this.storedMap,
         },
       });
     },

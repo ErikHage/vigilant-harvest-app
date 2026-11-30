@@ -387,11 +387,26 @@ export const useMapsStore = defineStore('maps', {
                 this.setAlertMessage(err, 'error', 'error fetching maps');
             }
         },
+        // The map, with its plots, as `map`: the one last fetched. A map that
+        // fails to load leaves `map` as it was, so a page checks it's the
+        // one it asked for
+        async fetchMap(mapId) {
+            try {
+                this.loading = true;
+                this.map = await mapsApi.getMap(storageUtils.tryToLoadTokenFromStorage(), mapId);
+            } catch (err) {
+                this.setAlertMessage(err, 'error', err?.status === 404 ? 'Map not found' : 'error fetching map');
+            } finally {
+                this.loading = false;
+            }
+        },
         setAlertMessage,
     },
     state: () => {
         return {
             maps: [],
+            map: null,
+            loading: false,
             alertVisible: false,
             alertType: 'success',
             alertMessage: null,

@@ -1,0 +1,94 @@
+import { test } from '../../helpers/ui/ui-test';
+
+// A map's page has no fixed address: each test opens its map from the maps
+// page, as the gardener would
+
+test.describe("A map's page", () => {
+    test.beforeEach(async ({ loginPage, dashboardPage }) => {
+        await loginPage.logIn('user: gardener');
+        await dashboardPage.checkIsShown();
+    });
+
+    test.describe('with plots on it', () => {
+        test.beforeEach(async ({ garden, mapsPage, mapDetailsPage }) => {
+            await garden.hasPlot('plot: bed');
+            await garden.hasPlot('plot: fig');
+            await garden.hasMap('map: back', 'length: 480', 'width: 240',
+                'plot: bed', 'x: 24', 'y: 36',
+                'plot: fig', 'x: 300', 'y: 120', 'rotated: yes');
+            await mapsPage.open();
+            await mapsPage.checkIsShown();
+            await mapsPage.openMap('map: back');
+            await mapDetailsPage.checkIsShownFor('map: back');
+        });
+
+        test('draws the map, and each plot where it is placed, a turned one turned', async ({ mapDetailsPage }) => {
+            await mapDetailsPage.checkShowsMap('map: back');
+        });
+
+        test("shows a plot's details while the pointer is on it", async ({ mapDetailsPage }) => {
+            await mapDetailsPage.pointAt('plot: fig');
+
+            await mapDetailsPage.checkShowsCardFor('map: back', 'plot: fig');
+        });
+
+        test('leads back to the maps from its breadcrumbs', async ({ mapDetailsPage, mapsPage }) => {
+            await mapDetailsPage.breadcrumbs.checkLeadsToMap('map: back');
+
+            await mapDetailsPage.breadcrumbs.goTo('crumb: Maps');
+
+            await mapsPage.checkIsShown();
+        });
+    });
+
+    test('draws an inactive plot as inactive, and its card says so', async ({ garden, mapsPage, mapDetailsPage }) => {
+        await garden.hasPlot('plot: old', 'active: no');
+        await garden.hasMap('map: back', 'length: 240', 'width: 120', 'plot: old', 'x: 0', 'y: 0');
+        await mapsPage.open();
+        await mapsPage.checkIsShown();
+        await mapsPage.openMap('map: back');
+        await mapDetailsPage.checkIsShownFor('map: back');
+
+        await mapDetailsPage.checkDrawsAsInactive('plot: old');
+        await mapDetailsPage.pointAt('plot: old');
+        await mapDetailsPage.checkShowsCardFor('map: back', 'plot: old');
+    });
+
+    test('says when no plot is on the map yet', async ({ garden, mapsPage, mapDetailsPage }) => {
+        await garden.hasMap('map: bare');
+        await mapsPage.open();
+        await mapsPage.checkIsShown();
+        await mapsPage.openMap('map: bare');
+        await mapDetailsPage.checkIsShownFor('map: bare');
+
+        await mapDetailsPage.checkShowsMap('map: bare');
+        await mapDetailsPage.checkShowsNoPlots();
+    });
+
+    test("says when the map doesn't exist", async ({ mapDetailsPage }) => {
+        await mapDetailsPage.openUnknown();
+
+        await mapDetailsPage.checkSaysTheMapWasNotFound();
+    });
+
+    test.describe('on a touch screen', () => {
+        test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+        test("shows a plot's details on a tap, and hides them on a tap off the plots", async ({
+            garden, mapsPage, mapDetailsPage,
+        }) => {
+            await garden.hasPlot('plot: bed');
+            await garden.hasMap('map: back', 'length: 240', 'width: 120', 'plot: bed', 'x: 48', 'y: 24');
+            await mapsPage.open();
+            await mapsPage.checkIsShown();
+            await mapsPage.openMap('map: back');
+            await mapDetailsPage.checkIsShownFor('map: back');
+
+            await mapDetailsPage.tap('plot: bed');
+            await mapDetailsPage.checkShowsCardFor('map: back', 'plot: bed');
+
+            await mapDetailsPage.tapOffThePlots();
+            await mapDetailsPage.checkShowsNoCard();
+        });
+    });
+});

@@ -33,6 +33,11 @@ export async function expectText(locator, text, what) {
     await expect(locator, failureMessage(what, `${locator} to read ${shown(text)}`)).toHaveText(text);
 }
 
+/** An element's attribute: `value` is a string to match exactly, or a RegExp. */
+export async function expectAttribute(locator, name, value, what) {
+    await expect(locator, failureMessage(what, `${locator}'s ${name} to be ${shown(value)}`)).toHaveAttribute(name, value);
+}
+
 /** A form field's value. */
 export async function expectValue(locator, value, what) {
     await expect(locator, failureMessage(what, `${locator} to hold ${shown(value)}`)).toHaveValue(value);

@@ -1,0 +1,143 @@
+import { expectAttribute, expectCount, expectHidden, expectText, expectThat, expectUrl, expectVisible } from './assertions';
+import { pageAlertSays } from './page-alert';
+import { escaped, openPath, urlOf } from './urls';
+
+// The page writes lengths in feet and inches, restated here rather than
+// imported from the app: 150 inches is 12' 6", 36 is 3', 6 is 6"
+function feetAndInches(inches) {
+    const feet = Math.floor(inches / 12);
+    const rest = inches % 12;
+    if (feet === 0) return `${rest}"`;
+    if (rest === 0) return `${feet}'`;
+    return `${feet}' ${rest}"`;
+}
+
+const sizeOf = (length, width) => `${feetAndInches(length)} × ${feetAndInches(width)}`;
+
+// A plot's extents on the map: its length runs west to east and its width
+// north to south, swapped when it's turned. Restated from the service's rule
+const extentsOf = ({ lengthInInches, widthInInches, rotated }) =>
+    (rotated ? [widthInInches, lengthInInches] : [lengthInInches, widthInInches]);
+
+/**
+ * A map's own page, as Playwright sees it: the map's name as the page's
+ * heading, its description and size, and the map drawn as an SVG, one unit an
+ * inch. Each placed plot is a group with the `img` role, named for the plot,
+ * holding its rectangle. Pointing at a plot, or tapping it, shows a card of
+ * its details, in a `tooltip`.
+ */
+export function createMapDetailsPageDriver(page, pageErrors) {
+    const main = page.getByRole('main');
+    const heading = main.getByRole('heading', { level: 1 });
+    const drawing = main.locator('svg.garden-map');
+    const plots = drawing.getByRole('img');
+    const plotNamed = name => drawing.getByRole('img', { name, exact: true });
+    // The card's content, inside the tooltip: Vuetify keeps the tooltip's own
+    // element, role and all, in the page after it closes, and removes only
+    // what's in it
+    const card = page.getByRole('tooltip').locator('.map-plot-card');
+
+    return {
+        async openUnknown(mapId) {
+            await openPath(page, `dashboard/maps/${mapId}`);
+        },
+
+        /** At a map's page, titled with the map's name. */
+        async isShownFor({ name }) {
+            const what = `showing the map ${name}`;
+
+            await expectUrl(page, new RegExp(`^${escaped(urlOf('dashboard/maps/'))}[^/]+$`), what);
+            await expectText(heading, name, what);
+        },
+
+        /**
+         * The map's description and size, then the map drawn to its size, with
+         * each of `placements` where it's placed, to its extents, and no other
+         * plot.
+         */
+        async showsMap({ name, description, lengthInInches, widthInInches, placements }) {
+            const what = `showing the map ${name}`;
+
+            await expectText(main.locator('.map-description'), description, what);
+            await expectText(main.locator('.map-size-summary'), sizeOf(lengthInInches, widthInInches), what);
+            await expectAttribute(drawing.locator('rect.map-ground'), 'width', String(lengthInInches), what);
+            await expectAttribute(drawing.locator('rect.map-ground'), 'height', String(widthInInches), what);
+            await expectCount(plots, placements.length, what);
+            for (const placed of placements) {
+                const rect = plotNamed(placed.friendlyName).locator('rect');
+                const [length, width] = extentsOf(placed);
+                await expectAttribute(rect, 'x', String(placed.x), `${what}: ${placed.friendlyName}`);
+                await expectAttribute(rect, 'y', String(placed.y), `${what}: ${placed.friendlyName}`);
+                await expectAttribute(rect, 'width', String(length), `${what}: ${placed.friendlyName}`);
+                await expectAttribute(rect, 'height', String(width), `${what}: ${placed.friendlyName}`);
+            }
+        },
+
+        /** The map has no plots drawn on it, and says so. */
+        async showsNoPlots() {
+            const what = 'showing a map with no plots';
+
+            await expectVisible(drawing, what);
+            await expectText(main.locator('.map-empty'), 'No plots on this map yet', what);
+            await expectCount(plots, 0, what);
+        },
+
+        async pointAt({ friendlyName }) {
+            await plotNamed(friendlyName).hover();
+        },
+
+        async tap({ friendlyName }) {
+            await plotNamed(friendlyName).tap();
+        },
+
+        /** Taps the map's top-left corner, in the margin around the map: on the drawing, off every plot. */
+        async tapOffThePlots() {
+            await drawing.tap({ position: { x: 2, y: 2 } });
+        },
+
+        /**
+         * The card shows the plot's name, type, size on the map, and place from
+         * the map's north-west corner, then Rotated and Inactive, each only
+         * when it is.
+         */
+        async showsCardFor(placed) {
+            const what = `showing the card of the plot ${placed.friendlyName}`;
+            const [length, width] = extentsOf(placed);
+
+            await expectVisible(card, what);
+            await expectText(card.locator('.map-plot-card__name'), placed.friendlyName, what);
+            await expectText(card.locator('.map-plot-card__line'), [
+                placed.plotType,
+                `${sizeOf(length, width)} on the map`,
+                `${feetAndInches(placed.x)} from the west edge, ${feetAndInches(placed.y)} from the north edge`,
+                ...(placed.rotated ? ['Rotated'] : []),
+                ...(placed.isActive ? [] : ['Inactive']),
+            ], what);
+        },
+
+        /** Drawn faded and dashed, as an inactive plot is. */
+        async drawsAsInactive({ friendlyName }) {
+            await expectAttribute(plotNamed(friendlyName), 'class', /\bmap-plot--inactive\b/,
+                `drawing the inactive plot ${friendlyName}`);
+        },
+
+        /** Right after the step that hid it. */
+        async showsNoCard() {
+            await expectHidden(card, 'hiding the plot card');
+        },
+
+        /**
+         * For a map the service doesn't have, the page says so, draws nothing,
+         * and throws nothing. A throw would come as the alert is set, so the
+         * errors are read once the alert shows.
+         */
+        async saysAMapIsMissing(mapId) {
+            const what = `opening the unknown map ${mapId}`;
+
+            await pageAlertSays(page, 'Map not found', what);
+            await expectCount(drawing, 0, what);
+            const thrown = pageErrors.messages();
+            expectThat(thrown.length === 0, 'no error thrown in the page', JSON.stringify(thrown), what);
+        },
+    };
+}

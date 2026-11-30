@@ -1,7 +1,7 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
 import {
-    arrangedStatus, category, entry, harvestType, item, leap, map, on, optionalPlot, optionalYear, plant, planting, plantings, plot,
+    active, arrangedStatus, category, entry, harvestType, item, layout, leap, map, mapInches, on, optionalPlot, optionalYear, plant, planting, plantings, plot,
     quantity, schedule, schedules, subcategory, tags, year,
 } from '../params';
 
@@ -12,21 +12,32 @@ import {
  */
 export function createGarden(world, driver) {
     return {
-        /** There is a plot called `plot`, with made-up details, active. */
+        /**
+         * There is a plot called `plot`, 8' by 4', a raised bed, with a made-up
+         * name, and `active: yes | no` (default yes).
+         */
         async hasPlot(...args) {
-            const params = parseDslArgs(args, { plot: plot() });
+            const params = parseDslArgs(args, { plot: plot(), active: active() });
 
-            await driver.createPlot(world.newPlot(params.plot));
+            await driver.createPlot(world.newPlot(params.plot, params.active === 'yes'));
         },
 
         /**
-         * There is a map called `map`, 12' 6" by 3', with a made-up
-         * description and no plots on it.
+         * There is a map called `map`, with a made-up description, `length`
+         * inches west to east and `width` inches north to south (12' 6" by 3'
+         * if left out), and the plots the test named placed on it as `plot`,
+         * `x`, `y` and `rotated` say (none if left out).
          */
         async hasMap(...args) {
-            const params = parseDslArgs(args, { map: map() });
+            const params = parseDslArgs(args, {
+                map: map(), length: mapInches(), width: mapInches(), layout: layout(),
+            });
 
-            await driver.createMap(world.newMap(params.map));
+            await driver.createMap(world.newMap(params.map, {
+                lengthInInches: params.length,
+                widthInInches: params.width,
+                layout: params.layout.map(({ plot: alias, x, y, rotated }) => ({ alias, x, y, rotated: rotated === 'yes' })),
+            }));
         },
 
         /**

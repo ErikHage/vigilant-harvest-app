@@ -19,6 +19,19 @@ export const map = () => required();
 /** Maps the test named, by their aliases, comma-separated. */
 export const maps = () => optional().multiple({ separator: ', ' });
 
+/** A map's length (west to east) or width (north to south), in whole inches. */
+export const mapInches = () => optional().asInteger();
+
+/**
+ * Plots placed on a map, a group each: the `plot`, by alias, its top-left
+ * corner `x` inches east and `y` inches south of the map's top-left corner,
+ * and `rotated: yes` for a plot turned 90 degrees. Repeats, a plot each.
+ */
+export const layout = () => group({
+    plot: required(), x: required().asInteger(), y: required().asInteger(),
+    rotated: optional().allowedValues('yes', 'no').withDefault('no'),
+}).identifiedBy('plot');
+
 /** A single sign-on token feral never issued. The only kind a spec can name. */
 export const token = () => required().allowedValues('made-up');
 

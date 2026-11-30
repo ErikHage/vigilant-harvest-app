@@ -31,6 +31,11 @@
               hide-details
           />
         </template>
+        <template #item.name="{ item }">
+          <router-link :to="pathOf(item)" class="map-link font-weight-medium">
+            {{ item.name }}
+          </router-link>
+        </template>
         <template #item.size="{ item }">{{ sizeOf(item) }}</template>
       </fr-data-table>
     </fr-card>
@@ -44,6 +49,7 @@ import {
 } from "@feral-auth/vue-components";
 import { useMapsStore } from "@/store";
 import { alertOf } from "@/store/alerts";
+import { views } from "@/utils/constants";
 import { formatSize } from "@/utils/display";
 import sorting from "@/utils/sorting";
 
@@ -80,6 +86,11 @@ export default {
 
   methods: {
     ...mapActions(useMapsStore, ['fetchMaps']),
+
+    // The map's own page
+    pathOf(map) {
+      return `${views.dashboard.path}/maps/${map.mapId}`;
+    },
 
     sizeOf(map) {
       return formatSize(map.lengthInInches, map.widthInInches);

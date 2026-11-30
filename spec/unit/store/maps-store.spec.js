@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { useMapsStore } from '@/store';
 import mapsApi from '@/api/maps-api';
 import { httpError } from '../../helpers/http-errors';
-import { aMap } from '../../helpers/maps';
+import { aMap, aMapWithPlots } from '../../helpers/maps';
 
 vi.mock('@/api/maps-api');
 
@@ -28,8 +28,10 @@ describe('useMapsStore', () => {
         vi.restoreAllMocks();
     });
 
-    it('starts with no maps', () => {
+    it('starts with no maps, and no map fetched', () => {
         expect(store.maps).toEqual([]);
+        expect(store.map).toBeNull();
+        expect(store.loading).toBe(false);
     });
 
     describe('fetchMaps', () => {
@@ -55,6 +57,49 @@ describe('useMapsStore', () => {
             expect(store.alertType).toBe('error');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.maps).toEqual([back]);
+        });
+    });
+
+    describe('fetchMap', () => {
+        it('loads the map, with its plots, loading while it does', async () => {
+            const map = aMapWithPlots();
+            let loadingDuring;
+            mapsApi.getMap.mockImplementation(async () => {
+                loadingDuring = store.loading;
+                return map;
+            });
+
+            await store.fetchMap('map-1');
+
+            expect(mapsApi.getMap).toHaveBeenCalledWith('a-token', 'map-1');
+            expect(store.map).toEqual(map);
+            expect(loadingDuring).toBe(true);
+            expect(store.loading).toBe(false);
+            expect(store.alertVisible).toBe(false);
+        });
+
+        it('says the map was not found, keeping the map it had, for an unknown id', async () => {
+            mapsApi.getMap.mockResolvedValueOnce(aMapWithPlots());
+            await store.fetchMap('map-1');
+            const err = httpError(404);
+            mapsApi.getMap.mockRejectedValueOnce(err);
+
+            await store.fetchMap('no-such-map');
+
+            expect(store.alertMessage).toBe('Map not found');
+            expect(store.alertType).toBe('error');
+            expect(consoleError).toHaveBeenCalledWith(err);
+            expect(store.map.mapId).toBe('map-1');
+            expect(store.loading).toBe(false);
+        });
+
+        it('shows an alert when the fetch fails otherwise', async () => {
+            mapsApi.getMap.mockRejectedValue(httpError(500));
+
+            await store.fetchMap('map-1');
+
+            expect(store.alertMessage).toBe('error fetching map');
+            expect(store.loading).toBe(false);
         });
     });
 });

@@ -5,6 +5,7 @@ import { useMapsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { inputLabelled } from '../../../../../helpers/fields';
 import { aMap } from '../../../../../helpers/maps';
+import { linkPaths, linkRouter } from '../../../../../helpers/routers';
 
 // As GET /maps sends them, in no order the page relies on
 const maps = [
@@ -18,7 +19,7 @@ async function mountPage({ state = {}, errorHandler } = {}) {
     const pinia = createTestingPinia({ initialState: { maps: { maps, ...state } } });
     const store = useMapsStore(pinia);
     const wrapper = mountWithPlugins(MapsPage, {
-        global: { plugins: [pinia], ...(errorHandler ? { config: { errorHandler } } : {}) },
+        global: { plugins: [pinia, linkRouter()], ...(errorHandler ? { config: { errorHandler } } : {}) },
         attachTo: document.body,
     });
     await flushPromises();
@@ -108,12 +109,10 @@ describe('MapsPage', () => {
         expect(count(wrapper)).toBe('12 of 12 maps');
     });
 
-    // Names stay text until a map has a page of its own to open
-    it('shows each name as text, not a link', async () => {
+    it('links each name to its map', async () => {
         const { wrapper } = await mountPage();
 
-        expect(wrapper.find('tbody a').exists()).toBe(false);
-        expect(wrapper.find('tbody .clickable').exists()).toBe(false);
+        expect(linkPaths(wrapper)).toEqual(['/dashboard/maps/map-2', '/dashboard/maps/map-3', '/dashboard/maps/map-1']);
     });
 
     it("shows the maps store's alert", async () => {

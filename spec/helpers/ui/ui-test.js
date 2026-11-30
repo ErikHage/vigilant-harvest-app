@@ -14,6 +14,7 @@ import { createGardenPage } from './pages/garden-page';
 import { createHarvestsPage } from './pages/harvests-page';
 import { createJournalPage } from './pages/journal-page';
 import { createLoginPage } from './pages/login-page';
+import { createMapDetailsPage } from './pages/map-details-page';
 import { createMapsPage } from './pages/maps-page';
 import { createPlantCategoriesPage } from './pages/plant-categories-page';
 import { createPlantDetailsPage } from './pages/plant-details-page';
@@ -65,6 +66,7 @@ export const test = base.extend({
     dashboardPage: pageFixture('dashboardPage', createDashboardPage),
     plotsPage: pageFixture('plotsPage', createPlotsPage),
     mapsPage: pageFixture('mapsPage', createMapsPage),
+    mapDetailsPage: pageFixture('mapDetailsPage', createMapDetailsPage),
     plantsPage: pageFixture('plantsPage', createPlantsPage),
     plantDetailsPage: pageFixture('plantDetailsPage', createPlantDetailsPage),
     plantEditPage: pageFixture('plantEditPage', createPlantEditPage),

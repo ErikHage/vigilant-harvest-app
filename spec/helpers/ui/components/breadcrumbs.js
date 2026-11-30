@@ -1,13 +1,13 @@
 import { parseDslArgs, required } from '@feral-auth/ts-simple-dsl';
 
-import { plant } from '../params';
+import { map, plant } from '../params';
 
 // The drawer's section headings, which head the trail
 const section = () => required().allowedValues('Planning', 'Garden', 'Recordkeeping', 'Config');
 
 // The crumbs a step can follow: a section, or the list a page is under
 const crumb = () => required().allowedValues('Planning', 'Garden', 'Recordkeeping', 'Config',
-    'Plants', 'Plantings', 'Years', 'Activity Schedules');
+    'Plants', 'Plantings', 'Years', 'Activity Schedules', 'Maps');
 
 /**
  * The breadcrumbs in the toolbar, in words. Every page object exposes them
@@ -37,6 +37,13 @@ export function createBreadcrumbs(world, driver) {
             const params = parseDslArgs(args, { plant: plant() });
 
             await driver.leadsToPlant(world.plantNamed(params.plant));
+        },
+
+        /** `map`: the trail reads Garden and Maps, as links, then the map. */
+        async checkLeadsToMap(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.leadsToMap(world.mapNamed(params.map));
         },
 
         /**

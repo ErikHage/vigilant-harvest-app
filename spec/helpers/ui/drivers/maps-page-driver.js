@@ -39,6 +39,12 @@ export function createMapsPageDriver(page) {
             marker: main => main.getByRole('heading', { level: 1, name: 'Maps', exact: true }),
         }),
 
+        /** Opens the map's page from its name in the table, filtering to it first. */
+        async openMap({ name }) {
+            await this.filter(name);
+            await rowOf(name).getByRole('link', { name, exact: true }).click();
+        },
+
         async filter(text) {
             await main.getByRole('textbox', { name: 'Filter maps' }).fill(text);
         },

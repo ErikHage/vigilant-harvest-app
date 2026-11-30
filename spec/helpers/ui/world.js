@@ -274,6 +274,7 @@ export function createWorld(page) {
     // Names typed for a plant but never saved, so nothing to delete
     const unsavedNamesByAlias = new Map();
     let unknownPlantingId;
+    let unknownMapId;
     const aliasMaps = [
         plotsByAlias, mapsByAlias, plantingYearsByAlias, categoriesByAlias, subcategoriesByAlias, plantsByAlias, schedulesByAlias,
         plantingsByAlias, entriesByAlias, scheduleItemsByAlias, unsavedNamesByAlias,
@@ -310,13 +311,14 @@ export function createWorld(page) {
          * run, and remembers them. From here on cleanup deletes any plot with
          * that name, so name the plot before the step that adds it.
          */
-        newPlot(alias) {
+        newPlot(alias, isActive = true) {
             return remember('plot', plotsByAlias, alias, {
                 friendlyName: `${FIXTURE_PREFIX}${alias}-${suffix()}`,
                 formerNames: [],
                 lengthInInches: 96,
                 widthInInches: 48,
                 plotType: 'Raised Bed',
+                isActive,
             });
         },
 
@@ -336,21 +338,53 @@ export function createWorld(page) {
         },
 
         /**
-         * As `newPlot`, for a map: 12' 6" long (west to east) by 3' wide
-         * (north to south), sizes that read in feet and inches both, with a
-         * description, and no plots on it.
+         * As `newPlot`, for a map with a description: 12' 6" long (west to
+         * east) by 3' wide (north to south) unless given, sizes that read in
+         * feet and inches both. `layout` places plots the test named on it,
+         * each `{ alias, x, y, rotated }`; none if left out.
          */
-        newMap(alias) {
-            return remember('map', mapsByAlias, alias, {
+        newMap(alias, { lengthInInches = 150, widthInInches = 36, layout = [] } = {}) {
+            for (const placed of layout) {
+                known(plotsByAlias, placed.alias, 'plot', 'garden.hasPlot');
+            }
+            remember('map', mapsByAlias, alias, {
                 name: madeUpName(alias),
                 formerNames: [],
                 description: 'Made up by the UI suite.',
-                lengthInInches: 150,
-                widthInInches: 36,
+                lengthInInches,
+                widthInInches,
+                layout,
             });
+            return this.mapNamed(alias);
         },
 
-        mapNamed: alias => known(mapsByAlias, alias, 'map', 'garden.hasMap'),
+        /**
+         * The map called `alias`, with `placements`: each plot on it, as the
+         * plot is now, with where it's placed. The layout is kept by plot
+         * alias, so a plot changed later is placed as it is then.
+         */
+        mapNamed(alias) {
+            const { layout, ...map } = known(mapsByAlias, alias, 'map', 'garden.hasMap');
+            return {
+                ...map,
+                placements: layout.map(({ alias: plotAlias, x, y, rotated }) => ({
+                    ...known(plotsByAlias, plotAlias, 'plot', 'garden.hasPlot'), x, y, rotated,
+                })),
+            };
+        },
+
+        /** A map id the service has never issued, remembered for the step that checks it. */
+        newUnknownMapId() {
+            unknownMapId = randomUUID();
+            return unknownMapId;
+        },
+
+        unknownMapId() {
+            if (unknownMapId === undefined) {
+                throw new Error('no unknown map in this test -- open one first with mapDetailsPage.openUnknown()');
+            }
+            return unknownMapId;
+        },
 
         /**
          * Text that no map's name or description holds: unique to the run, so

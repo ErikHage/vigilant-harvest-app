@@ -56,6 +56,7 @@ describe('navigation', () => {
             expect(activeViewFor('/dashboard/planting-years/2026')).toBe('PlantingYearsPage');
             expect(activeViewFor('/dashboard/planting-years/add')).toBe('PlantingYearsPage');
             expect(activeViewFor('/dashboard/activity-schedules/s-1')).toBe('ActivitySchedulesPage');
+            expect(activeViewFor('/dashboard/maps/m-1')).toBe('MapsPage');
         });
 
         it('marks Dashboard on the dashboard alone, though every page is under it', () => {
@@ -76,6 +77,7 @@ describe('navigation', () => {
             plantingsById: { 'pl-1': { plantingId: 'pl-1', name: 'Roma Tomatoes!' } },
             plantingYear: { plantingYear: 2025 },
             activitySchedule: { activityScheduleId: 's-1', name: 'Weekly Weeding' },
+            map: { mapId: 'm-1', name: 'Back garden' },
         };
 
         it('reads the dashboard alone: its section has no heading', () => {
@@ -144,12 +146,21 @@ describe('navigation', () => {
             ]);
         });
 
+        it("reads a map's page as Garden, Maps back to the list, then the map", () => {
+            expect(crumbsFor('/dashboard/maps/m-1', { ...withYear, records })).toEqual([
+                { title: 'Garden', to: '/dashboard/garden' },
+                { title: 'Maps', to: '/dashboard/maps' },
+                { title: 'Back garden' },
+            ]);
+        });
+
         it("stops at the list until the store holds this page's record", () => {
             const others = {
                 plantsById: {},
                 plantingsById: {},
                 plantingYear: { plantingYear: 2024 },
                 activitySchedule: { activityScheduleId: 's-2', name: 'Another' },
+                map: { mapId: 'm-2', name: 'Another' },
             };
             const lastOf = path => crumbsFor(path, { ...withYear, records: others }).at(-1);
 
@@ -157,6 +168,7 @@ describe('navigation', () => {
             expect(lastOf('/dashboard/plants/p-1/edit')).toEqual({ title: 'Plants', to: '/dashboard/plants' });
             expect(lastOf('/dashboard/plantings/pl-1/details')).toEqual({ title: 'Plantings', to: '/dashboard/plantings' });
             expect(lastOf('/dashboard/planting-years/2025')).toEqual({ title: 'Years', to: '/dashboard/planting-years' });
+            expect(lastOf('/dashboard/maps/m-1')).toEqual({ title: 'Maps', to: '/dashboard/maps' });
             expect(lastOf('/dashboard/activity-schedules/s-1'))
                 .toEqual({ title: 'Activity Schedules', to: '/dashboard/activity-schedules' });
             expect(crumbsFor('/dashboard/plants/p-1/details', withYear).at(-1))

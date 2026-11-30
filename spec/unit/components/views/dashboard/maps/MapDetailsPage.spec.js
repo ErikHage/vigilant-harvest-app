@@ -1,0 +1,76 @@
+import { flushPromises } from '@vue/test-utils';
+import { createTestingPinia } from '@pinia/testing';
+import MapDetailsPage from '@/components/views/dashboard/maps/MapDetailsPage.vue';
+import GardenMapDrawing from '@/components/maps/GardenMapDrawing.vue';
+import { useMapsStore } from '@/store';
+import { mountWithPlugins } from '../../../../../helpers/mount';
+import { aMapWithPlots } from '../../../../../helpers/maps';
+
+async function mountPage({ state = {}, mapId = 'map-1' } = {}) {
+    const pinia = createTestingPinia({ initialState: { maps: { map: aMapWithPlots(), ...state } } });
+    const store = useMapsStore(pinia);
+    const wrapper = mountWithPlugins(MapDetailsPage, {
+        global: { plugins: [pinia], mocks: { $route: { params: { mapId } } } },
+        attachTo: document.body,
+    });
+    await flushPromises();
+    return { wrapper, store };
+}
+
+describe('MapDetailsPage', () => {
+    afterEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it("loads the route's map", async () => {
+        const { store } = await mountPage({ mapId: 'map-7' });
+
+        expect(store.fetchMap).toHaveBeenCalledWith('map-7');
+    });
+
+    it('titles the page with the map, then its description and its size, then draws it', async () => {
+        const { wrapper } = await mountPage();
+
+        expect(wrapper.find('h1').text()).toBe('Back garden');
+        expect(wrapper.find('.map-description').text()).toBe('Behind the house');
+        expect(wrapper.find('.map-size-summary').text()).toBe(`40' × 30'`);
+        expect(wrapper.findComponent(GardenMapDrawing).props('map').mapId).toBe('map-1');
+    });
+
+    it('leaves out a description the map has none of', async () => {
+        const { wrapper } = await mountPage({ state: { map: aMapWithPlots({ description: null }) } });
+
+        expect(wrapper.find('.map-description').exists()).toBe(false);
+    });
+
+    it('says when no plot is on the map yet', async () => {
+        const { wrapper } = await mountPage({ state: { map: aMapWithPlots({}, []) } });
+
+        expect(wrapper.find('.map-empty').text()).toBe('No plots on this map yet');
+    });
+
+    it('says nothing of that with plots on the map', async () => {
+        const { wrapper } = await mountPage();
+
+        expect(wrapper.find('.map-empty').exists()).toBe(false);
+    });
+
+    // The store keeps the map last fetched: another map's must not show,
+    // nor one left over when this one fails to load
+    it("shows nothing of another map the store holds, only the store's alert", async () => {
+        const { wrapper } = await mountPage({
+            mapId: 'no-such-map',
+            state: { alertVisible: true, alertType: 'error', alertMessage: 'Map not found' },
+        });
+
+        expect(wrapper.find('h1').exists()).toBe(false);
+        expect(wrapper.findComponent(GardenMapDrawing).exists()).toBe(false);
+        expect(wrapper.find('.v-alert').text()).toBe('Map not found');
+    });
+
+    it('shows a spinner while the map loads', async () => {
+        const { wrapper } = await mountPage({ state: { map: null, loading: true } });
+
+        expect(wrapper.find('.v-progress-circular').exists()).toBe(true);
+    });
+});

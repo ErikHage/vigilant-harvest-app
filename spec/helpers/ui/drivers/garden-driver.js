@@ -53,21 +53,41 @@ function plantRequest(plant, subcategoryId, defaultHarvestTypeId) {
  */
 export function createGardenDriver() {
     return {
-        async createPlot({ friendlyName, lengthInInches, widthInInches, plotType }) {
+        /**
+         * Creates the plot, then, for an inactive one, makes it inactive: the
+         * service makes every new plot active, whatever it's sent.
+         */
+        async createPlot({ friendlyName, lengthInInches, widthInInches, plotType, isActive }) {
             const what = `arranging the plot ${friendlyName}`;
 
-            const reply = await asGardener(token => upsertPlot(token, {
-                friendlyName, lengthInInches, widthInInches, plotType, isActive: true,
-            }));
-            expectThat(answered(reply, status.created), 'the service to create it (201)', describe(reply), what);
+            const replies = await asGardener(async token => {
+                const plot = { friendlyName, lengthInInches, widthInInches, plotType, isActive: true };
+                const created = await upsertPlot(token, plot);
+                if (!answered(created, status.created) || isActive) {
+                    return { created };
+                }
+                return { created, deactivated: await upsertPlot(token, { ...plot, plotId: created.body.plotId, isActive: false }) };
+            });
+            expectThat(answered(replies.created ?? replies, status.created), 'the service to create it (201)',
+                describe(replies.created ?? replies), what);
+            if (replies.deactivated) {
+                expectThat(answered(replies.deactivated, status.ok), 'the service to make it inactive (200)',
+                    describe(replies.deactivated), what);
+            }
         },
 
-        async createMap({ name, description, lengthInInches, widthInInches }) {
+        /** Creates the map, with its plots placed on it, each found by name. */
+        async createMap({ name, description, lengthInInches, widthInInches, placements }) {
             const what = `arranging the map ${name}`;
 
-            const reply = await asGardener(token => insertMap(token, {
-                name, description, lengthInInches, widthInInches,
-            }));
+            const reply = await asGardener(async token => {
+                const listed = placements.length > 0 ? await listPlots(token) : { body: [] };
+                const plots = placements.map(({ friendlyName, x, y, rotated }) => ({
+                    plotId: findIn(listed, each => each.friendlyName === friendlyName, `the plot ${friendlyName}`).plotId,
+                    x, y, rotated,
+                }));
+                return insertMap(token, { name, description, lengthInInches, widthInInches, plots });
+            });
             expectThat(answered(reply, status.created), 'the service to create it (201)', describe(reply), what);
         },
 

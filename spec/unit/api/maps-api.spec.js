@@ -16,5 +16,11 @@ describe('mapsApi', () => {
             verb: 'get',
             url: `${serviceUrl}/maps`,
         },
+        {
+            name: 'getMap',
+            call: () => mapsApi.getMap('a-token', 'map-1'),
+            verb: 'get',
+            url: `${serviceUrl}/maps/map-1`,
+        },
     ]);
 });

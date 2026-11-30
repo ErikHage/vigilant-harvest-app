@@ -113,6 +113,13 @@ const pagesUnder = [
             String(records.plantingYear?.plantingYear) === year ? [{ title: year }] : [],
     },
     {
+        pattern: /^\/dashboard\/maps\/([^/]+)$/,
+        crumbs: ([mapId], records) => {
+            const map = records.map;
+            return map?.mapId === mapId ? [{ title: map.name }] : [];
+        },
+    },
+    {
         pattern: /^\/dashboard\/activity-schedules\/([^/]+)$/,
         crumbs: ([activityScheduleId], records) => {
             const schedule = records.activitySchedule;
@@ -132,8 +139,8 @@ const pagesUnder = [
  *
  * `records`: the plants store's `plantsById`, the plantings store's
  * `plantingsById`, the planting years store's `plantingYear` (the year last
- * fetched) and the activity schedules store's `activitySchedule` (the one
- * last fetched)
+ * fetched), the activity schedules store's `activitySchedule` (the one
+ * last fetched) and the maps store's `map` (the one last fetched)
  */
 export function crumbsFor(path, { isPlantingYearSelected, records = {} }) {
     const value = activeViewFor(path);

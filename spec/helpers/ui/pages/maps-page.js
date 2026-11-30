@@ -16,6 +16,13 @@ export function createMapsPage(world, driver) {
             await driver.filter(world.mapNamed(params.map).name);
         },
 
+        /** Opens the `map`'s page from its name in the table. */
+        async openMap(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.openMap(world.mapNamed(params.map));
+        },
+
         /** Filters by text that no map's name or description holds. No parameters. */
         async filterForNoMap(...args) {
             parseDslArgs(args, {});

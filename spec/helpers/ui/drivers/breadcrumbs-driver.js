@@ -26,6 +26,13 @@ export function createBreadcrumbsDriver(page) {
             await expectText(links, [section], what);
         },
 
+        async leadsToMap({ name }) {
+            const what = `the breadcrumbs leading to the map ${name}`;
+
+            await expectText(crumbs, ['Garden', 'Maps', name], what);
+            await expectText(links, ['Garden', 'Maps'], what);
+        },
+
         async leadsToPlant({ friendlyName }) {
             const what = `the breadcrumbs leading to the plant ${friendlyName}`;
 
