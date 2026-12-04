@@ -53,7 +53,7 @@ export function createDrivers(page) {
         plotsPage: createPlotsPageDriver(page),
         mapsPage: createMapsPageDriver(page),
         mapDetailsPage: createMapDetailsPageDriver(page, pageErrors),
-        mapEditPage: createMapEditPageDriver(page),
+        mapEditPage: createMapEditPageDriver(page, serviceCalls),
         plantsPage: createPlantsPageDriver(page),
         plantDetailsPage: createPlantDetailsPageDriver(page),
         plantEditPage: createPlantEditPageDriver(page),

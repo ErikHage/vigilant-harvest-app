@@ -1,8 +1,18 @@
 import {
-    expectAttribute, expectChecked, expectCount, expectHidden, expectText, expectUrl, expectValue, expectVisible,
+    expectAttribute, expectChecked, expectCount, expectEventually, expectHidden, expectText, expectThat, expectUrl,
+    expectValue, expectVisible,
 } from './assertions';
 import { chooseOption, showOption } from './select';
 import { escaped, urlOf } from './urls';
+import { serviceUrl } from '../setup/config';
+import { status } from '../support/status-codes';
+
+// Under the service's own base, so none of the dev server's files, such as
+// `/src/.../maps/MapEditPage.vue`, can match
+const servicePath = new URL(serviceUrl).pathname;
+const placementsList = new RegExp(`^${escaped(servicePath)}/maps/placements$`);
+const aMapReadOtherThan = mapId =>
+    new RegExp(`^${escaped(servicePath)}/maps/(?!placements$|${escaped(mapId)}$)[^/]+$`);
 
 /**
  * A map's edit page, as Playwright sees it: its heading, "Edit <map>", the
@@ -12,7 +22,7 @@ import { escaped, urlOf } from './urls';
  * SVG one unit an inch, each plot is a group with the `img` role, named for
  * the plot: it can be dragged, and a right-click opens its menu.
  */
-export function createMapEditPageDriver(page) {
+export function createMapEditPageDriver(page, serviceCalls) {
     const main = page.getByRole('main');
     const heading = main.getByRole('heading', { level: 1 });
     const save = main.getByRole('button', { name: 'Save', exact: true });
@@ -175,6 +185,23 @@ export function createMapEditPageDriver(page) {
         },
 
         /** Add plot lists the plot, saying the map it's on, and won't let it be chosen. */
+        /**
+         * Once the placements are read: the page read them in one call, and
+         * read no map but its own. Its own map's id is in the page's URL, as
+         * a test never learns it.
+         */
+        async readsOnlyItsOwnMap({ name }) {
+            const what = `opening the edit page of the map ${name}`;
+
+            await expectEventually(() => serviceCalls.wereAnswered('GET', placementsList, status.ok),
+                'the placements read (200)', what);
+            const mapId = new URL(page.url()).pathname.split('/').at(-2);
+            const placementReads = serviceCalls.countMade('GET', placementsList);
+            expectThat(placementReads === 1, 'one read of the placements', `${placementReads} made`, what);
+            const otherMapReads = serviceCalls.countMade('GET', aMapReadOtherThan(mapId));
+            expectThat(otherMapReads === 0, 'no read of another map', `${otherMapReads} made`, what);
+        },
+
         async withholdsPlotOnAnotherMap({ friendlyName }, { name }) {
             const what = `offering the plot ${friendlyName}, which is on the map ${name}`;
             const option = await showOption(page, addPlot, new RegExp(`^${escaped(friendlyName)}\\b`));

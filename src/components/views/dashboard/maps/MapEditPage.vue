@@ -149,8 +149,8 @@ export default {
     return {
       // The map as edited, once loaded
       form: null,
-      // The map each plot on another map is on, by plot id
-      elsewhere: {},
+      // Every placement, on any map, as the service last said
+      placements: [],
       saving: false,
       saveError: '',
       rules: {
@@ -189,6 +189,14 @@ export default {
           && this.form.layout.every(placed => isWholeNumber(placed.x, 0) && isWholeNumber(placed.y, 0));
     },
 
+    // The map each plot on another map is on, by plot id. This map's own
+    // are left out: one taken off it in this edit is free to add back
+    elsewhere() {
+      return Object.fromEntries(this.placements
+          .filter(placement => placement.mapId !== this.mapId)
+          .map(placement => [placement.plotId, placement.mapName]));
+    },
+
     // Every plot not on this map, by name, to add
     unplacedPlots() {
       const placed = new Set(this.form.layout.map(each => each.plotId));
@@ -223,7 +231,7 @@ export default {
   },
 
   methods: {
-    ...mapActions(useMapsStore, ['fetchMap', 'updateMap', 'placementsElsewhere']),
+    ...mapActions(useMapsStore, ['fetchMap', 'updateMap', 'fetchPlacements']),
     ...mapActions(usePlotsStore, ['fetchPlots']),
 
     // A plot's details: from the plots list, or, for a placed plot that
@@ -333,12 +341,12 @@ export default {
   },
 
   async mounted() {
-    const [, , elsewhere] = await Promise.all([
+    const [, , placements] = await Promise.all([
       this.fetchMap(this.mapId),
       this.fetchPlots(),
-      this.placementsElsewhere(this.mapId),
+      this.fetchPlacements(),
     ]);
-    this.elsewhere = elsewhere ?? {};
+    this.placements = placements ?? [];
     if (this.shownMap) {
       this.form = {
         name: this.shownMap.name,

@@ -24,6 +24,17 @@ async function getMap(actorToken, mapId) {
     return response.data;
 }
 
+// Which map each placed plot is on: every placement, as { plotId, mapId,
+// mapName }, by map name. A plot on no map isn't in it
+async function listPlacements(actorToken) {
+    const response = await axios.get(`${vigilantHarvestServiceUrl.v0}/maps/placements`, {
+        headers: {
+            'x-feral-auth-token': actorToken,
+        },
+    });
+    return response.data;
+}
+
 // Creates a map with no plots on it: its name, description and size. The
 // reply is the map, with its id
 async function createMap(actorToken, map) {
@@ -74,4 +85,5 @@ export default {
     updateMap: withApiErrorHandling(updateMap),
     listMaps: withApiErrorHandling(listMaps),
     getMap: withApiErrorHandling(getMap),
+    listPlacements: withApiErrorHandling(listPlacements),
 };

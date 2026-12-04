@@ -128,4 +128,21 @@ test.describe("A map's edit page", () => {
 
         await mapEditPage.checkWithholdsPlotOnAnotherMap('plot: apple', 'map: front');
     });
+
+    test('finds which map each plot is on in one call, reading no other map', async ({
+        garden, mapsPage, mapDetailsPage, mapEditPage,
+    }) => {
+        await garden.hasPlot('plot: apple');
+        await garden.hasMap('map: front', 'length: 240', 'width: 120', 'plot: apple', 'x: 0', 'y: 0');
+        await garden.hasMap('map: side');
+        await garden.hasMap('map: back');
+        await mapsPage.open();
+        await mapsPage.checkIsShown();
+        await mapsPage.openMap('map: back');
+        await mapDetailsPage.checkIsShownFor('map: back');
+        await mapDetailsPage.edit();
+        await mapEditPage.checkIsShownFor('map: back');
+
+        await mapEditPage.checkReadsOnlyItsOwnMap('map: back');
+    });
 });

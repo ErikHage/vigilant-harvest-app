@@ -43,7 +43,14 @@ async function editRouter(mapId) {
     return router;
 }
 
-async function mountPage({ map = theMap, mapId = 'map-1', elsewhere = { 'plot-5': 'Front garden' }, state = {} } = {}) {
+// Every placement, as GET /maps/placements sends them: this map's own too
+const thePlacements = [
+    { plotId: 'plot-1', mapId: 'map-1', mapName: 'Back garden' },
+    { plotId: 'plot-2', mapId: 'map-1', mapName: 'Back garden' },
+    { plotId: 'plot-5', mapId: 'map-2', mapName: 'Front garden' },
+];
+
+async function mountPage({ map = theMap, mapId = 'map-1', placements = thePlacements, state = {} } = {}) {
     const pinia = createTestingPinia({
         initialState: {
             maps: { map, ...state },
@@ -51,7 +58,7 @@ async function mountPage({ map = theMap, mapId = 'map-1', elsewhere = { 'plot-5'
         },
     });
     const maps = useMapsStore(pinia);
-    maps.placementsElsewhere.mockResolvedValue(elsewhere);
+    maps.fetchPlacements.mockResolvedValue(placements);
     const router = await editRouter(mapId);
     const wrapper = mountWithPlugins(MapEditPage, { global: { plugins: [pinia, router] }, attachTo: document.body });
     await flushPromises();
@@ -67,6 +74,11 @@ const rows = wrapper => wrapper.findAll('.map-layout__row').map(row => ({
 const previewPlots = wrapper => wrapper.findComponent(GardenMapDrawing).props('map').plots
     .map(({ friendlyName, x, y, lengthOnMap, widthOnMap }) => [friendlyName, x, y, lengthOnMap, widthOnMap]);
 const save = wrapper => buttonLabelled(wrapper, 'Save');
+const options = wrapper => {
+    // FrSelect passes its attributes on to Vuetify's select
+    const { items, 'item-props': itemProps } = wrapper.findComponent(FrSelect).vm.$attrs;
+    return items.map(item => ({ value: item.plotId, ...itemProps(item) }));
+};
 const addPlot = async (wrapper, plotId) => {
     wrapper.findComponent(FrSelect).vm.$emit('update:modelValue', plotId);
     await flushPromises();
@@ -82,7 +94,7 @@ describe('MapEditPage', () => {
 
         expect(maps.fetchMap).toHaveBeenCalledWith('map-1');
         expect(plotsStore.fetchPlots).toHaveBeenCalled();
-        expect(maps.placementsElsewhere).toHaveBeenCalledWith('map-1');
+        expect(maps.fetchPlacements).toHaveBeenCalled();
     });
 
     it('starts from the map as saved', async () => {
@@ -100,15 +112,26 @@ describe('MapEditPage', () => {
     it("offers every plot not on the map, by name, an inactive one marked, and one on another map withheld, saying which", async () => {
         const { wrapper } = await mountPage();
 
-        // FrSelect passes its attributes on to Vuetify's select
-        const { items, 'item-props': itemProps } = wrapper.findComponent(FrSelect).vm.$attrs;
-        const options = items.map(item => ({ value: item.plotId, ...itemProps(item) }));
-
-        expect(options).toEqual([
+        expect(options(wrapper)).toEqual([
             { value: 'plot-5', title: 'Apple', subtitle: 'on Front garden', disabled: true },
             { value: 'plot-3', title: 'Lettuce bed', subtitle: undefined, disabled: false },
             { value: 'plot-4', title: 'Old bed (inactive)', subtitle: undefined, disabled: false },
         ]);
+    });
+
+    it('offers a plot taken off this map, as free, though the saved map still has it', async () => {
+        const { wrapper } = await mountPage();
+
+        await wrapper.find('button[aria-label="Remove North bed"]').trigger('click');
+
+        expect(options(wrapper).find(option => option.value === 'plot-1'))
+            .toEqual({ value: 'plot-1', title: 'North bed', subtitle: undefined, disabled: false });
+    });
+
+    it('offers every plot, none withheld, when the placements could not be read', async () => {
+        const { wrapper } = await mountPage({ placements: [] });
+
+        expect(options(wrapper).every(option => !option.disabled)).toBe(true);
     });
 
     it('places an added plot at the north-west corner, unturned, and draws it', async () => {

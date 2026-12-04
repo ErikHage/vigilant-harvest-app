@@ -415,25 +415,16 @@ export const useMapsStore = defineStore('maps', {
                 throw err;
             }
         },
-        // Which map each placed plot is on, by plot id, for every map but
-        // `exceptMapId`: the service lists maps without their plots, so each
-        // other map is read. Resolves to { plotId: mapName }; on a failure,
-        // alerts and resolves to what it could read
-        async placementsElsewhere(exceptMapId) {
-            const token = storageUtils.tryToLoadTokenFromStorage();
-            const placed = {};
+        // Which map each placed plot is on, in one read: resolves to every
+        // placement, { plotId, mapId, mapName }. Not kept, so no page sees
+        // another's. A failure alerts, and resolves to none
+        async fetchPlacements() {
             try {
-                const others = (await mapsApi.listMaps(token)).filter(map => map.mapId !== exceptMapId);
-                const read = await Promise.all(others.map(map => mapsApi.getMap(token, map.mapId)));
-                for (const map of read) {
-                    for (const plot of map.plots) {
-                        placed[plot.plotId] = map.name;
-                    }
-                }
+                return await mapsApi.listPlacements(storageUtils.tryToLoadTokenFromStorage());
             } catch (err) {
-                this.setAlertMessage(err, 'error', 'error reading the other maps');
+                this.setAlertMessage(err, 'error', 'error fetching placements');
+                return [];
             }
-            return placed;
         },
         async fetchMaps() {
             try {

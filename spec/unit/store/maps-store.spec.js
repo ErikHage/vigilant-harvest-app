@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { useMapsStore } from '@/store';
 import mapsApi from '@/api/maps-api';
 import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors';
-import { aMap, aMapWithPlots, aPlacedPlot } from '../../helpers/maps';
+import { aMap, aMapWithPlots } from '../../helpers/maps';
 
 vi.mock('@/api/maps-api');
 
@@ -176,26 +176,30 @@ describe('useMapsStore', () => {
         });
     });
 
-    describe('placementsElsewhere', () => {
-        it('reads every other map, and says which map each plot on one is on', async () => {
-            mapsApi.listMaps.mockResolvedValue([aMap(), aMap({ mapId: 'map-2', name: 'Front garden' })]);
-            mapsApi.getMap.mockResolvedValue(aMapWithPlots({ mapId: 'map-2', name: 'Front garden' }, [
-                aPlacedPlot({ plotId: 'plot-7' }), aPlacedPlot({ plotId: 'plot-8' }),
-            ]));
+    describe('fetchPlacements', () => {
+        const placements = [
+            { plotId: 'plot-7', mapId: 'map-2', mapName: 'Front garden' },
+            { plotId: 'plot-1', mapId: 'map-1', mapName: 'Back garden' },
+        ];
 
-            await expect(store.placementsElsewhere('map-1'))
-                .resolves.toEqual({ 'plot-7': 'Front garden', 'plot-8': 'Front garden' });
+        it('resolves to every placement, in one read, and keeps none', async () => {
+            mapsApi.listPlacements.mockResolvedValue(placements);
 
-            expect(mapsApi.getMap).toHaveBeenCalledTimes(1);
-            expect(mapsApi.getMap).toHaveBeenCalledWith('a-token', 'map-2');
+            await expect(store.fetchPlacements()).resolves.toEqual(placements);
+
+            expect(mapsApi.listPlacements).toHaveBeenCalledWith('a-token');
+            expect(mapsApi.listMaps).not.toHaveBeenCalled();
+            expect(mapsApi.getMap).not.toHaveBeenCalled();
+            expect(store.alertVisible).toBe(false);
         });
 
-        it('alerts, and resolves to nothing, when the maps cannot be read', async () => {
-            mapsApi.listMaps.mockRejectedValue(httpError(500));
+        it('alerts, and resolves to none, when the placements cannot be read', async () => {
+            mapsApi.listPlacements.mockRejectedValue(httpError(500));
 
-            await expect(store.placementsElsewhere('map-1')).resolves.toEqual({});
+            await expect(store.fetchPlacements()).resolves.toEqual([]);
 
-            expect(store.alertMessage).toBe('error reading the other maps');
+            expect(store.alertMessage).toBe('error fetching placements');
+            expect(store.alertType).toBe('error');
         });
     });
 

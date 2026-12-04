@@ -53,5 +53,11 @@ describe('mapsApi', () => {
             verb: 'get',
             url: `${serviceUrl}/maps/map-1`,
         },
+        {
+            name: 'listPlacements',
+            call: () => mapsApi.listPlacements('a-token'),
+            verb: 'get',
+            url: `${serviceUrl}/maps/placements`,
+        },
     ]);
 });

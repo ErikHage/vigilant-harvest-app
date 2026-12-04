@@ -20,6 +20,13 @@ export function createMapEditPage(world, driver) {
             await driver.isShownFor(world.mapNamed(params.map));
         },
 
+        /** The page found which map each plot is on in one call, and read no map but the `map`. */
+        async checkReadsOnlyItsOwnMap(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.readsOnlyItsOwnMap(world.mapNamed(params.map));
+        },
+
         /** Gives the `map` a made-up new name, description and size: 30' by 20'. */
         async editDetails(...args) {
             const params = parseDslArgs(args, { map: map() });
