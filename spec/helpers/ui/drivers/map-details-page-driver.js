@@ -1,16 +1,7 @@
 import { expectAttribute, expectCount, expectHidden, expectText, expectThat, expectUrl, expectVisible } from './assertions';
+import { feetAndInches } from './lengths';
 import { pageAlertSays } from './page-alert';
 import { escaped, openPath, urlOf } from './urls';
-
-// The page writes lengths in feet and inches, restated here rather than
-// imported from the app: 150 inches is 12' 6", 36 is 3', 6 is 6"
-function feetAndInches(inches) {
-    const feet = Math.floor(inches / 12);
-    const rest = inches % 12;
-    if (feet === 0) return `${rest}"`;
-    if (rest === 0) return `${feet}'`;
-    return `${feet}' ${rest}"`;
-}
 
 const sizeOf = (length, width) => `${feetAndInches(length)} × ${feetAndInches(width)}`;
 
