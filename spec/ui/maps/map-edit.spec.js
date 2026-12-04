@@ -56,6 +56,55 @@ test.describe("A map's edit page", () => {
             await mapEditPage.checkSaveIsRejectedForOverlap('plot: bed, lettuce');
         });
 
+        // The map is 480" by 240", and each plot 96" by 48"
+
+        test('drags a plot to a new place on the preview, and saves it', async ({ mapEditPage, mapDetailsPage }) => {
+            await mapEditPage.addPlot('map: back', 'plot: lettuce');
+            await mapEditPage.dragPlot('map: back', 'plot: lettuce', 'east: 24', 'south: 120');
+            await mapEditPage.checkLayout('map: back');
+
+            await mapEditPage.save();
+
+            await mapDetailsPage.checkIsShownFor('map: back');
+            await mapDetailsPage.checkShowsMap('map: back');
+        });
+
+        test('stops a dragged plot at the edge of the map', async ({ mapEditPage, mapDetailsPage }) => {
+            // East to 420", past the edge at 384", and north past the edge at 0
+            await mapEditPage.dragPlot('map: back', 'plot: fig', 'east: 300', 'south: -50');
+            await mapEditPage.checkLayout('map: back');
+
+            await mapEditPage.save();
+
+            await mapDetailsPage.checkIsShownFor('map: back');
+            await mapDetailsPage.checkShowsMap('map: back');
+        });
+
+        test('turns and removes plots from their menu, keeping a turned plot inside the map', async ({
+            mapEditPage, mapDetailsPage,
+        }) => {
+            await mapEditPage.dragPlot('map: back', 'plot: fig', 'east: 0', 'south: 192');
+            // Turned, the fig is 96" deep: it moves north to fit
+            await mapEditPage.turnFromMenu('map: back', 'plot: fig');
+            await mapEditPage.removeFromMenu('map: back', 'plot: bed');
+            await mapEditPage.checkLayout('map: back');
+
+            await mapEditPage.save();
+
+            await mapDetailsPage.checkIsShownFor('map: back');
+            await mapDetailsPage.checkShowsMap('map: back');
+        });
+
+        test.describe('on a touch screen', () => {
+            test.use({ hasTouch: true });
+
+            test('drags a plot with a finger', async ({ mapEditPage }) => {
+                await mapEditPage.dragPlot('map: back', 'plot: bed', 'east: 12', 'south: 24', 'by: touch');
+
+                await mapEditPage.checkLayout('map: back');
+            });
+        });
+
         test('goes back to the map on Cancel', async ({ mapEditPage, mapDetailsPage }) => {
             await mapEditPage.cancel();
 

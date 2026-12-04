@@ -20,6 +20,42 @@ export function footprintOf({ lengthInInches, widthInInches }, rotated) {
 }
 
 /**
+ * A plot's corner moved, as little as it can be, to keep the plot inside the
+ * map. A plot longer or wider than the map stays at that edge's 0: it can't
+ * fit, and the service refuses it on Save.
+ */
+export function keepInside({ x, y, lengthOnMap, widthOnMap }, { lengthInInches, widthInInches }) {
+    const within = (at, extent, mapExtent) => Math.max(0, Math.min(at, mapExtent - extent));
+    return { x: within(x, lengthOnMap, lengthInInches), y: within(y, widthOnMap, widthInInches) };
+}
+
+/**
+ * Where a dragged plot goes: its corner where the drag started, moved by the
+ * pointer's travel in inches, to the nearest whole inch, then kept inside the
+ * map.
+ */
+export function dragTo(plot, start, travel, map) {
+    return keepInside({
+        ...plot,
+        x: Math.round(start.x + travel.x),
+        y: Math.round(start.y + travel.y),
+    }, map);
+}
+
+/**
+ * A plot, turned (or turned back), with its corner kept inside the map. It
+ * keeps its corner when it can. Null when the turned plot is longer or wider
+ * than the map, so can't be turned.
+ */
+export function turnInside(plot, map) {
+    const turned = { ...plot, lengthOnMap: plot.widthOnMap, widthOnMap: plot.lengthOnMap };
+    if (turned.lengthOnMap > map.lengthInInches || turned.widthOnMap > map.widthInInches) {
+        return null;
+    }
+    return { ...turned, rotated: !plot.rotated, ...keepInside(turned, map) };
+}
+
+/**
  * The grid's lines inside a map: one every foot, each across the whole map.
  * `major` marks every tenth foot, drawn stronger, so a large map still reads.
  * The map's own edges are not grid lines.

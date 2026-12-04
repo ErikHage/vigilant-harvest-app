@@ -75,7 +75,13 @@
               />
             </td>
             <td>
-              <fr-toggle v-model="placed.rotated" :aria-label="`Rotate ${nameOf(placed.plotId)}`" hide-details/>
+              <fr-toggle
+                  :model-value="placed.rotated"
+                  :aria-label="`Rotate ${nameOf(placed.plotId)}`"
+                  :disabled="!canTurn(placed)"
+                  hide-details
+                  @update:model-value="turn(placed.plotId)"
+              />
             </td>
             <td>
               <fr-icon-btn icon="mdi-close" :label="`Remove ${nameOf(placed.plotId)}`" @click="remove(placed.plotId)"/>
@@ -100,7 +106,7 @@
       </fr-card>
 
       <fr-card title="Preview">
-        <garden-map-drawing :map="preview"/>
+        <garden-map-drawing :map="preview" editable @move="moveTo" @turn="turn" @remove="remove"/>
       </fr-card>
     </template>
   </fr-page>
@@ -117,7 +123,7 @@ import { alertOf } from "@/store/alerts";
 import { views } from "@/utils/constants";
 import { formatInches } from "@/utils/display";
 import { hasText, isWholeNumber } from "@/utils/form-rules";
-import { footprintOf } from "@/utils/maps";
+import { footprintOf, turnInside } from "@/utils/maps";
 import { saveFailureMessage } from "@/utils/save-failures";
 import sorting from "@/utils/sorting";
 
@@ -125,7 +131,9 @@ import sorting from "@/utils/sorting";
  * Edits a map: its name, description and size, and its layout. Each placed
  * plot has its corner's place, in inches from the map's north-west corner,
  * and whether it's turned; a plot can be added, at the corner, or removed.
- * A preview redraws the map as it's edited. Save sends it all at once. The
+ * A preview redraws the map as it's edited, and a plot can be dragged on it,
+ * or turned or removed from its menu. A drag or a turn keeps the plot inside
+ * the map; a typed place isn't held to it. Save sends it all at once. The
  * service, not the page, checks the layout: a refused save keeps what was
  * entered and gives the service's reason.
  */
@@ -247,6 +255,53 @@ export default {
     place(plotId) {
       if (plotId) {
         this.form.layout.push({ plotId, x: 0, y: 0, rotated: false });
+      }
+    },
+
+    placedOf(plotId) {
+      return this.form.layout.find(placed => placed.plotId === plotId);
+    },
+
+    // From a drag on the preview, already whole inches inside the map
+    moveTo(plotId, { x, y }) {
+      const placed = this.placedOf(plotId);
+      if (placed) {
+        placed.x = x;
+        placed.y = y;
+      }
+    },
+
+    // A plot's layout once turned, kept inside the map; its place stays as
+    // typed while it isn't a whole number yet. Null when it can't be turned:
+    // turned, it's longer or wider than the map
+    turnedPlacement(placed) {
+      const plot = this.plotOf(placed.plotId);
+      if (!plot) {
+        return null;
+      }
+      const isPlaced = isWholeNumber(placed.x, 0) && isWholeNumber(placed.y, 0);
+      const turned = turnInside({
+        x: isPlaced ? Number(placed.x) : 0,
+        y: isPlaced ? Number(placed.y) : 0,
+        rotated: placed.rotated,
+        ...footprintOf(plot, placed.rotated),
+      }, this.preview);
+      if (!turned) {
+        return null;
+      }
+      return isPlaced ? { x: turned.x, y: turned.y, rotated: turned.rotated } : { rotated: turned.rotated };
+    },
+
+    canTurn(placed) {
+      return this.turnedPlacement(placed) !== null;
+    },
+
+    // From the table's switch or the preview's menu
+    turn(plotId) {
+      const placed = this.placedOf(plotId);
+      const turned = placed && this.turnedPlacement(placed);
+      if (turned) {
+        Object.assign(placed, turned);
       }
     },
 

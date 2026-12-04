@@ -9,9 +9,48 @@ const fig = aPlacedPlot({
     x: 300, y: 120, lengthOnMap: 36, widthOnMap: 60,
 });
 
-function mountDrawing(map = aMapWithPlots({}, [north, fig])) {
-    return mountWithPlugins(GardenMapDrawing, { props: { map }, attachTo: document.body });
+function mountDrawing(map = aMapWithPlots({}, [north, fig]), props = {}) {
+    return mountWithPlugins(GardenMapDrawing, { props: { map, ...props }, attachTo: document.body });
 }
+
+// An editable drawing at two screen pixels to an inch. jsdom lays nothing
+// out, so the drawing's own scale is stood in for. A move is applied to
+// the map, as the edit page does
+function mountEditable(map = aMapWithPlots({}, [north, fig])) {
+    const wrapper = mountDrawing(map, {
+        editable: true,
+        onMove: (plotId, to) => wrapper.setProps({
+            map: { ...wrapper.props('map'), plots: wrapper.props('map').plots.map(plot => (plot.plotId === plotId ? { ...plot, ...to } : plot)) },
+        }),
+    });
+    wrapper.find('svg').element.getScreenCTM = () => ({ a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 });
+    return wrapper;
+}
+
+// A pointer event, as jsdom has no PointerEvent
+function pointer(type, { clientX = 0, clientY = 0, pointerId = 1, pointerType = 'mouse', button = 0 } = {}) {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    return Object.assign(event, { clientX, clientY, pointerId, pointerType, button });
+}
+
+// Presses on a plot at 100, 100 on the screen, then follows the pointer
+// on the window, as the drawing does
+async function press(wrapper, name, options = {}) {
+    plotNamed(wrapper, name).element.dispatchEvent(pointer('pointerdown', { clientX: 100, clientY: 100, ...options }));
+    await flushPromises();
+}
+async function moveTo(clientX, clientY, options = {}) {
+    window.dispatchEvent(pointer('pointermove', { clientX, clientY, ...options }));
+    await flushPromises();
+}
+async function release(wrapper, name) {
+    window.dispatchEvent(pointer('pointerup', { clientX: 0, clientY: 0 }));
+    await plotNamed(wrapper, name).trigger('click');
+    await flushPromises();
+}
+const moves = wrapper => wrapper.emitted('move') ?? [];
+const menu = () => document.querySelector('.map-plot-menu');
+const menuItem = name => document.querySelector(`.map-plot-menu__${name}`);
 
 const plotNamed = (wrapper, name) => wrapper.find(`g.map-plot[aria-label="${name}"]`);
 const rectOf = (wrapper, name) => {
@@ -22,6 +61,11 @@ const rectOf = (wrapper, name) => {
 const card = () => document.querySelector('.map-plot-card');
 
 describe('GardenMapDrawing', () => {
+    // jsdom has no layout: Vuetify asks what is under a menu's place
+    beforeEach(() => {
+        document.elementsFromPoint = () => [];
+    });
+
     afterEach(() => {
         document.body.innerHTML = '';
     });
@@ -135,5 +179,185 @@ describe('GardenMapDrawing', () => {
         await wrapper.find('svg').trigger('click');
         await flushPromises();
         expect(card()).toBeNull();
+    });
+
+    describe('editable', () => {
+        it('drags a plot by the pointer\'s travel, in inches', async () => {
+            const wrapper = mountEditable();
+
+            await press(wrapper, 'North bed');
+            await moveTo(120, 90);
+
+            expect(moves(wrapper).at(-1)).toEqual(['plot-1', { x: 34, y: 31 }]);
+        });
+
+        it('moves it a whole inch at a time', async () => {
+            const wrapper = mountEditable();
+
+            await press(wrapper, 'North bed');
+            await moveTo(103, 100);
+            await moveTo(104.8, 100);
+
+            // 1.5 inches, then 2.4
+            expect(moves(wrapper).map(([, to]) => to)).toEqual([{ x: 26, y: 36 }]);
+        });
+
+        it('keeps it inside the map', async () => {
+            const wrapper = mountEditable();
+
+            await press(wrapper, 'North bed');
+            await moveTo(2000, -2000);
+
+            // The map is 480 by 360, the bed 96 by 48
+            expect(moves(wrapper).at(-1)).toEqual(['plot-1', { x: 384, y: 0 }]);
+        });
+
+        it('takes less than an inch of travel as a click, which shows the card', async () => {
+            const wrapper = mountEditable();
+
+            await press(wrapper, 'North bed');
+            await moveTo(101.5, 101.5);
+            await release(wrapper, 'North bed');
+
+            expect(moves(wrapper)).toEqual([]);
+            expect(card().textContent).toContain('North bed');
+        });
+
+        it('shows no card for the click that ends a drag, and hides the one showing', async () => {
+            const wrapper = mountEditable();
+            await plotNamed(wrapper, 'Fig').trigger('pointerenter', { pointerType: 'mouse' });
+            await flushPromises();
+            expect(card().textContent).toContain('Fig');
+
+            await press(wrapper, 'North bed');
+            await moveTo(120, 100);
+            expect(card()).toBeNull();
+            await release(wrapper, 'North bed');
+
+            expect(card()).toBeNull();
+        });
+
+        it('draws the dragged plot on top', async () => {
+            const wrapper = mountEditable();
+            const order = () => wrapper.findAll('g.map-plot').map(each => each.attributes('aria-label'));
+            expect(order()).toEqual(['North bed', 'Fig']);
+
+            await press(wrapper, 'North bed');
+            await moveTo(120, 100);
+
+            expect(order()).toEqual(['Fig', 'North bed']);
+        });
+
+        it('puts the plot back where it started on Escape, and ends the drag', async () => {
+            const wrapper = mountEditable();
+            await press(wrapper, 'North bed');
+            await moveTo(120, 100);
+
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            await moveTo(140, 100);
+
+            expect(moves(wrapper).at(-1)).toEqual(['plot-1', { x: 24, y: 36 }]);
+        });
+
+        it('puts the plot back where it started when the browser cancels the pointer', async () => {
+            const wrapper = mountEditable();
+            await press(wrapper, 'North bed');
+            await moveTo(120, 100);
+
+            window.dispatchEvent(pointer('pointercancel'));
+            await flushPromises();
+            await moveTo(140, 100);
+
+            expect(moves(wrapper).at(-1)).toEqual(['plot-1', { x: 24, y: 36 }]);
+        });
+
+        it('stops following the pointer once it is released', async () => {
+            const wrapper = mountEditable();
+            await press(wrapper, 'North bed');
+            await release(wrapper, 'North bed');
+
+            await moveTo(140, 100);
+
+            expect(moves(wrapper)).toEqual([]);
+        });
+
+        it("doesn't drag with a mouse's other buttons", async () => {
+            const wrapper = mountEditable();
+
+            await press(wrapper, 'North bed', { button: 2 });
+            await moveTo(140, 100);
+
+            expect(moves(wrapper)).toEqual([]);
+        });
+
+        it('drags with a touch', async () => {
+            const wrapper = mountEditable();
+
+            await press(wrapper, 'North bed', { pointerType: 'touch' });
+            await moveTo(120, 100, { pointerType: 'touch' });
+
+            expect(moves(wrapper).at(-1)).toEqual(['plot-1', { x: 34, y: 36 }]);
+        });
+
+        it('opens a menu on a right-click, in place of the browser\'s, to turn or remove the plot', async () => {
+            const wrapper = mountEditable();
+
+            const event = pointer('contextmenu', { clientX: 50, clientY: 60 });
+            plotNamed(wrapper, 'North bed').element.dispatchEvent(event);
+            await flushPromises();
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(menuItem('turn').textContent).toBe('Rotate');
+            menuItem('turn').click();
+            await flushPromises();
+            expect(wrapper.emitted('turn')).toEqual([['plot-1']]);
+
+            plotNamed(wrapper, 'North bed').element.dispatchEvent(pointer('contextmenu'));
+            await flushPromises();
+            menuItem('remove').click();
+            await flushPromises();
+            expect(wrapper.emitted('remove')).toEqual([['plot-1']]);
+        });
+
+        it('offers to turn a turned plot back', async () => {
+            const wrapper = mountEditable();
+
+            plotNamed(wrapper, 'Fig').element.dispatchEvent(pointer('contextmenu'));
+            await flushPromises();
+
+            expect(menuItem('turn').textContent).toBe('Unrotate');
+        });
+
+        it("withholds the turn of a plot that, turned, wouldn't fit the map", async () => {
+            const wrapper = mountEditable(aMapWithPlots({ lengthInInches: 100, widthInInches: 50 }, [aPlacedPlot({ x: 0, y: 0 })]));
+
+            plotNamed(wrapper, 'North bed').element.dispatchEvent(pointer('contextmenu'));
+            await flushPromises();
+
+            expect(menuItem('turn').classList).toContain('v-list-item--disabled');
+        });
+    });
+
+    describe('not editable', () => {
+        it("doesn't drag", async () => {
+            const wrapper = mountDrawing();
+            wrapper.find('svg').element.getScreenCTM = () => ({ a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 });
+
+            await press(wrapper, 'North bed');
+            await moveTo(140, 100);
+
+            expect(moves(wrapper)).toEqual([]);
+        });
+
+        it("leaves a right-click to the browser", async () => {
+            const wrapper = mountDrawing();
+
+            const event = pointer('contextmenu');
+            plotNamed(wrapper, 'North bed').element.dispatchEvent(event);
+            await flushPromises();
+
+            expect(event.defaultPrevented).toBe(false);
+            expect(menu()).toBeNull();
+        });
     });
 });

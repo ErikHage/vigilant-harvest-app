@@ -141,6 +141,74 @@ describe('MapEditPage', () => {
         expect(previewPlots(wrapper)[0]).toEqual(['North bed', 48, 36, 48, 96]);
     });
 
+    it('lets the preview be edited', async () => {
+        const { wrapper } = await mountPage();
+
+        expect(wrapper.findComponent(GardenMapDrawing).props('editable')).toBe(true);
+    });
+
+    it("takes a plot's place from a drag on the preview", async () => {
+        const { wrapper } = await mountPage();
+
+        wrapper.findComponent(GardenMapDrawing).vm.$emit('move', 'plot-1', { x: 100, y: 7 });
+        await flushPromises();
+
+        expect(rows(wrapper)[0]).toEqual({ name: 'North bed', x: '100', y: '7', rotated: false });
+        expect(previewPlots(wrapper)[0]).toEqual(['North bed', 100, 7, 96, 48]);
+    });
+
+    it("turns a plot from the preview's menu, keeping it inside the map", async () => {
+        const { wrapper } = await mountPage();
+        await wrapper.find('input[aria-label="North bed from the north"]').setValue('300');
+
+        wrapper.findComponent(GardenMapDrawing).vm.$emit('turn', 'plot-1');
+        await flushPromises();
+
+        // Turned, the bed is 96 deep, and the map 360
+        expect(rows(wrapper)[0]).toEqual({ name: 'North bed', x: '24', y: '264', rotated: true });
+        expect(previewPlots(wrapper)[0]).toEqual(['North bed', 24, 264, 48, 96]);
+    });
+
+    it("turns a plot with the table's switch the same way", async () => {
+        const { wrapper } = await mountPage();
+        await wrapper.find('input[aria-label="North bed from the north"]').setValue('300');
+
+        await wrapper.find('input[aria-label="Rotate North bed"]').setValue(true);
+        await flushPromises();
+
+        expect(rows(wrapper)[0]).toEqual({ name: 'North bed', x: '24', y: '264', rotated: true });
+    });
+
+    it("withholds the turn of a plot that, turned, wouldn't fit the map", async () => {
+        const { wrapper } = await mountPage();
+
+        await wrapper.findAll('input[type="number"]')[1].setValue('60');
+        await flushPromises();
+
+        expect(wrapper.find('input[aria-label="Rotate North bed"]').attributes('disabled')).toBeDefined();
+        wrapper.findComponent(GardenMapDrawing).vm.$emit('turn', 'plot-1');
+        await flushPromises();
+        expect(rows(wrapper)[0].rotated).toBe(false);
+    });
+
+    it("removes a plot from the preview's menu", async () => {
+        const { wrapper } = await mountPage();
+
+        wrapper.findComponent(GardenMapDrawing).vm.$emit('remove', 'plot-1');
+        await flushPromises();
+
+        expect(rows(wrapper).map(row => row.name)).toEqual(['Fig']);
+    });
+
+    it("doesn't hold a typed place inside the map", async () => {
+        const { wrapper } = await mountPage();
+
+        await wrapper.find('input[aria-label="North bed from the west"]').setValue('450');
+        await flushPromises();
+
+        expect(previewPlots(wrapper)[0]).toEqual(['North bed', 450, 36, 96, 48]);
+    });
+
     it.each([
         ['a blank place', wrapper => wrapper.find('input[aria-label="Fig from the north"]').setValue('')],
         ['a place west of the map', wrapper => wrapper.find('input[aria-label="Fig from the north"]').setValue('-1')],

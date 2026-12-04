@@ -25,6 +25,12 @@ export const plots = () => optional().multiple({ separator: ', ' });
 /** A place on a map, in whole inches east (`x`) or south (`y`) of its north-west corner. */
 export const position = () => required().asInteger();
 
+/** How far a drag moves a plot east or south, in whole inches: negative for west or north. */
+export const inches = () => required().asInteger();
+
+/** What drags: the mouse, or a finger on a touch screen. */
+export const dragBy = () => optional().allowedValues('mouse', 'touch').withDefault('mouse');
+
 /** A map's length (west to east) or width (north to south), in whole inches. */
 export const mapInches = () => optional().asInteger();
 

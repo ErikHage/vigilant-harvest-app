@@ -161,6 +161,22 @@ const emptyPlant = {
 // A deep copy, so a step can't change the world's details behind its back
 const copyOf = details => structuredClone(details);
 
+// A placed plot's corner, moved as little as it can be to keep the plot
+// inside its map, as a drag or a turn on the edit page does. Restated from
+// the app's rule, not imported: a plot's extents swap when it's turned, and
+// one larger than the map stays at that edge's 0
+function keptInside(map, plot, placed) {
+    const [length, width] = placed.rotated
+        ? [plot.widthInInches, plot.lengthInInches]
+        : [plot.lengthInInches, plot.widthInInches];
+    const within = (at, extent, mapExtent) => Math.max(0, Math.min(at, mapExtent - extent));
+    return {
+        ...placed,
+        x: within(placed.x, length, map.lengthInInches),
+        y: within(placed.y, width, map.widthInInches),
+    };
+}
+
 // A planting as it is once created: named, of a plant in a year, with
 // nothing sown or planted yet. Dates are `YYYY-MM-DD`, as the details tab
 // shows them; `comments` are those added on the page, oldest first. A harvest
@@ -393,10 +409,12 @@ export function createWorld(page) {
          * Remembers a change to the layout of the map called `alias`, made on
          * its edit page, as the map's from now on: `place` puts the plot
          * called `plotAlias` at the north-west corner, unturned; `move` gives
-         * it `x` and `y`; `turn` turns it, or turns it back; `remove` takes it
-         * off. The test should save it, or not check the map after.
+         * it `x` and `y`, as typed; `drag` moves it `east` and `south`
+         * inches, kept inside the map; `turn` turns it, or turns it back,
+         * kept inside the map; `remove` takes it off. The test should save
+         * it, or not check the map after.
          */
-        changeLayout(alias, plotAlias, change, { x, y } = {}) {
+        changeLayout(alias, plotAlias, change, { x, y, east, south } = {}) {
             known(mapsByAlias, alias, 'map', 'garden.hasMap');
             known(plotsByAlias, plotAlias, 'plot', 'garden.hasPlot');
             const map = mapsByAlias.get(alias);
@@ -413,8 +431,10 @@ export function createWorld(page) {
             }
             if (change === 'move') {
                 Object.assign(placed, { x, y });
+            } else if (change === 'drag') {
+                Object.assign(placed, keptInside(map, plotsByAlias.get(plotAlias), { ...placed, x: placed.x + east, y: placed.y + south }));
             } else if (change === 'turn') {
-                placed.rotated = !placed.rotated;
+                Object.assign(placed, keptInside(map, plotsByAlias.get(plotAlias), { ...placed, rotated: !placed.rotated }));
             } else {
                 map.layout = map.layout.filter(each => each !== placed);
             }

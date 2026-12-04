@@ -1,4 +1,6 @@
-import { expectAttribute, expectCount, expectText, expectUrl, expectVisible } from './assertions';
+import {
+    expectAttribute, expectChecked, expectCount, expectHidden, expectText, expectUrl, expectValue, expectVisible,
+} from './assertions';
 import { chooseOption, showOption } from './select';
 import { escaped, urlOf } from './urls';
 
@@ -6,13 +8,53 @@ import { escaped, urlOf } from './urls';
  * A map's edit page, as Playwright sees it: its heading, "Edit <map>", the
  * map's fields, a table of the plots placed on it, each row named for its
  * plot, with its place in inches and a Rotate switch, an "Add plot" select,
- * and a preview. Save and Cancel are beside the heading.
+ * and a preview. Save and Cancel are beside the heading. On the preview, an
+ * SVG one unit an inch, each plot is a group with the `img` role, named for
+ * the plot: it can be dragged, and a right-click opens its menu.
  */
 export function createMapEditPageDriver(page) {
     const main = page.getByRole('main');
     const heading = main.getByRole('heading', { level: 1 });
     const save = main.getByRole('button', { name: 'Save', exact: true });
     const addPlot = main.getByRole('combobox', { name: 'Add plot' });
+    const preview = main.locator('svg.garden-map');
+    const previewPlot = name => preview.getByRole('img', { name, exact: true });
+    const menu = page.locator('.map-plot-menu');
+
+    // Opens the plot's menu, chooses the item, and waits for the menu to
+    // fade, as a gardener would. A menu still fading is still in the page,
+    // and the next menu's items would be looked for in it
+    async function choose(friendlyName, item) {
+        const what = `choosing from the menu of ${friendlyName}`;
+        await previewPlot(friendlyName).click({ button: 'right' });
+        await expectVisible(menu, what);
+        await item.click();
+        await expectHidden(menu, what);
+    }
+
+    // Where a drag of the plot `east` and `south` inches starts and ends,
+    // in whole screen pixels: from the middle of the plot's rectangle, by
+    // the preview's own pixels to an inch. A pixel off is under an inch
+    // only above 1 pixel to an inch, so a smaller preview is refused
+    async function dragPoints(friendlyName, east, south) {
+        const plot = previewPlot(friendlyName);
+        await plot.scrollIntoViewIfNeeded();
+        const box = await plot.locator('rect').boundingBox();
+        const { a, d } = await preview.evaluate(svg => {
+            const ctm = svg.getScreenCTM();
+            return { a: ctm.a, d: ctm.d };
+        });
+        if (a < 1.1 || d < 1.1) {
+            throw new Error(`the preview is ${a.toFixed(2)} pixels to an inch: too small for a drag to land on a whole inch -- use a larger viewport`);
+        }
+        const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+        const to = { x: Math.round(from.x + east * a), y: Math.round(from.y + south * d) };
+        const viewport = page.viewportSize();
+        if (to.x < 0 || to.y < 0 || to.x >= viewport.width || to.y >= viewport.height) {
+            throw new Error(`a drag of ${friendlyName} ${east}" east and ${south}" south ends off the screen, at ${to.x}, ${to.y} -- drag it less far`);
+        }
+        return { from, to };
+    }
 
     return {
         /** At the map's edit page, headed with its saved name. */
@@ -38,6 +80,65 @@ export function createMapEditPageDriver(page) {
         async movePlot({ friendlyName }, x, y) {
             await main.getByLabel(`${friendlyName} from the west`, { exact: true }).fill(String(x));
             await main.getByLabel(`${friendlyName} from the north`, { exact: true }).fill(String(y));
+        },
+
+        /** Drags the plot on the preview with the mouse, in ten steps. */
+        async dragPlot({ friendlyName }, east, south) {
+            const { from, to } = await dragPoints(friendlyName, east, south);
+            await page.mouse.move(from.x, from.y);
+            await page.mouse.down();
+            await page.mouse.move(to.x, to.y, { steps: 10 });
+            await page.mouse.up();
+        },
+
+        /**
+         * Drags the plot on the preview with a finger, in ten steps. Playwright
+         * has no touch drag, so the touches go to Chrome over CDP, as a touch
+         * screen sends them. The context needs `hasTouch`.
+         */
+        async dragPlotByTouch({ friendlyName }, east, south) {
+            const { from, to } = await dragPoints(friendlyName, east, south);
+            const cdp = await page.context().newCDPSession(page);
+            try {
+                await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+                for (let step = 1; step <= 10; step++) {
+                    const at = { x: from.x + (to.x - from.x) * step / 10, y: from.y + (to.y - from.y) * step / 10 };
+                    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at] });
+                }
+                await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            } finally {
+                await cdp.detach();
+            }
+        },
+
+        /** Right-clicks the plot on the preview, and chooses Rotate, or Unrotate, from its menu. */
+        async turnFromMenu({ friendlyName }) {
+            await choose(friendlyName, menu.getByText(/^(Rotate|Unrotate)$/));
+        },
+
+        /** Right-clicks the plot on the preview, and chooses Remove from its menu. */
+        async removeFromMenu({ friendlyName }) {
+            await choose(friendlyName, menu.getByText('Remove', { exact: true }));
+        },
+
+        /**
+         * The layout table holds each of `placements`, its place and its turn,
+         * and no other plot; the preview draws each where the table says.
+         */
+        async showsLayout({ name, placements }) {
+            const what = `editing the layout of the map ${name}`;
+
+            await expectCount(main.locator('.map-layout__row'), placements.length, what);
+            await expectCount(preview.getByRole('img'), placements.length, what);
+            for (const { friendlyName, x, y, rotated } of placements) {
+                const plotWhat = `${what}: ${friendlyName}`;
+                await expectValue(main.getByLabel(`${friendlyName} from the west`, { exact: true }), String(x), plotWhat);
+                await expectValue(main.getByLabel(`${friendlyName} from the north`, { exact: true }), String(y), plotWhat);
+                await expectChecked(main.getByLabel(`Rotate ${friendlyName}`, { exact: true }), rotated, plotWhat);
+                const rect = previewPlot(friendlyName).locator('rect');
+                await expectAttribute(rect, 'x', String(x), plotWhat);
+                await expectAttribute(rect, 'y', String(y), plotWhat);
+            }
         },
 
         async turnPlot({ friendlyName }) {

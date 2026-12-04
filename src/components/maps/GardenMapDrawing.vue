@@ -2,7 +2,8 @@
   <div class="garden-map-drawing">
     <!-- One unit is one inch. A click on the map, off every plot, hides the card -->
     <svg
-        class="garden-map"
+        ref="svg"
+        :class="['garden-map', { 'garden-map--editable': editable }]"
         :viewBox="scale.viewBox"
         xmlns="http://www.w3.org/2000/svg"
         @click="hideCard"
@@ -29,14 +30,16 @@
       />
 
       <g
-          v-for="plot in map.plots"
+          v-for="plot in drawnPlots"
           :key="plot.plotId"
-          :class="['map-plot', { 'map-plot--inactive': !plot.isActive }]"
+          :class="['map-plot', { 'map-plot--inactive': !plot.isActive, 'map-plot--dragged': isDragged(plot) }]"
           role="img"
           :aria-label="plot.friendlyName"
           @pointerenter="onPointerEnter(plot, $event)"
           @pointerleave="onPointerLeave"
-          @click.stop="showCard(plot, $event)"
+          @pointerdown="startDrag(plot, $event)"
+          @contextmenu="openMenu(plot, $event)"
+          @click.stop="onClick(plot, $event)"
       >
         <rect
             class="map-plot__bed"
@@ -105,24 +108,45 @@
         <div v-for="line in describePlot(activePlot)" :key="line" class="map-plot-card__line">{{ line }}</div>
       </div>
     </fr-tooltip>
+
+    <fr-menu
+        v-if="editable"
+        v-model="menuOpen"
+        :target="menuTarget"
+    >
+      <fr-list v-if="menuPlot" class="map-plot-menu" density="compact">
+        <fr-list-item
+            class="map-plot-menu__turn"
+            :title="menuPlot.rotated ? 'Unrotate' : 'Rotate'"
+            :disabled="!canTurn(menuPlot)"
+            @click="choose('turn')"
+        />
+        <fr-list-item class="map-plot-menu__remove" title="Remove" @click="choose('remove')"/>
+      </fr-list>
+    </fr-menu>
   </div>
 </template>
 
 <script>
-import { FrTooltip } from "@feral-auth/vue-components";
+import { FrList, FrListItem, FrMenu, FrTooltip } from "@feral-auth/vue-components";
 import { formatInches } from "@/utils/display";
-import { colourOf, describePlot, drawingScale, gridLines, labelSize, legendOf } from "@/utils/maps";
+import { colourOf, describePlot, dragTo, drawingScale, gridLines, labelSize, legendOf, turnInside } from "@/utils/maps";
 
 /**
  * A garden map, drawn to scale: the map's ground, a one-foot grid, each
  * placed plot filled by its type and named, the map's size on its top and
  * left edges, and north. Pointing at a plot, or tapping it, shows a card of
  * its details; tapping elsewhere on the map hides it.
+ *
+ * An editable drawing also lets a plot be dragged, a whole inch at a time and
+ * kept inside the map, and gives each plot a menu on a right-click (or a long
+ * press) to turn or remove it. It changes nothing itself: it emits `move`,
+ * `turn` and `remove` with the plot's id, and the map it's given redraws it.
  */
 export default {
   name: 'GardenMapDrawing',
 
-  components: { FrTooltip },
+  components: { FrList, FrListItem, FrMenu, FrTooltip },
 
   props: {
     // As GET /maps/:mapId sends it: its size, and its plots, each placed
@@ -130,12 +154,29 @@ export default {
       type: Object,
       required: true,
     },
+    // Whether plots can be dragged, and have a menu
+    editable: {
+      type: Boolean,
+      default: false,
+    },
   },
+
+  emits: ['move', 'turn', 'remove'],
 
   data() {
     return {
       activePlot: null,
       cardTarget: undefined,
+      // The drag under way, if any: the plot's id, the pointer, where both
+      // started, and the screen's pixels to an inch
+      drag: null,
+      // Set when a drag ends, so the click that follows it shows no card
+      dragEnded: false,
+      // The menu, and the plot it was last opened on. The plot stays while
+      // the menu closes, so its items aren't drawn again under a pointer
+      menuOpen: false,
+      menuPlot: null,
+      menuTarget: undefined,
     };
   },
 
@@ -154,6 +195,14 @@ export default {
 
     hasInactive() {
       return this.map.plots.some(plot => !plot.isActive);
+    },
+
+    // The plots in drawing order: the one being dragged last, so on top
+    drawnPlots() {
+      const dragged = this.drag?.moved ? this.drag.plotId : undefined;
+      return dragged === undefined
+          ? this.map.plots
+          : [...this.map.plots.filter(plot => plot.plotId !== dragged), ...this.map.plots.filter(plot => plot.plotId === dragged)];
     },
   },
 
@@ -176,22 +225,149 @@ export default {
       this.activePlot = null;
     },
 
+    isDragged(plot) {
+      return this.drag?.moved === true && this.drag.plotId === plot.plotId;
+    },
+
+    // A press on a plot may start a drag: a mouse's main button, a touch or
+    // a pen. It's a drag once the pointer travels an inch on the map; less,
+    // and it's a click, which shows the card. The pointer is followed on the
+    // window, not the plot: moving the plot to the top of the drawing moves
+    // its element, which would lose a pointer capture
+    startDrag(plot, event) {
+      this.dragEnded = false;
+      if (!this.editable || (event.pointerType === 'mouse' && event.button !== 0)) {
+        return;
+      }
+      const ctm = this.$refs.svg.getScreenCTM?.();
+      if (!ctm) {
+        return;
+      }
+      this.drag = {
+        plotId: plot.plotId,
+        pointerId: event.pointerId,
+        from: { x: event.clientX, y: event.clientY },
+        start: { x: plot.x, y: plot.y },
+        pixelsPerInch: { x: ctm.a, y: ctm.d },
+        moved: false,
+      };
+      window.addEventListener('pointermove', this.moveDrag);
+      window.addEventListener('pointerup', this.endDrag);
+      window.addEventListener('pointercancel', this.cancelDrag);
+      window.addEventListener('keydown', this.onKeyDown);
+    },
+
+    moveDrag(event) {
+      const drag = this.drag;
+      if (!drag || event.pointerId !== drag.pointerId) {
+        return;
+      }
+      const travel = {
+        x: (event.clientX - drag.from.x) / drag.pixelsPerInch.x,
+        y: (event.clientY - drag.from.y) / drag.pixelsPerInch.y,
+      };
+      if (!drag.moved && Math.max(Math.abs(travel.x), Math.abs(travel.y)) < 1) {
+        return;
+      }
+      drag.moved = true;
+      this.hideCard();
+      const plot = this.map.plots.find(each => each.plotId === drag.plotId);
+      if (!plot) {
+        return;
+      }
+      const to = dragTo(plot, drag.start, travel, this.map);
+      if (to.x !== plot.x || to.y !== plot.y) {
+        this.$emit('move', drag.plotId, to);
+      }
+    },
+
+    endDrag(event) {
+      if (this.drag && event.pointerId === this.drag.pointerId) {
+        this.dragEnded = this.drag.moved;
+        this.stopDrag();
+      }
+    },
+
+    // Escape, or a pointer the browser takes back, puts the plot back where
+    // the drag started
+    cancelDrag() {
+      const drag = this.drag;
+      if (drag) {
+        if (drag.moved) {
+          this.$emit('move', drag.plotId, { ...drag.start });
+        }
+        this.stopDrag();
+      }
+    },
+
+    onKeyDown(event) {
+      if (event.key === 'Escape') {
+        this.cancelDrag();
+      }
+    },
+
+    stopDrag() {
+      this.forgetWindow();
+      this.drag = null;
+    },
+
+    forgetWindow() {
+      window.removeEventListener('pointermove', this.moveDrag);
+      window.removeEventListener('pointerup', this.endDrag);
+      window.removeEventListener('pointercancel', this.cancelDrag);
+      window.removeEventListener('keydown', this.onKeyDown);
+    },
+
+    onClick(plot, event) {
+      if (this.dragEnded) {
+        this.dragEnded = false;
+        return;
+      }
+      this.showCard(plot, event);
+    },
+
+    // A right-click, or a long press on a touch screen
+    openMenu(plot, event) {
+      if (!this.editable) {
+        return;
+      }
+      event.preventDefault();
+      this.cancelDrag();
+      this.hideCard();
+      this.menuPlot = plot;
+      this.menuTarget = [event.clientX, event.clientY];
+      this.menuOpen = true;
+    },
+
+    canTurn(plot) {
+      return turnInside(plot, this.map) !== null;
+    },
+
+    choose(action) {
+      this.menuOpen = false;
+      this.$emit(action, this.menuPlot.plotId);
+    },
+
     // A mouse shows the card while it's on the plot. A touch screen has no
     // hover: a tap's own pointer events are ignored, and its click shows
     // the card, which stays until a tap elsewhere. (After a tap the browser
     // sends a mouseleave, which is why these are pointer events, not mouse
     // ones: only pointer events say what pointed)
     onPointerEnter(plot, event) {
-      if (event.pointerType === 'mouse') {
+      if (event.pointerType === 'mouse' && !this.drag) {
         this.showCard(plot, event);
       }
     },
 
     onPointerLeave(event) {
-      if (event.pointerType === 'mouse') {
+      if (event.pointerType === 'mouse' && !this.drag?.moved) {
         this.hideCard();
       }
     },
+  },
+
+  unmounted() {
+    this.forgetWindow();
   },
 }
 </script>
@@ -233,6 +409,23 @@ export default {
 
 .map-plot {
   cursor: pointer;
+}
+
+/* A drag over the drawing selects none of its text. A finger on the drawing
+   drags a plot rather than scrolling the page: Chrome ignores touch-action
+   on an SVG group, so it's the whole drawing's, and the page scrolls only
+   from outside it */
+.garden-map--editable {
+  user-select: none;
+  touch-action: none;
+}
+
+.garden-map--editable .map-plot {
+  cursor: grab;
+}
+
+.garden-map--editable .map-plot--dragged {
+  cursor: grabbing;
 }
 
 .map-plot__bed {

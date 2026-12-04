@@ -1,6 +1,6 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
-import { map, plot, plots, position } from '../params';
+import { dragBy, inches, map, plot, plots, position } from '../params';
 import { shellComponents } from './routed-page';
 
 /**
@@ -41,6 +41,46 @@ export function createMapEditPage(world, driver) {
 
             world.changeLayout(params.map, params.plot, 'move', params);
             await driver.movePlot(world.plotNamed(params.plot), params.x, params.y);
+        },
+
+        /**
+         * Drags the `plot` on the `map`'s preview `east` and `south` inches
+         * (either may be negative), with the mouse, or `by: touch`. It lands
+         * on a whole inch, kept inside the map.
+         */
+        async dragPlot(...args) {
+            const params = parseDslArgs(args, { map: map(), plot: plot(), east: inches(), south: inches(), by: dragBy() });
+
+            world.changeLayout(params.map, params.plot, 'drag', params);
+            const thePlot = world.plotNamed(params.plot);
+            if (params.by === 'touch') {
+                await driver.dragPlotByTouch(thePlot, params.east, params.south);
+            } else {
+                await driver.dragPlot(thePlot, params.east, params.south);
+            }
+        },
+
+        /** Turns the `plot` on the `map` 90 degrees, or back, from its menu on the preview: kept inside the map. */
+        async turnFromMenu(...args) {
+            const params = parseDslArgs(args, { map: map(), plot: plot() });
+
+            world.changeLayout(params.map, params.plot, 'turn');
+            await driver.turnFromMenu(world.plotNamed(params.plot));
+        },
+
+        /** Takes the `plot` off the `map`, from its menu on the preview. */
+        async removeFromMenu(...args) {
+            const params = parseDslArgs(args, { map: map(), plot: plot() });
+
+            world.changeLayout(params.map, params.plot, 'remove');
+            await driver.removeFromMenu(world.plotNamed(params.plot));
+        },
+
+        /** The layout table and the preview place each plot on the `map` as this test has left it, and no other. */
+        async checkLayout(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.showsLayout(world.mapNamed(params.map));
         },
 
         /** Turns the `plot` on the `map` 90 degrees, or turns it back. */
