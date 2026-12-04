@@ -173,6 +173,18 @@ export function labelSize(plot, fontSize) {
     return size >= fontSize * 0.4 ? size : 0;
 }
 
+// The drawing's own colours, the same in both themes: its ground, grid and
+// edge, each plot's border and name, and the red outline of a plot the
+// service would refuse. The grid's lines are this colour, faded by the styles
+export const mapColours = {
+    ground: '#f1f8e9',
+    gridLine: '#000000',
+    edge: '#33691e',
+    plotBorder: '#5d4037',
+    plotName: '#212121',
+    problemOutline: '#b00020',
+};
+
 // Each plot type's fill, and the fill of a type the app doesn't know
 export const plotTypeColours = {
     'Bed': '#d7ccc8',

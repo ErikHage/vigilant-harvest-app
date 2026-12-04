@@ -1,8 +1,9 @@
 import {
     autoGridSpacing, colourOf, describeLayoutProblems, describePlot, dragTo, drawingScale, findLayoutProblems, fitsWithin, footprintOf,
-    gridKey, gridLines, gridSpacings, keepInside, labelSize, legendOf, otherPlotTypeColour, overlaps, plotsWithProblems,
+    gridKey, gridLines, gridSpacings, keepInside, labelSize, legendOf, mapColours, otherPlotTypeColour, overlaps, plotsWithProblems,
     plotTypeColours, turnInside,
 } from '@/utils/maps';
+import { contrastRatio } from '../../helpers/colours';
 import { aPlacedPlot } from '../../helpers/maps';
 
 describe('footprintOf', () => {
@@ -346,5 +347,38 @@ describe('describePlot', () => {
 
     it('says when a plot is turned, or inactive', () => {
         expect(describePlot(aPlacedPlot({ rotated: true, isActive: false })).slice(3)).toEqual(['Rotated', 'Inactive']);
+    });
+});
+
+
+describe('contrastRatio, which the colour checks below use', () => {
+    it('is 21 for black on white, either way round, and 1 for a colour on itself', () => {
+        expect(contrastRatio('#000000', '#ffffff')).toBe(21);
+        expect(contrastRatio('#ffffff', '#000000')).toBe(21);
+        expect(contrastRatio('#b00020', '#b00020')).toBe(1);
+    });
+
+    it('agrees with a published ratio', () => {
+        // WebAIM's contrast checker gives #767676 on white 4.54:1
+        expect(contrastRatio('#767676', '#ffffff')).toBeCloseTo(4.54, 2);
+    });
+});
+
+// The drawing's colours are fixed, and the same in both themes, so they can
+// be checked here rather than in a browser. A name is text, so it needs WCAG's
+// 4.5:1. An outline or an edge is a shape, so it needs 3:1
+describe("the drawing's colours", () => {
+    const plotFills = [...Object.values(plotTypeColours), otherPlotTypeColour];
+
+    it.each(plotFills)("write a plot's name readably on a fill of %s", fill => {
+        expect(contrastRatio(mapColours.plotName, fill)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each([...plotFills, mapColours.ground])('outline a plot the service would refuse visibly on %s', colour => {
+        expect(contrastRatio(mapColours.problemOutline, colour)).toBeGreaterThanOrEqual(3);
+    });
+
+    it.each([['a plot', 'plotBorder'], ['the map', 'edge']])("draw %s's edge visibly on the ground", (_, line) => {
+        expect(contrastRatio(mapColours[line], mapColours.ground)).toBeGreaterThanOrEqual(3);
     });
 });

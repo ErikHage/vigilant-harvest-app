@@ -14,19 +14,21 @@
         </clipPath>
       </defs>
 
-      <rect class="map-ground" x="0" y="0" :width="map.lengthInInches" :height="map.widthInInches"/>
+      <rect class="map-ground" x="0" y="0" :width="map.lengthInInches" :height="map.widthInInches" :fill="colours.ground"/>
 
       <line
           v-for="line in grid.vertical"
           :key="`v${line.at}`"
           :class="['grid-line', { 'grid-line--major': line.major }]"
           :x1="line.at" y1="0" :x2="line.at" :y2="map.widthInInches"
+          :stroke="colours.gridLine"
       />
       <line
           v-for="line in grid.horizontal"
           :key="`h${line.at}`"
           :class="['grid-line', { 'grid-line--major': line.major }]"
           x1="0" :y1="line.at" :x2="map.lengthInInches" :y2="line.at"
+          :stroke="colours.gridLine"
       />
 
       <g
@@ -49,6 +51,7 @@
             class="map-plot__bed"
             :x="plot.x" :y="plot.y" :width="plot.lengthOnMap" :height="plot.widthOnMap"
             :fill="colourOf(plot.plotType)"
+            :stroke="colours.plotBorder"
         />
         <text
             v-if="labelSize(plot, scale.fontSize) > 0"
@@ -57,6 +60,7 @@
             :y="plot.y + plot.widthOnMap / 2"
             :font-size="labelSize(plot, scale.fontSize)"
             :clip-path="`url(#${clipIdOf(plot)})`"
+            :fill="colours.plotName"
             text-anchor="middle"
             dominant-baseline="central"
         >{{ plot.friendlyName }}</text>
@@ -65,6 +69,7 @@
       <rect
           class="map-edge"
           x="0" y="0" :width="map.lengthInInches" :height="map.widthInInches"
+          :stroke="colours.edge"
       />
 
       <!-- Over every plot and the map's edge, so a plot under another, or
@@ -74,6 +79,7 @@
           :key="`outline-${plot.plotId}`"
           :class="['map-plot-outline', { 'map-plot-outline--inactive': !plot.isActive }]"
           :x="plot.x" :y="plot.y" :width="plot.lengthOnMap" :height="plot.widthOnMap"
+          :stroke="colours.problemOutline"
       />
 
       <text
@@ -100,11 +106,11 @@
     <div class="map-key d-flex flex-wrap align-center ga-4 mt-3">
       <div v-if="legend.length > 0" class="map-legend d-flex flex-wrap ga-4">
         <span v-for="entry in legend" :key="entry.type" class="map-legend__entry d-flex align-center ga-2">
-          <span class="map-legend__swatch" :style="{ backgroundColor: entry.colour }"/>
+          <span class="map-legend__swatch" :style="{ backgroundColor: entry.colour, borderColor: colours.plotBorder }"/>
           {{ entry.type }}
         </span>
         <span v-if="hasInactive" class="map-legend__entry d-flex align-center ga-2">
-          <span class="map-legend__swatch map-legend__swatch--inactive"/>
+          <span class="map-legend__swatch map-legend__swatch--inactive" :style="{ borderColor: colours.plotBorder }"/>
           Inactive
         </span>
       </div>
@@ -156,7 +162,8 @@
 import { FrList, FrListItem, FrMenu, FrSelect, FrSpacer, FrTooltip } from "@feral-auth/vue-components";
 import { formatInches } from "@/utils/display";
 import {
-  autoGridSpacing, colourOf, describePlot, dragTo, drawingScale, gridKey, gridLines, gridSpacings, labelSize, legendOf, turnInside,
+  autoGridSpacing, colourOf, describePlot, dragTo, drawingScale, gridKey, gridLines, gridSpacings, labelSize, legendOf, mapColours,
+  turnInside,
 } from "@/utils/maps";
 
 /**
@@ -218,6 +225,10 @@ export default {
   },
 
   computed: {
+    colours() {
+      return mapColours;
+    },
+
     scale() {
       return drawingScale(this.map.lengthInInches, this.map.widthInInches);
     },
@@ -449,12 +460,7 @@ export default {
   max-height: 70vh;
 }
 
-.map-ground {
-  fill: #f1f8e9;
-}
-
 .grid-line {
-  stroke: #000;
   stroke-opacity: 0.12;
   stroke-width: 1px;
 }
@@ -466,7 +472,6 @@ export default {
 
 .map-edge {
   fill: none;
-  stroke: #33691e;
   stroke-width: 2px;
 }
 
@@ -492,7 +497,6 @@ export default {
 }
 
 .map-plot__bed {
-  stroke: #5d4037;
   stroke-width: 1.5px;
 }
 
@@ -504,13 +508,13 @@ export default {
   stroke-dasharray: 6px 4px;
 }
 
-/* A fixed red, not the theme's error colour: the drawing's own colours are
-   fixed and light in both themes, and the dark theme's error colour is too
-   pale on them. At full opacity, even for an inactive plot, which keeps its
-   dashes. It catches no pointer, so the plot under it can still be dragged */
+/* A fixed red (mapColours.problemOutline), not the theme's error colour:
+   the drawing's own colours are fixed and light in both themes, and the dark
+   theme's error colour is too pale on them. At full opacity, even for an
+   inactive plot, which keeps its dashes. It catches no pointer, so the plot
+   under it can still be dragged */
 .map-plot-outline {
   fill: none;
-  stroke: #b00020;
   stroke-width: 2.5px;
   pointer-events: none;
 }
@@ -520,7 +524,6 @@ export default {
 }
 
 .map-plot__label {
-  fill: #212121;
   pointer-events: none;
 }
 
@@ -537,7 +540,7 @@ export default {
   display: inline-block;
   width: 1rem;
   height: 1rem;
-  border: 1px solid #5d4037;
+  border: 1px solid;
   border-radius: 2px;
 }
 

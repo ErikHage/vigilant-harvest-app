@@ -1,6 +1,8 @@
 import { flushPromises } from '@vue/test-utils';
 import { FrSelect } from '@feral-auth/vue-components';
 import GardenMapDrawing from '@/components/maps/GardenMapDrawing.vue';
+import { mapColours } from '@/utils/maps';
+import { rgbOf } from '../../../helpers/colours';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { aMapWithPlots, aPlacedPlot } from '../../../helpers/maps';
 
@@ -109,6 +111,22 @@ describe('GardenMapDrawing', () => {
         expect(plotNamed(wrapper, 'Fig').find('rect').attributes('fill')).toBe('#c8e6c9');
         expect(plotNamed(wrapper, 'North bed').classes()).not.toContain('map-plot--inactive');
         expect(plotNamed(wrapper, 'Fig').classes()).toContain('map-plot--inactive');
+    });
+
+    // The colours the unit tests of maps.js check for contrast
+    it("draws in the map's own colours", () => {
+        const wrapper = mountDrawing(undefined, { problemPlotIds: ['plot-1'] });
+        const bed = plotNamed(wrapper, 'North bed');
+
+        expect(wrapper.find('rect.map-ground').attributes('fill')).toBe(mapColours.ground);
+        expect(wrapper.findAll('line.grid-line').map(line => line.attributes('stroke'))).toEqual(
+            wrapper.findAll('line.grid-line').map(() => mapColours.gridLine));
+        expect(wrapper.find('rect.map-edge').attributes('stroke')).toBe(mapColours.edge);
+        expect(bed.find('rect').attributes('stroke')).toBe(mapColours.plotBorder);
+        expect(bed.find('text').attributes('fill')).toBe(mapColours.plotName);
+        expect(wrapper.find('rect.map-plot-outline').attributes('stroke')).toBe(mapColours.problemOutline);
+        expect(wrapper.findAll('.map-legend__swatch').map(swatch => swatch.element.style.borderColor)).toEqual(
+            ['Raised Bed', 'Tree', 'Inactive'].map(() => rgbOf(mapColours.plotBorder)));
     });
 
     it('keys the types on the map, and inactive, in a legend', () => {
