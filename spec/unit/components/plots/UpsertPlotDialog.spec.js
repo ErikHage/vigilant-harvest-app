@@ -70,25 +70,37 @@ describe('UpsertPlotDialog', () => {
         });
 
         // What the service requires: a name, a type, and sizes in whole
-        // inches (backlog A16)
-        it('offers Create only once a name and type are given', async () => {
+        // inches (backlog A16), at least 1 each
+        it('offers Create only once a name, a type and both sizes are given', async () => {
             const wrapper = await mountDialog();
-            const create = () => buttonLabelled(dialogTitled('Add Plot'), 'Create');
+            const dialog = () => dialogTitled('Add Plot');
+            const create = () => buttonLabelled(dialog(), 'Create');
             expect(create().attributes('disabled')).toBeDefined();
 
-            await inputLabelled(dialogTitled('Add Plot'), 'Name').setValue('North bed');
-            expect(create().attributes('disabled')).toBeDefined();
-
+            await inputLabelled(dialog(), 'Name').setValue('North bed');
             await typeSelect(wrapper).setValue('Bed');
+            expect(create().attributes('disabled')).toBeDefined();
+
+            await inputLabelled(dialog(), 'Length (inches)').setValue('1');
+            expect(create().attributes('disabled')).toBeDefined();
+
+            await inputLabelled(dialog(), 'Width (inches)').setValue('1');
             expect(create().attributes('disabled')).toBeUndefined();
         });
 
-        it.each([['', 'a cleared length'], ['12.5', 'a length with a fraction']])("doesn't offer Create for %j, %s", async length => {
+        it.each([
+            ['Length (inches)', '', 'a cleared length'],
+            ['Length (inches)', '12.5', 'a length with a fraction'],
+            ['Length (inches)', '0', 'a length of 0'],
+            ['Width (inches)', '0', 'a width of 0'],
+        ])("doesn't offer Create for %s %j, %s", async (size, entered) => {
             const wrapper = await mountDialog();
             await inputLabelled(dialogTitled('Add Plot'), 'Name').setValue('North bed');
             await typeSelect(wrapper).setValue('Bed');
+            await inputLabelled(dialogTitled('Add Plot'), 'Length (inches)').setValue('96');
+            await inputLabelled(dialogTitled('Add Plot'), 'Width (inches)').setValue('48');
 
-            await inputLabelled(dialogTitled('Add Plot'), 'Length (inches)').setValue(length);
+            await inputLabelled(dialogTitled('Add Plot'), size).setValue(entered);
 
             expect(buttonLabelled(dialogTitled('Add Plot'), 'Create').attributes('disabled')).toBeDefined();
         });

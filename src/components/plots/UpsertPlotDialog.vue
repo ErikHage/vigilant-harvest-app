@@ -91,12 +91,13 @@ export default {
   },
 
   computed: {
-    // what the service requires: a name, a type, and its sizes in whole inches
+    // what the service requires: a name, a type, and its sizes in whole
+    // inches, at least 1 each
     canSave() {
       return hasText(this.plotCopy.friendlyName)
           && hasText(this.plotCopy.plotType)
-          && isWholeNumber(this.plotCopy.lengthInInches)
-          && isWholeNumber(this.plotCopy.widthInInches);
+          && isWholeNumber(this.plotCopy.lengthInInches, 1)
+          && isWholeNumber(this.plotCopy.widthInInches, 1);
     },
 
     showDialog() {
