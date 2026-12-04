@@ -97,15 +97,27 @@
       >N ↑</text>
     </svg>
 
-    <div v-if="legend.length > 0" class="map-legend d-flex flex-wrap ga-4 mt-3">
-      <span v-for="entry in legend" :key="entry.type" class="map-legend__entry d-flex align-center ga-2">
-        <span class="map-legend__swatch" :style="{ backgroundColor: entry.colour }"/>
-        {{ entry.type }}
-      </span>
-      <span v-if="hasInactive" class="map-legend__entry d-flex align-center ga-2">
-        <span class="map-legend__swatch map-legend__swatch--inactive"/>
-        Inactive
-      </span>
+    <div class="map-key d-flex flex-wrap align-center ga-4 mt-3">
+      <div v-if="legend.length > 0" class="map-legend d-flex flex-wrap ga-4">
+        <span v-for="entry in legend" :key="entry.type" class="map-legend__entry d-flex align-center ga-2">
+          <span class="map-legend__swatch" :style="{ backgroundColor: entry.colour }"/>
+          {{ entry.type }}
+        </span>
+        <span v-if="hasInactive" class="map-legend__entry d-flex align-center ga-2">
+          <span class="map-legend__swatch map-legend__swatch--inactive"/>
+          Inactive
+        </span>
+      </div>
+      <fr-spacer/>
+      <span class="map-grid-key">{{ gridKey(gridSpacing) }}</span>
+      <fr-select
+          v-model="gridChoice"
+          :items="gridOptions"
+          label="Grid"
+          density="compact"
+          hide-details
+          class="map-grid-select"
+      />
     </div>
 
     <fr-tooltip
@@ -141,15 +153,19 @@
 </template>
 
 <script>
-import { FrList, FrListItem, FrMenu, FrTooltip } from "@feral-auth/vue-components";
+import { FrList, FrListItem, FrMenu, FrSelect, FrSpacer, FrTooltip } from "@feral-auth/vue-components";
 import { formatInches } from "@/utils/display";
-import { colourOf, describePlot, dragTo, drawingScale, gridLines, labelSize, legendOf, turnInside } from "@/utils/maps";
+import {
+  autoGridSpacing, colourOf, describePlot, dragTo, drawingScale, gridKey, gridLines, gridSpacings, labelSize, legendOf, turnInside,
+} from "@/utils/maps";
 
 /**
  * A garden map, drawn to scale: the map's ground, a one-foot grid, each
  * placed plot filled by its type and named, the map's size on its top and
  * left edges, and north. Pointing at a plot, or tapping it, shows a card of
- * its details; tapping elsewhere on the map hides it.
+ * its details; tapping elsewhere on the map hides it. Under it, a key says
+ * what a grid square is, and a select changes the grid's spacing: by default
+ * the map's size chooses it. The choice isn't kept: a new visit is Auto.
  *
  * An editable drawing also lets a plot be dragged, a whole inch at a time and
  * kept inside the map, and gives each plot a menu on a right-click (or a long
@@ -159,7 +175,7 @@ import { colourOf, describePlot, dragTo, drawingScale, gridLines, labelSize, leg
 export default {
   name: 'GardenMapDrawing',
 
-  components: { FrList, FrListItem, FrMenu, FrTooltip },
+  components: { FrList, FrListItem, FrMenu, FrSelect, FrSpacer, FrTooltip },
 
   props: {
     // As GET /maps/:mapId sends it: its size, and its plots, each placed
@@ -196,6 +212,8 @@ export default {
       menuOpen: false,
       menuPlot: null,
       menuTarget: undefined,
+      // The grid's spacing in inches, or 'auto' for the map's own
+      gridChoice: 'auto',
     };
   },
 
@@ -204,8 +222,24 @@ export default {
       return drawingScale(this.map.lengthInInches, this.map.widthInInches);
     },
 
+    autoGridSpacing() {
+      return autoGridSpacing(this.map.lengthInInches, this.map.widthInInches);
+    },
+
+    gridSpacing() {
+      return this.gridChoice === 'auto' ? this.autoGridSpacing : this.gridChoice;
+    },
+
+    // Auto first, saying what it gives this map, then each spacing
+    gridOptions() {
+      return [
+        { title: `Auto (${formatInches(this.autoGridSpacing)})`, value: 'auto' },
+        ...gridSpacings.map(spacing => ({ title: formatInches(spacing), value: spacing })),
+      ];
+    },
+
     grid() {
-      return gridLines(this.map.lengthInInches, this.map.widthInInches);
+      return gridLines(this.map.lengthInInches, this.map.widthInInches, this.gridSpacing);
     },
 
     legend() {
@@ -233,6 +267,7 @@ export default {
     colourOf,
     describePlot,
     formatInches,
+    gridKey,
     labelSize,
 
     clipIdOf(plot) {
@@ -492,6 +527,10 @@ export default {
 .map-size,
 .map-north {
   fill: currentColor;
+}
+
+.map-grid-select {
+  flex: 0 0 9rem;
 }
 
 .map-legend__swatch {

@@ -31,6 +31,12 @@ export const inches = () => required().asInteger();
 /** What drags: the mouse, or a finger on a touch screen. */
 export const dragBy = () => optional().allowedValues('mouse', 'touch').withDefault('mouse');
 
+/** A spacing of a map's grid, as its select offers it. */
+export const gridSpacing = () => required().allowedValues('6 in', '1 ft', '2 ft', '5 ft', '10 ft');
+
+/** A choice of a map's grid: a spacing, or `auto`, the map's own. */
+export const gridChoice = () => required().allowedValues('auto', '6 in', '1 ft', '2 ft', '5 ft', '10 ft');
+
 /** A map's length (west to east) or width (north to south), in whole inches. */
 export const mapInches = () => optional().asInteger();
 

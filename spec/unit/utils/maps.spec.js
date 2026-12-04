@@ -1,6 +1,7 @@
 import {
-    colourOf, describeLayoutProblems, describePlot, dragTo, drawingScale, findLayoutProblems, fitsWithin, footprintOf, gridLines,
-    keepInside, labelSize, legendOf, otherPlotTypeColour, overlaps, plotsWithProblems, plotTypeColours, turnInside,
+    autoGridSpacing, colourOf, describeLayoutProblems, describePlot, dragTo, drawingScale, findLayoutProblems, fitsWithin, footprintOf,
+    gridKey, gridLines, gridSpacings, keepInside, labelSize, legendOf, otherPlotTypeColour, overlaps, plotsWithProblems,
+    plotTypeColours, turnInside,
 } from '@/utils/maps';
 import { aPlacedPlot } from '../../helpers/maps';
 
@@ -235,6 +236,57 @@ describe('gridLines', () => {
 
     it('draws none on a map a foot or less across', () => {
         expect(gridLines(12, 6)).toEqual({ vertical: [], horizontal: [] });
+    });
+
+    it('spaces the lines as asked, every tenth line major', () => {
+        const { vertical, horizontal } = gridLines(1300, 130, 60);
+
+        expect(vertical.map(line => line.at)).toEqual([60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900,
+            960, 1020, 1080, 1140, 1200, 1260]);
+        expect(vertical.filter(line => line.major).map(line => line.at)).toEqual([600, 1200]);
+        expect(horizontal.map(line => line.at)).toEqual([60, 120]);
+    });
+
+    it(`draws half-foot lines, major every 5'`, () => {
+        const { vertical } = gridLines(66, 12, 6);
+
+        expect(vertical.map(line => line.at)).toEqual([6, 12, 18, 24, 30, 36, 42, 48, 54, 60]);
+        expect(vertical.filter(line => line.major).map(line => line.at)).toEqual([60]);
+    });
+});
+
+describe('autoGridSpacing', () => {
+    it(`offers 6", 1', 2', 5' and 10'`, () => {
+        expect(gridSpacings).toEqual([6, 12, 24, 60, 120]);
+    });
+
+    it.each([
+        [`a 30' map, at 60 squares`, 360, 120, 6],
+        [`a map just over 30' long`, 361, 120, 12],
+        [`a 40' by 20' map`, 480, 240, 12],
+        [`a map 60' long, at 60 squares`, 720, 120, 12],
+        [`a map just over 60' long`, 721, 120, 24],
+        [`a map 60' wide and shorter long`, 120, 720, 12],
+        [`a 100' map`, 1200, 600, 24],
+        [`a 300' map`, 3600, 1200, 60],
+        [`a 600' map`, 7200, 1200, 120],
+        [`a map past 600'`, 9600, 1200, 120],
+        [`a 2' map`, 24, 24, 6],
+        ['a 30" map', 30, 12, 6],
+    ])('gives %s the smallest spacing of at most 60 squares on its longer side', (_, length, width, spacing) => {
+        expect(autoGridSpacing(length, width)).toBe(spacing);
+    });
+});
+
+describe('gridKey', () => {
+    it.each([
+        [6, `Grid: 6" squares, a stronger line every 5'`],
+        [12, `Grid: 1' squares, a stronger line every 10'`],
+        [24, `Grid: 2' squares, a stronger line every 20'`],
+        [60, `Grid: 5' squares, a stronger line every 50'`],
+        [120, `Grid: 10' squares, a stronger line every 100'`],
+    ])('says what a %i" square is, and where the stronger lines are', (spacing, key) => {
+        expect(gridKey(spacing)).toBe(key);
     });
 });
 

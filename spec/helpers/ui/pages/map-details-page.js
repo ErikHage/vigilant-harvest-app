@@ -1,6 +1,7 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
 import { map, plot } from '../params';
+import { createMapGrid } from '../components/map-grid';
 import { shellComponents } from './routed-page';
 
 // The plot called `alias` as it is placed on the map called `mapAlias`
@@ -21,6 +22,7 @@ function placedOn(world, mapAlias, alias) {
 export function createMapDetailsPage(world, driver) {
     return {
         ...shellComponents(world),
+        grid: createMapGrid(world, world.drivers.mapGrid),
 
         /**
          * Deletes the `map`, by Delete and then Delete in the confirmation,

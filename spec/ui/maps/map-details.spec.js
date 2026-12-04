@@ -32,6 +32,17 @@ test.describe("A map's page", () => {
             await mapDetailsPage.checkShowsCardFor('map: back', 'plot: fig');
         });
 
+        // The map is 40' long, so 1' squares by default
+        test('keys its grid, and redraws it at the spacing chosen, and back at Auto', async ({ mapDetailsPage }) => {
+            await mapDetailsPage.grid.checkShows('spacing: 1 ft');
+
+            await mapDetailsPage.grid.choose('spacing: 5 ft');
+            await mapDetailsPage.grid.checkShows('spacing: 5 ft');
+
+            await mapDetailsPage.grid.choose('spacing: auto');
+            await mapDetailsPage.grid.checkShows('spacing: 1 ft');
+        });
+
         test('leads back to the maps from its breadcrumbs', async ({ mapDetailsPage, mapsPage }) => {
             await mapDetailsPage.breadcrumbs.checkLeadsToMap('map: back');
 
@@ -52,6 +63,17 @@ test.describe("A map's page", () => {
         await mapDetailsPage.checkDrawsAsInactive('plot: old');
         await mapDetailsPage.pointAt('plot: old');
         await mapDetailsPage.checkShowsCardFor('map: back', 'plot: old');
+    });
+
+    // 100' long: 1' squares would be 100 along it, more than 60
+    test("spaces a large map's grid wider by default", async ({ garden, mapsPage, mapDetailsPage }) => {
+        await garden.hasMap('map: field', 'length: 1200', 'width: 240');
+        await mapsPage.open();
+        await mapsPage.checkIsShown();
+        await mapsPage.openMap('map: field');
+        await mapDetailsPage.checkIsShownFor('map: field');
+
+        await mapDetailsPage.grid.checkShows('spacing: 2 ft');
     });
 
     test('says when no plot is on the map yet', async ({ garden, mapsPage, mapDetailsPage }) => {

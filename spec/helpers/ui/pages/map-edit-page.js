@@ -1,6 +1,7 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
 import { dragBy, inches, map, plot, plots, position } from '../params';
+import { createMapGrid } from '../components/map-grid';
 import { shellComponents } from './routed-page';
 
 /**
@@ -12,6 +13,7 @@ import { shellComponents } from './routed-page';
 export function createMapEditPage(world, driver) {
     return {
         ...shellComponents(world),
+        grid: createMapGrid(world, world.drivers.mapGrid),
 
         /** The browser is on the `map`'s edit page. */
         async checkIsShownFor(...args) {

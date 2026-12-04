@@ -128,6 +128,21 @@ test.describe("A map's edit page", () => {
             });
         });
 
+        test("redraws the preview's grid at the spacing chosen", async ({ mapEditPage }) => {
+            await mapEditPage.grid.checkShows('spacing: 1 ft');
+
+            await mapEditPage.grid.choose('spacing: 2 ft');
+
+            await mapEditPage.grid.checkShows('spacing: 2 ft');
+        });
+
+        // The new size is 30' by 20': 60 squares of 6" along it
+        test("follows the map's new size with the grid's default", async ({ mapEditPage }) => {
+            await mapEditPage.editDetails('map: back');
+
+            await mapEditPage.grid.checkShows('spacing: 6 in');
+        });
+
         test('goes back to the map on Cancel', async ({ mapEditPage, mapDetailsPage }) => {
             await mapEditPage.cancel();
 

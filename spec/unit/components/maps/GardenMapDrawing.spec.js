@@ -1,4 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
+import { FrSelect } from '@feral-auth/vue-components';
 import GardenMapDrawing from '@/components/maps/GardenMapDrawing.vue';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { aMapWithPlots, aPlacedPlot } from '../../../helpers/maps';
@@ -170,11 +171,59 @@ describe('GardenMapDrawing', () => {
         expect(wrapper.find('.map-north').text()).toContain('N');
     });
 
-    it('draws a grid line every foot, stronger every ten feet', () => {
-        const wrapper = mountDrawing(aMapWithPlots({ lengthInInches: 132, widthInInches: 24 }, []));
+    describe('grid', () => {
+        const gridSelect = wrapper => wrapper.findComponent(FrSelect);
+        const choose = async (wrapper, value) => {
+            gridSelect(wrapper).vm.$emit('update:modelValue', value);
+            await flushPromises();
+        };
+        const verticalsAt = wrapper => wrapper.findAll('line.grid-line').map(line => line.attributes('x1')).filter(x => x !== '0').map(Number);
+        const key = wrapper => wrapper.find('.map-grid-key').text();
 
-        expect(wrapper.findAll('line.grid-line')).toHaveLength(10 + 1);
-        expect(wrapper.findAll('line.grid-line--major')).toHaveLength(1);
+        // A map 40' by 20' gets 1' squares by default
+        const fortyByTwenty = () => mountDrawing(aMapWithPlots({ lengthInInches: 480, widthInInches: 240 }, []));
+
+        it("draws a line every foot on a 40' map, stronger every ten feet, and says so", () => {
+            const wrapper = fortyByTwenty();
+
+            expect(wrapper.findAll('line.grid-line')).toHaveLength(39 + 19);
+            expect(wrapper.findAll('line.grid-line--major')).toHaveLength(3 + 1);
+            expect(key(wrapper)).toBe(`Grid: 1' squares, a stronger line every 10'`);
+        });
+
+        it("chooses the spacing from the map's size", () => {
+            const wrapper = mountDrawing(aMapWithPlots({ lengthInInches: 132, widthInInches: 24 }, []));
+
+            expect(verticalsAt(wrapper).slice(0, 3)).toEqual([6, 12, 18]);
+            expect(key(wrapper)).toBe(`Grid: 6" squares, a stronger line every 5'`);
+        });
+
+        it('offers Auto, saying what it gives the map, then each spacing', () => {
+            const wrapper = fortyByTwenty();
+
+            expect(gridSelect(wrapper).vm.$attrs.label).toBe('Grid');
+            expect(gridSelect(wrapper).vm.$attrs.items.map(item => item.title)).toEqual([`Auto (1')`, '6"', "1'", "2'", "5'", "10'"]);
+        });
+
+        it('redraws the grid and its key at the spacing chosen, and back at Auto', async () => {
+            const wrapper = fortyByTwenty();
+
+            await choose(wrapper, 60);
+            expect(verticalsAt(wrapper).slice(0, 7)).toEqual([60, 120, 180, 240, 300, 360, 420]);
+            expect(wrapper.findAll('line.grid-line--major')).toHaveLength(0);
+            expect(key(wrapper)).toBe(`Grid: 5' squares, a stronger line every 50'`);
+
+            await choose(wrapper, 'auto');
+            expect(verticalsAt(wrapper).slice(0, 2)).toEqual([12, 24]);
+            expect(key(wrapper)).toBe(`Grid: 1' squares, a stronger line every 10'`);
+        });
+
+        it('keys the grid on a map with no plots, and no legend', () => {
+            const wrapper = mountDrawing(aMapWithPlots({}, []));
+
+            expect(wrapper.find('.map-legend').exists()).toBe(false);
+            expect(wrapper.find('.map-grid-key').exists()).toBe(true);
+        });
     });
 
     it("shows a plot's card while the pointer is on it", async () => {

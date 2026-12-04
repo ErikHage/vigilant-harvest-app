@@ -5,8 +5,12 @@ import { formatInches, formatSize } from './display';
 // extent. A placed plot's x and y are its top-left corner, and the service
 // sends its extents on the map, after any turn, as lengthOnMap and widthOnMap
 
-const FOOT = 12;
-const TEN_FEET = 120;
+// The grid's spacings to choose from, in inches: 6", 1', 2', 5' and 10'
+export const gridSpacings = [6, 12, 24, 60, 120];
+// The most squares along a map's longer side that the default grid gives
+const MOST_SQUARES = 60;
+// Every tenth line of the grid is drawn stronger
+const MAJOR_EVERY = 10;
 
 /**
  * A plot's extents on a map: its length runs west to east and its width north
@@ -110,15 +114,26 @@ export function describeLayoutProblems({ outOfBounds, overlapping }, nameOf) {
 }
 
 /**
- * The grid's lines inside a map: one every foot, each across the whole map.
- * `major` marks every tenth foot, drawn stronger, so a large map still reads.
- * The map's own edges are not grid lines.
+ * The grid's default spacing for a map: the smallest of `gridSpacings` that
+ * gives at most 60 squares along the map's longer side, or the largest. So
+ * a map up to 30' long gets 6" squares, and one up to 60' long 1' squares.
  */
-export function gridLines(lengthInInches, widthInInches) {
+export function autoGridSpacing(lengthInInches, widthInInches) {
+    const longer = Math.max(lengthInInches, widthInInches);
+    return gridSpacings.find(spacing => longer / spacing <= MOST_SQUARES) ?? gridSpacings.at(-1);
+}
+
+/**
+ * The grid's lines inside a map: one every `spacing` inches (a foot unless
+ * given), each across the whole map. `major` marks every tenth line, drawn
+ * stronger, so a large map still reads. The map's own edges are not grid
+ * lines.
+ */
+export function gridLines(lengthInInches, widthInInches, spacing = 12) {
     const across = (extent) => {
         const at = [];
-        for (let inches = FOOT; inches < extent; inches += FOOT) {
-            at.push({ at: inches, major: inches % TEN_FEET === 0 });
+        for (let inches = spacing; inches < extent; inches += spacing) {
+            at.push({ at: inches, major: inches % (spacing * MAJOR_EVERY) === 0 });
         }
         return at;
     };
@@ -126,6 +141,11 @@ export function gridLines(lengthInInches, widthInInches) {
         vertical: across(lengthInInches),
         horizontal: across(widthInInches),
     };
+}
+
+/** What the grid's squares are, in words, for the key under the drawing. */
+export function gridKey(spacing) {
+    return `Grid: ${formatInches(spacing)} squares, a stronger line every ${formatInches(spacing * MAJOR_EVERY)}`;
 }
 
 /**

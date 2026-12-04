@@ -15,6 +15,7 @@ import { createJournalPageDriver } from './journal-page-driver';
 import { createLoginPageDriver } from './login-page-driver';
 import { createMapDetailsPageDriver } from './map-details-page-driver';
 import { createMapEditPageDriver } from './map-edit-page-driver';
+import { createMapGridDriver } from './map-grid-driver';
 import { createMapsPageDriver } from './maps-page-driver';
 import { createPlantCategoriesPageDriver } from './plant-categories-page-driver';
 import { createPlantDetailsPageDriver } from './plant-details-page-driver';
@@ -46,6 +47,7 @@ export function createDrivers(page) {
         breadcrumbs: createBreadcrumbsDriver(page),
         nav: createNavDriver(page),
         dayTimeline: createDayTimelineDriver(page),
+        mapGrid: createMapGridDriver(page),
 
         loginPage: createLoginPageDriver(page, serviceCalls),
         feralLoginPage: createFeralLoginPageDriver(page),
