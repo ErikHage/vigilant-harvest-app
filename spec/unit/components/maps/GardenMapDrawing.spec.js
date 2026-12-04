@@ -123,6 +123,45 @@ describe('GardenMapDrawing', () => {
         expect(wrapper.findAll('g.map-plot')).toHaveLength(0);
     });
 
+    describe('outlines', () => {
+        const outlines = wrapper => wrapper.findAll('rect.map-plot-outline');
+        const boxOf = outline => ['x', 'y', 'width', 'height'].map(attribute => Number(outline.attributes(attribute)));
+
+        it('outlines no plot by default', () => {
+            const wrapper = mountDrawing();
+
+            expect(outlines(wrapper)).toHaveLength(0);
+            expect(wrapper.findAll('g.map-plot--problem')).toHaveLength(0);
+        });
+
+        it('outlines each plot it is given, over every plot and the map\'s edge', () => {
+            const wrapper = mountDrawing(undefined, { problemPlotIds: ['plot-1'] });
+
+            expect(plotNamed(wrapper, 'North bed').classes()).toContain('map-plot--problem');
+            expect(plotNamed(wrapper, 'Fig').classes()).not.toContain('map-plot--problem');
+            expect(outlines(wrapper).map(boxOf)).toEqual([rectOf(wrapper, 'North bed')]);
+            // Drawn after the plots and the edge, so on top of them
+            const drawn = [...wrapper.find('svg').element.children];
+            expect(drawn.indexOf(outlines(wrapper)[0].element)).toBeGreaterThan(drawn.indexOf(wrapper.find('rect.map-edge').element));
+        });
+
+        it("dashes an inactive plot's outline", () => {
+            const wrapper = mountDrawing(undefined, { problemPlotIds: ['plot-1', 'plot-2'] });
+
+            expect(outlines(wrapper).map(outline => outline.classes().includes('map-plot-outline--inactive'))).toEqual([false, true]);
+        });
+
+        it('moves the outline with a dragged plot', async () => {
+            const wrapper = mountEditable();
+            await wrapper.setProps({ problemPlotIds: ['plot-1'] });
+
+            await press(wrapper, 'North bed');
+            await moveTo(120, 90);
+
+            expect(outlines(wrapper).map(boxOf)).toEqual([[34, 31, 96, 48]]);
+        });
+    });
+
     it("marks the map's size on its top and left edges, and north", () => {
         const wrapper = mountDrawing(aMapWithPlots({ lengthInInches: 150, widthInInches: 36 }, []));
 

@@ -232,6 +232,74 @@ describe('MapEditPage', () => {
         expect(previewPlots(wrapper)[0]).toEqual(['North bed', 450, 36, 96, 48]);
     });
 
+    describe('layout problems', () => {
+        const outlined = wrapper => wrapper.findComponent(GardenMapDrawing).props('problemPlotIds');
+        const inWords = wrapper => wrapper.find('.layout-problems');
+
+        it('finds none in the map as saved', async () => {
+            const { wrapper } = await mountPage();
+
+            expect(outlined(wrapper)).toEqual([]);
+            expect(inWords(wrapper).exists()).toBe(false);
+        });
+
+        it('outlines both plots of an overlap, and names them under the preview', async () => {
+            const { wrapper } = await mountPage();
+
+            // At the corner, under the bed's west end
+            await addPlot(wrapper, 'plot-3');
+
+            expect(outlined(wrapper)).toEqual(['plot-1', 'plot-3']);
+            expect(inWords(wrapper).text()).toBe('Plots "North bed" and "Lettuce bed" overlap');
+        });
+
+        it('counts an inactive plot', async () => {
+            const { wrapper } = await mountPage();
+
+            await addPlot(wrapper, 'plot-4');
+
+            expect(outlined(wrapper)).toEqual(['plot-1', 'plot-4']);
+        });
+
+        it("outlines and names a plot typed past the map's edge", async () => {
+            const { wrapper } = await mountPage();
+
+            await wrapper.find('input[aria-label="North bed from the west"]').setValue('450');
+            await flushPromises();
+
+            expect(outlined(wrapper)).toEqual(['plot-1']);
+            expect(inWords(wrapper).text()).toBe('Plot "North bed" does not fit on the map');
+        });
+
+        it('clears once a drag moves the plot apart', async () => {
+            const { wrapper } = await mountPage();
+            await addPlot(wrapper, 'plot-3');
+
+            wrapper.findComponent(GardenMapDrawing).vm.$emit('move', 'plot-3', { x: 200, y: 200 });
+            await flushPromises();
+
+            expect(outlined(wrapper)).toEqual([]);
+            expect(inWords(wrapper).exists()).toBe(false);
+        });
+
+        it("doesn't check a plot whose place is half typed", async () => {
+            const { wrapper } = await mountPage();
+            await wrapper.find('input[aria-label="North bed from the west"]').setValue('');
+
+            await addPlot(wrapper, 'plot-3');
+
+            expect(outlined(wrapper)).toEqual([]);
+        });
+
+        it('leaves Save to the service', async () => {
+            const { wrapper } = await mountPage();
+
+            await addPlot(wrapper, 'plot-3');
+
+            expect(save(wrapper).attributes('disabled')).toBeUndefined();
+        });
+    });
+
     it.each([
         ['a blank place', wrapper => wrapper.find('input[aria-label="Fig from the north"]').setValue('')],
         ['a place west of the map', wrapper => wrapper.find('input[aria-label="Fig from the north"]').setValue('-1')],

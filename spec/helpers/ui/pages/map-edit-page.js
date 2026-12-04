@@ -90,6 +90,44 @@ export function createMapEditPage(world, driver) {
             await driver.showsLayout(world.mapNamed(params.map));
         },
 
+        /**
+         * The preview outlines in red exactly the `plot`s (comma-separated),
+         * each past the map's edge or overlapping another plot.
+         */
+        async checkOutlined(...args) {
+            const params = parseDslArgs(args, { plot: plots() });
+            if (params.plot.length === 0) {
+                throw new Error('checkOutlined: name the plots outlined, or use checkNoneOutlined');
+            }
+
+            await driver.outlines(params.plot.map(alias => world.plotNamed(alias)));
+        },
+
+        /** The preview outlines no plot, and names no problem under it. No parameters. */
+        async checkNoneOutlined(...args) {
+            parseDslArgs(args, {});
+
+            await driver.outlinesNone();
+        },
+
+        /** Under the preview, the page says that the `plot`s overlap, and nothing more: two, comma-separated. */
+        async checkNamesOverlap(...args) {
+            const params = parseDslArgs(args, { plot: plots() });
+            if (params.plot.length !== 2) {
+                throw new Error(`checkNamesOverlap: name the two plots that overlap, not ${params.plot.length}`);
+            }
+            const [first, second] = params.plot.map(alias => world.plotNamed(alias));
+
+            await driver.namesOverlap(first, second);
+        },
+
+        /** Under the preview, the page says that the `plot` does not fit on the map, and nothing more. */
+        async checkNamesPlotPastEdge(...args) {
+            const params = parseDslArgs(args, { plot: plot() });
+
+            await driver.namesPlotPastEdge(world.plotNamed(params.plot));
+        },
+
         /** Turns the `plot` on the `map` 90 degrees, or turns it back. */
         async turnPlot(...args) {
             const params = parseDslArgs(args, { map: map(), plot: plot() });

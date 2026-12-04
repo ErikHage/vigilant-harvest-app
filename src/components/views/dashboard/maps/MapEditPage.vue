@@ -106,7 +106,15 @@
       </fr-card>
 
       <fr-card title="Preview">
-        <garden-map-drawing :map="preview" editable @move="moveTo" @turn="turn" @remove="remove"/>
+        <garden-map-drawing
+            :map="preview"
+            :problem-plot-ids="problemPlotIds"
+            editable
+            @move="moveTo"
+            @turn="turn"
+            @remove="remove"
+        />
+        <div v-if="problemsInWords" class="layout-problems text-error mt-3">{{ problemsInWords }}</div>
       </fr-card>
     </template>
   </fr-page>
@@ -123,7 +131,7 @@ import { alertOf } from "@/store/alerts";
 import { views } from "@/utils/constants";
 import { formatInches } from "@/utils/display";
 import { hasText, isWholeNumber } from "@/utils/form-rules";
-import { footprintOf, turnInside } from "@/utils/maps";
+import { describeLayoutProblems, findLayoutProblems, footprintOf, plotsWithProblems, turnInside } from "@/utils/maps";
 import { saveFailureMessage } from "@/utils/save-failures";
 import sorting from "@/utils/sorting";
 
@@ -133,8 +141,10 @@ import sorting from "@/utils/sorting";
  * and whether it's turned; a plot can be added, at the corner, or removed.
  * A preview redraws the map as it's edited, and a plot can be dragged on it,
  * or turned or removed from its menu. A drag or a turn keeps the plot inside
- * the map; a typed place isn't held to it. Save sends it all at once. The
- * service, not the page, checks the layout: a refused save keeps what was
+ * the map; a typed place isn't held to it. The preview outlines in red, and
+ * names under it, each plot the service would refuse: past the map's edge,
+ * or overlapping another plot. Save sends it all at once, problems or not:
+ * the service still checks the layout, and a refused save keeps what was
  * entered and gives the service's reason.
  */
 export default {
@@ -227,6 +237,20 @@ export default {
               };
             }),
       };
+    },
+
+    // What the service would refuse in the preview's layout. A plot the
+    // preview leaves out, its place half typed, isn't checked
+    layoutProblems() {
+      return findLayoutProblems(this.preview, this.preview.plots);
+    },
+
+    problemPlotIds() {
+      return plotsWithProblems(this.layoutProblems);
+    },
+
+    problemsInWords() {
+      return describeLayoutProblems(this.layoutProblems, this.nameOf);
     },
   },
 

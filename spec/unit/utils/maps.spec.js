@@ -1,6 +1,6 @@
 import {
-    colourOf, describePlot, dragTo, drawingScale, footprintOf, gridLines, keepInside, labelSize, legendOf, otherPlotTypeColour,
-    plotTypeColours, turnInside,
+    colourOf, describeLayoutProblems, describePlot, dragTo, drawingScale, findLayoutProblems, fitsWithin, footprintOf, gridLines,
+    keepInside, labelSize, legendOf, otherPlotTypeColour, overlaps, plotsWithProblems, plotTypeColours, turnInside,
 } from '@/utils/maps';
 import { aPlacedPlot } from '../../helpers/maps';
 
@@ -85,6 +85,136 @@ describe('turnInside', () => {
 
     it('is null when the turned plot is longer or wider than the map', () => {
         expect(turnInside({ ...bed, rotated: false }, tenByFive)).toBeNull();
+    });
+});
+
+// The layout rule's cases are vigilant-harvest-service's, from
+// test/unit/services/maps/map-geometry.spec.ts, so the two copies agree
+
+// A placed plot by its corner and its extents: x, y, length on x, width on y
+const box = (x, y, lengthOnMap, widthOnMap) => ({ x, y, lengthOnMap, widthOnMap });
+const placed = (plotId, footprint) => ({ plotId, ...footprint });
+const hundredByFifty = { lengthInInches: 100, widthInInches: 50 };
+
+describe('overlaps', () => {
+    const a = box(0, 0, 10, 10);
+
+    it.each([
+        ['is the same rectangle', box(0, 0, 10, 10)],
+        ['covers part of it', box(5, 5, 10, 10)],
+        ['lies fully inside it', box(2, 2, 3, 3)],
+        ['contains it', box(-5, -5, 20, 20)],
+        ['crosses it as a bar', box(4, -5, 2, 20)],
+        ['covers one inch of it', box(9, 9, 10, 10)],
+        // As the service's code does, not as its changelog says: a plot with
+        // no area still overlaps a plot it lies inside
+        ['is 0 inches across, inside it', box(5, 2, 0, 5)],
+        ['is 0 inches on each side, inside it', box(5, 5, 0, 0)],
+    ])('is true when the other rectangle %s', (_, b) => {
+        expect(overlaps(a, b)).toBe(true);
+        expect(overlaps(b, a)).toBe(true);
+    });
+
+    it.each([
+        ['shares the east edge', box(10, 0, 10, 10)],
+        ['shares the south edge', box(0, 10, 10, 10)],
+        ['shares the west edge', box(-10, 0, 10, 10)],
+        ['shares the north edge', box(0, -10, 10, 10)],
+        ['touches only a corner', box(10, 10, 10, 10)],
+        ['is apart on x', box(20, 0, 10, 10)],
+        ['is apart on y', box(0, 20, 10, 10)],
+        ['lines up on x but is apart on y', box(2, 15, 3, 3)],
+        ['is 0 inches across, on its east edge', box(10, 2, 0, 5)],
+    ])('is false when the other rectangle %s', (_, b) => {
+        expect(overlaps(a, b)).toBe(false);
+        expect(overlaps(b, a)).toBe(false);
+    });
+});
+
+describe('fitsWithin', () => {
+    it.each([
+        ['fills the map', box(0, 0, 100, 50)],
+        ['touches the east and south edges', box(90, 40, 10, 10)],
+        ['is in the middle', box(40, 20, 10, 10)],
+    ])('is true for a plot that %s', (_, plot) => {
+        expect(fitsWithin(plot, hundredByFifty)).toBe(true);
+    });
+
+    it.each([
+        ['starts west of the map', box(-1, 0, 10, 10)],
+        ['starts north of the map', box(0, -1, 10, 10)],
+        ['goes past the east edge', box(91, 0, 10, 10)],
+        ['goes past the south edge', box(0, 41, 10, 10)],
+        ['is longer than the map', box(0, 0, 101, 10)],
+    ])('is false for a plot that %s', (_, plot) => {
+        expect(fitsWithin(plot, hundredByFifty)).toBe(false);
+    });
+});
+
+describe('findLayoutProblems', () => {
+    it('finds nothing in an empty layout', () => {
+        expect(findLayoutProblems(hundredByFifty, [])).toEqual({ outOfBounds: [], overlapping: [] });
+    });
+
+    it('finds nothing in plots that only share edges', () => {
+        expect(findLayoutProblems(hundredByFifty, [
+            placed('west', box(0, 0, 50, 50)),
+            placed('north-east', box(50, 0, 50, 25)),
+            placed('south-east', box(50, 25, 50, 25)),
+        ])).toEqual({ outOfBounds: [], overlapping: [] });
+    });
+
+    it('names every plot out of bounds, in the order given', () => {
+        const problems = findLayoutProblems(hundredByFifty, [
+            placed('east', box(95, 0, 10, 10)),
+            placed('inside', box(0, 0, 10, 10)),
+            placed('south', box(0, 45, 10, 10)),
+        ]);
+
+        expect(problems.outOfBounds).toEqual(['east', 'south']);
+    });
+
+    it('names every overlapping pair once, in the order given', () => {
+        const problems = findLayoutProblems(hundredByFifty, [
+            placed('a', box(0, 0, 20, 20)),
+            placed('b', box(10, 10, 20, 20)),
+            placed('c', box(70, 0, 10, 10)),
+            placed('d', box(15, 15, 2, 2)),
+        ]);
+
+        expect(problems).toEqual({ outOfBounds: [], overlapping: [['a', 'b'], ['a', 'd'], ['b', 'd']] });
+    });
+
+    it('finds both kinds of problem at once', () => {
+        expect(findLayoutProblems(hundredByFifty, [
+            placed('a', box(0, 0, 20, 20)),
+            placed('b', box(10, 10, 20, 20)),
+            placed('c', box(90, 0, 20, 10)),
+        ])).toEqual({ outOfBounds: ['c'], overlapping: [['a', 'b']] });
+    });
+});
+
+describe('plotsWithProblems', () => {
+    it('is every plot past the edge or in an overlap, each once', () => {
+        expect(plotsWithProblems({ outOfBounds: ['c', 'a'], overlapping: [['a', 'b'], ['a', 'd']] })).toEqual(['c', 'a', 'b', 'd']);
+    });
+
+    it('is none for a layout with no problems', () => {
+        expect(plotsWithProblems({ outOfBounds: [], overlapping: [] })).toEqual([]);
+    });
+});
+
+describe('describeLayoutProblems', () => {
+    const names = { a: 'North bed', b: 'Lettuce', c: 'Fig' };
+
+    it("names each plot past the edge, then each overlapping pair, in the service's words", () => {
+        expect(describeLayoutProblems({ outOfBounds: ['c'], overlapping: [['a', 'b']] }, id => names[id])).toBe(
+            'Plot "Fig" does not fit on the map. Plots "North bed" and "Lettuce" overlap',
+        );
+    });
+
+    it('is empty for a layout with no problems', () => {
+        expect(describeLayoutProblems({ outOfBounds: [], overlapping: [] }, id => names[id])).toBe('');
     });
 });
 

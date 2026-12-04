@@ -20,7 +20,9 @@ const aMapReadOtherThan = mapId =>
  * plot, with its place in inches and a Rotate switch, an "Add plot" select,
  * and a preview. Save and Cancel are beside the heading. On the preview, an
  * SVG one unit an inch, each plot is a group with the `img` role, named for
- * the plot: it can be dragged, and a right-click opens its menu.
+ * the plot: it can be dragged, and a right-click opens its menu. A plot the
+ * service would refuse has the `map-plot--problem` class, and a red outline
+ * drawn over every plot; a line under the preview names each problem.
  */
 export function createMapEditPageDriver(page, serviceCalls) {
     const main = page.getByRole('main');
@@ -30,6 +32,10 @@ export function createMapEditPageDriver(page, serviceCalls) {
     const preview = main.locator('svg.garden-map');
     const previewPlot = name => preview.getByRole('img', { name, exact: true });
     const menu = page.locator('.map-plot-menu');
+    const outlinedPlots = preview.locator('g.map-plot--problem');
+    const outlines = preview.locator('rect.map-plot-outline');
+    const problems = main.locator('.layout-problems');
+    const overlapOf = (a, b) => `Plots "${escaped(a.friendlyName)}" and "${escaped(b.friendlyName)}" overlap`;
 
     // Opens the plot's menu, chooses the item, and waits for the menu to
     // fade, as a gardener would. A menu still fading is still in the page,
@@ -151,6 +157,38 @@ export function createMapEditPageDriver(page, serviceCalls) {
             }
         },
 
+        /** The preview outlines these plots, and no other: each has the class, and there's an outline for each. */
+        async outlines(plotsOutlined) {
+            const what = `outlining ${plotsOutlined.map(each => each.friendlyName).join(' and ')} on the preview`;
+
+            for (const { friendlyName } of plotsOutlined) {
+                await expectAttribute(previewPlot(friendlyName), 'class', /\bmap-plot--problem\b/, what);
+            }
+            await expectCount(outlinedPlots, plotsOutlined.length, what);
+            await expectCount(outlines, plotsOutlined.length, what);
+        },
+
+        async outlinesNone() {
+            const what = 'outlining no plot on the preview';
+
+            await expectCount(outlinedPlots, 0, what);
+            await expectCount(outlines, 0, what);
+            await expectCount(problems, 0, what);
+        },
+
+        /** The line under the preview names the two plots as overlapping, in either order, and nothing else. */
+        async namesOverlap(first, second) {
+            const what = `naming the overlap of ${first.friendlyName} and ${second.friendlyName} under the preview`;
+
+            await expectText(problems, new RegExp(`^(${overlapOf(first, second)}|${overlapOf(second, first)})$`), what);
+        },
+
+        async namesPlotPastEdge({ friendlyName }) {
+            const what = `naming ${friendlyName} as past the map's edge under the preview`;
+
+            await expectText(problems, `Plot "${friendlyName}" does not fit on the map`, what);
+        },
+
         async turnPlot({ friendlyName }) {
             await main.getByLabel(`Rotate ${friendlyName}`, { exact: true }).click();
         },
@@ -175,8 +213,7 @@ export function createMapEditPageDriver(page, serviceCalls) {
          */
         async saveIsRejectedForOverlap(first, second) {
             const what = `saving a layout where ${first.friendlyName} and ${second.friendlyName} overlap`;
-            const pair = (a, b) => `Plots "${escaped(a.friendlyName)}" and "${escaped(b.friendlyName)}" overlap`;
-            const reason = new RegExp(`^(${pair(first, second)}|${pair(second, first)})$`);
+            const reason = new RegExp(`^(${overlapOf(first, second)}|${overlapOf(second, first)})$`);
 
             // The page's own alert, which fades, and the save's, which stays
             await expectText(main.locator('.v-alert:not(.save-error)'), reason, what);
@@ -184,7 +221,6 @@ export function createMapEditPageDriver(page, serviceCalls) {
             await expectVisible(save, what);
         },
 
-        /** Add plot lists the plot, saying the map it's on, and won't let it be chosen. */
         /**
          * Once the placements are read: the page read them in one call, and
          * read no map but its own. Its own map's id is in the page's URL, as
@@ -202,6 +238,7 @@ export function createMapEditPageDriver(page, serviceCalls) {
             expectThat(otherMapReads === 0, 'no read of another map', `${otherMapReads} made`, what);
         },
 
+        /** Add plot lists the plot, saying the map it's on, and won't let it be chosen. */
         async withholdsPlotOnAnotherMap({ friendlyName }, { name }) {
             const what = `offering the plot ${friendlyName}, which is on the map ${name}`;
             const option = await showOption(page, addPlot, new RegExp(`^${escaped(friendlyName)}\\b`));

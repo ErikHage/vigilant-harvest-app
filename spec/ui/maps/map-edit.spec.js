@@ -58,6 +58,29 @@ test.describe("A map's edit page", () => {
 
         // The map is 480" by 240", and each plot 96" by 48"
 
+        test('outlines and names two plots that overlap, until a drag leaves them sharing only an edge', async ({ mapEditPage }) => {
+            await mapEditPage.checkLayout('map: back');
+            await mapEditPage.checkNoneOutlined();
+
+            // Placed at the corner, on top of the bed
+            await mapEditPage.addPlot('map: back', 'plot: lettuce');
+            await mapEditPage.checkOutlined('plot: bed, lettuce');
+            await mapEditPage.checkNamesOverlap('plot: bed, lettuce');
+
+            // Its north edge on the bed's south edge
+            await mapEditPage.dragPlot('map: back', 'plot: lettuce', 'east: 0', 'south: 48');
+            await mapEditPage.checkLayout('map: back');
+            await mapEditPage.checkNoneOutlined();
+        });
+
+        test("outlines and names a plot typed past the map's edge", async ({ mapEditPage }) => {
+            // 400" + 96" goes 16" past the east edge
+            await mapEditPage.movePlot('map: back', 'plot: fig', 'x: 400', 'y: 0');
+
+            await mapEditPage.checkOutlined('plot: fig');
+            await mapEditPage.checkNamesPlotPastEdge('plot: fig');
+        });
+
         test('drags a plot to a new place on the preview, and saves it', async ({ mapEditPage, mapDetailsPage }) => {
             await mapEditPage.addPlot('map: back', 'plot: lettuce');
             await mapEditPage.dragPlot('map: back', 'plot: lettuce', 'east: 24', 'south: 120');

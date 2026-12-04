@@ -32,7 +32,11 @@
       <g
           v-for="plot in drawnPlots"
           :key="plot.plotId"
-          :class="['map-plot', { 'map-plot--inactive': !plot.isActive, 'map-plot--dragged': isDragged(plot) }]"
+          :class="['map-plot', {
+            'map-plot--inactive': !plot.isActive,
+            'map-plot--dragged': isDragged(plot),
+            'map-plot--problem': hasProblem(plot),
+          }]"
           role="img"
           :aria-label="plot.friendlyName"
           @pointerenter="onPointerEnter(plot, $event)"
@@ -61,6 +65,15 @@
       <rect
           class="map-edge"
           x="0" y="0" :width="map.lengthInInches" :height="map.widthInInches"
+      />
+
+      <!-- Over every plot and the map's edge, so a plot under another, or
+           past the edge, still shows its outline -->
+      <rect
+          v-for="plot in outlinedPlots"
+          :key="`outline-${plot.plotId}`"
+          :class="['map-plot-outline', { 'map-plot-outline--inactive': !plot.isActive }]"
+          :x="plot.x" :y="plot.y" :width="plot.lengthOnMap" :height="plot.widthOnMap"
       />
 
       <text
@@ -159,6 +172,12 @@ export default {
       type: Boolean,
       default: false,
     },
+    // The ids of plots to outline in red: ones the service would refuse,
+    // past the map's edge or overlapping another plot
+    problemPlotIds: {
+      type: Array,
+      default: () => [],
+    },
   },
 
   emits: ['move', 'turn', 'remove'],
@@ -204,6 +223,10 @@ export default {
           ? this.map.plots
           : [...this.map.plots.filter(plot => plot.plotId !== dragged), ...this.map.plots.filter(plot => plot.plotId === dragged)];
     },
+
+    outlinedPlots() {
+      return this.drawnPlots.filter(plot => this.hasProblem(plot));
+    },
   },
 
   methods: {
@@ -223,6 +246,10 @@ export default {
 
     hideCard() {
       this.activePlot = null;
+    },
+
+    hasProblem(plot) {
+      return this.problemPlotIds.includes(plot.plotId);
     },
 
     isDragged(plot) {
@@ -376,7 +403,8 @@ export default {
 /* Lines are in screen pixels, whatever the map's size in inches */
 .grid-line,
 .map-edge,
-.map-plot__bed {
+.map-plot__bed,
+.map-plot-outline {
   vector-effect: non-scaling-stroke;
 }
 
@@ -438,6 +466,21 @@ export default {
 }
 
 .map-plot--inactive .map-plot__bed {
+  stroke-dasharray: 6px 4px;
+}
+
+/* A fixed red, not the theme's error colour: the drawing's own colours are
+   fixed and light in both themes, and the dark theme's error colour is too
+   pale on them. At full opacity, even for an inactive plot, which keeps its
+   dashes. It catches no pointer, so the plot under it can still be dragged */
+.map-plot-outline {
+  fill: none;
+  stroke: #b00020;
+  stroke-width: 2.5px;
+  pointer-events: none;
+}
+
+.map-plot-outline--inactive {
   stroke-dasharray: 6px 4px;
 }
 

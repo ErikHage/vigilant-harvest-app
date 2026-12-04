@@ -55,6 +55,60 @@ export function turnInside(plot, map) {
     return { ...turned, rotated: !plot.rotated, ...keepInside(turned, map) };
 }
 
+// The service's layout rule, restated so the editor can show a problem
+// before Save. These follow vigilant-harvest-service's map-geometry.ts, by
+// name and by case: change one, and change the other
+
+/**
+ * True when two placed plots share an area larger than zero. A shared edge
+ * or corner is not an overlap. As in the service, a plot 0 inches on a side
+ * overlaps a plot it lies inside.
+ */
+export function overlaps(a, b) {
+    return a.x < b.x + b.lengthOnMap
+        && b.x < a.x + a.lengthOnMap
+        && a.y < b.y + b.widthOnMap
+        && b.y < a.y + a.widthOnMap;
+}
+
+/** True when a placed plot lies fully inside the map. A plot on the map's edge is inside. */
+export function fitsWithin({ x, y, lengthOnMap, widthOnMap }, { lengthInInches, widthInInches }) {
+    return x >= 0 && y >= 0 && x + lengthOnMap <= lengthInInches && y + widthOnMap <= widthInInches;
+}
+
+/**
+ * Every plot that goes past the map's edge, by id, and every pair of plots
+ * that overlap, each pair once, all in the order given. Inactive plots
+ * count: an inactive bed is still on the ground.
+ */
+export function findLayoutProblems(map, plots) {
+    const outOfBounds = plots.filter(plot => !fitsWithin(plot, map)).map(plot => plot.plotId);
+    const overlapping = [];
+    plots.forEach((first, i) => plots.slice(i + 1).forEach(second => {
+        if (overlaps(first, second)) {
+            overlapping.push([first.plotId, second.plotId]);
+        }
+    }));
+    return { outOfBounds, overlapping };
+}
+
+/** The ids of every plot in a problem: past the edge, or in an overlapping pair. */
+export function plotsWithProblems({ outOfBounds, overlapping }) {
+    return [...new Set([...outOfBounds, ...overlapping.flat()])];
+}
+
+/**
+ * The problems in words, as the service gives them when it refuses a save:
+ * each plot past the edge, then each overlapping pair, by friendly name.
+ * Empty when there are none.
+ */
+export function describeLayoutProblems({ outOfBounds, overlapping }, nameOf) {
+    return [
+        ...outOfBounds.map(plotId => `Plot "${nameOf(plotId)}" does not fit on the map`),
+        ...overlapping.map(([a, b]) => `Plots "${nameOf(a)}" and "${nameOf(b)}" overlap`),
+    ].join('. ');
+}
+
 /**
  * The grid's lines inside a map: one every foot, each across the whole map.
  * `major` marks every tenth foot, drawn stronger, so a large map still reads.
