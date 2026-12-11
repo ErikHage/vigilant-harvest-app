@@ -7,7 +7,8 @@
 
     <!-- outside the v-if="shownMap", so a map that fails to load says so -->
     <fr-fade-in>
-      <fr-alert v-if="alert.isVisible" :type="alert.type" :text="alert.message" class="mb-4"/>
+      <!-- The store says error, which FrAlert calls danger -->
+      <fr-alert v-if="alert.isVisible" :color="alert.type === 'error' ? 'danger' : alert.type" :text="alert.message" class="mb-4"/>
     </fr-fade-in>
 
     <div v-if="loading && !shownMap" class="d-flex justify-center mt-10">
@@ -15,32 +16,35 @@
     </div>
 
     <template v-if="shownMap && form">
-      <fr-alert v-if="saveError" type="error" :text="saveError" class="save-error mb-4"/>
+      <fr-alert v-if="saveError" color="danger" :text="saveError" class="save-error mb-4"/>
 
       <fr-card title="Map" class="mb-4">
-        <fr-text-field v-model="form.name" label="Name" :rules="[rules.name]"/>
-        <fr-textarea v-model="form.description" label="Description" rows="2" auto-grow/>
-        <fr-text-field
-            v-model.number="form.lengthInInches"
-            label="Length (inches)"
-            type="number"
-            min="1"
-            :rules="[rules.size]"
-            :hint="sizeHint(form.lengthInInches, 'west to east')"
-            persistent-hint
-        />
-        <fr-text-field
-            v-model.number="form.widthInInches"
-            label="Width (inches)"
-            type="number"
-            min="1"
-            :rules="[rules.size]"
-            :hint="sizeHint(form.widthInInches, 'north to south')"
-            persistent-hint
-        />
+        <!-- 1.x fields keep no room for a message, so the stack spaces them -->
+        <fr-stack>
+          <fr-text-field v-model="form.name" label="Name" :rules="[rules.name]"/>
+          <fr-textarea v-model="form.description" label="Description" rows="2" auto-grow/>
+          <fr-text-field
+              v-model.number="form.lengthInInches"
+              label="Length (inches)"
+              type="number"
+              min="1"
+              :rules="[rules.size]"
+              :hint="sizeHint(form.lengthInInches, 'west to east')"
+              persistent-hint
+          />
+          <fr-text-field
+              v-model.number="form.widthInInches"
+              label="Width (inches)"
+              type="number"
+              min="1"
+              :rules="[rules.size]"
+              :hint="sizeHint(form.widthInInches, 'north to south')"
+              persistent-hint
+          />
+        </fr-stack>
       </fr-card>
 
-      <fr-card title="Plots" flush class="mb-4">
+      <fr-card title="Plots" padding="none" class="mb-4">
         <fr-table class="map-layout">
           <thead>
           <tr>
@@ -61,7 +65,6 @@
                   type="number"
                   min="0"
                   :rules="[rules.position]"
-                  hide-details="auto"
               />
             </td>
             <td>
@@ -71,15 +74,14 @@
                   type="number"
                   min="0"
                   :rules="[rules.position]"
-                  hide-details="auto"
               />
             </td>
             <td>
-              <fr-toggle
+              <fr-toggle-switch
                   :model-value="placed.rotated"
                   :aria-label="`Rotate ${nameOf(placed.plotId)}`"
                   :disabled="!canTurn(placed)"
-                  hide-details
+                  size="small"
                   @update:model-value="turn(placed.plotId)"
               />
             </td>
@@ -95,11 +97,12 @@
         <div class="pa-4">
           <fr-select
               :model-value="null"
-              :items="unplacedPlots"
-              item-value="plotId"
-              :item-props="optionOf"
+              :options="unplacedPlots"
+              option-value="plotId"
+              :option-label="optionLabel"
+              :option-description="optionDescription"
+              :option-disabled="isOnAnotherMap"
               label="Add plot"
-              hide-details
               @update:model-value="place"
           />
         </div>
@@ -123,7 +126,7 @@
 <script>
 import { mapActions, mapState } from "pinia";
 import {
-  FrAlert, FrBtn, FrCard, FrFadeIn, FrIconBtn, FrPage, FrSelect, FrSpinner, FrTable, FrTextarea, FrTextField, FrToggle,
+  FrAlert, FrBtn, FrCard, FrFadeIn, FrIconBtn, FrPage, FrSelect, FrSpinner, FrStack, FrTable, FrTextarea, FrTextField, FrToggleSwitch,
 } from "@feral-auth/vue-components";
 import GardenMapDrawing from "@/components/maps/GardenMapDrawing.vue";
 import { useMapsStore, usePlotsStore } from "@/store";
@@ -151,8 +154,8 @@ export default {
   name: 'MapEditPage',
 
   components: {
-    FrAlert, FrBtn, FrCard, FrFadeIn, FrIconBtn, FrPage, FrSelect, FrSpinner, FrTable, FrTextarea, FrTextField,
-    FrToggle, GardenMapDrawing,
+    FrAlert, FrBtn, FrCard, FrFadeIn, FrIconBtn, FrPage, FrSelect, FrSpinner, FrStack, FrTable, FrTextarea, FrTextField,
+    FrToggleSwitch, GardenMapDrawing,
   },
 
   data() {
@@ -270,13 +273,17 @@ export default {
 
     // An option to add: inactive plots say so, and a plot on another map
     // says which, and can't be chosen
-    optionOf(plot) {
+    optionLabel(plot) {
+      return plot.isActive ? plot.friendlyName : `${plot.friendlyName} (inactive)`;
+    },
+
+    optionDescription(plot) {
       const onMap = this.elsewhere[plot.plotId];
-      return {
-        title: plot.isActive ? plot.friendlyName : `${plot.friendlyName} (inactive)`,
-        subtitle: onMap ? `on ${onMap}` : undefined,
-        disabled: onMap !== undefined,
-      };
+      return onMap ? `on ${onMap}` : undefined;
+    },
+
+    isOnAnotherMap(plot) {
+      return this.elsewhere[plot.plotId] !== undefined;
     },
 
     sizeHint(inches, direction) {

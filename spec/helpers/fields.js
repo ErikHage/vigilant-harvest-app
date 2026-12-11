@@ -1,14 +1,25 @@
-import { flushPromises } from '@vue/test-utils';
+import { DOMWrapper, flushPromises } from '@vue/test-utils';
 
-// The v-text-field (or v-textarea) labelled `label`
+// The field labelled `label`: a v-text-field (or v-textarea), whose label is inside it, or an
+// Fr* field, whose label sits above it and names its input with `for`
 export function fieldLabelled(wrapper, label) {
     const field = wrapper.findAll('.v-input')
-        .find(input => input.find('label').exists() && input.find('label').text() === label);
+        .find(input => input.find('label').exists() && input.find('label').text() === label)
+        ?? frFieldLabelled(wrapper, label);
 
     if (!field) {
         throw new Error(`no field labelled "${label}"`);
     }
     return field;
+}
+
+// The Vuetify field under an Fr* field's label. A required field's label ends in a *
+function frFieldLabelled(wrapper, label) {
+    const labelElement = wrapper.findAll('.fr-field-group > label')
+        .find(each => each.text().replace(/\s*\*$/, '') === label);
+    const input = labelElement?.attributes('for') && wrapper.find(`[id="${labelElement.attributes('for')}"]`);
+    const field = input?.exists() && input.element.closest('.v-input');
+    return field ? new DOMWrapper(field) : undefined;
 }
 
 // The input inside the field labelled `label`

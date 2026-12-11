@@ -219,8 +219,8 @@ describe('GardenMapDrawing', () => {
         it('offers Auto, saying what it gives the map, then each spacing', () => {
             const wrapper = fortyByTwenty();
 
-            expect(gridSelect(wrapper).vm.$attrs.label).toBe('Grid');
-            expect(gridSelect(wrapper).vm.$attrs.items.map(item => item.title)).toEqual([`Auto (1')`, '6"', "1'", "2'", "5'", "10'"]);
+            expect(gridSelect(wrapper).props('label')).toBe('Grid');
+            expect(gridSelect(wrapper).props('options').map(item => item.title)).toEqual([`Auto (1')`, '6"', "1'", "2'", "5'", "10'"]);
         });
 
         it('redraws the grid and its key at the spacing chosen, and back at Auto', async () => {

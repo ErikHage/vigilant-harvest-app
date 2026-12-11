@@ -7,19 +7,19 @@
     </template>
 
     <fr-fade-in>
-      <fr-alert v-if="alert.isVisible" :type="alert.type" :text="alert.message" class="mb-4"/>
+      <!-- The store says error, which FrAlert calls danger -->
+      <fr-alert v-if="alert.isVisible" :color="alert.type === 'error' ? 'danger' : alert.type" :text="alert.message" class="mb-4"/>
     </fr-fade-in>
 
-    <fr-card flush>
+    <fr-card padding="none">
       <fr-data-table
-          :headers="headers"
+          :columns="columns"
           :items="maps"
           item-value="mapId"
-          :sort-by="[{ key: 'name', order: 'asc' }]"
+          :sort-by="{ key: 'name', order: 'asc' }"
           :search="filter"
-          :items-per-page="-1"
-          hide-default-footer
-          no-data-text="No maps found"
+          page-size="all"
+          empty-text="No maps found"
           @update:current-items="onShown"
       >
         <template #actions>
@@ -28,18 +28,17 @@
         <template #top>
           <fr-text-field
               v-model="filter"
-              prepend-inner-icon="mdi-magnify"
+              icon="mdi-magnify"
               label="Filter maps"
               clearable
-              hide-details
           />
         </template>
-        <template #item.name="{ item }">
+        <template #cell.name="{ item }">
           <router-link :to="pathOf(item)" class="map-link font-weight-medium">
             {{ item.name }}
           </router-link>
         </template>
-        <template #item.size="{ item }">{{ sizeOf(item) }}</template>
+        <template #cell.size="{ item }">{{ sizeOf(item) }}</template>
       </fr-data-table>
     </fr-card>
   </fr-page>
@@ -72,10 +71,10 @@ export default {
       // Only the name sorts. The table's search matches each cell's value
       // on its own, and a missing description matches nothing. Size isn't a
       // field of the map, so the search never reads it
-      headers: [
-        { title: 'Name', key: 'name', sortRaw: sorting.byProperty('name') },
-        { title: 'Description', key: 'description', sortable: false },
-        { title: 'Size', key: 'size', sortable: false },
+      columns: [
+        { label: 'Name', key: 'name', sortRaw: sorting.byProperty('name') },
+        { label: 'Description', key: 'description', sortable: false },
+        { label: 'Size', key: 'size', sortable: false },
       ],
     };
   },

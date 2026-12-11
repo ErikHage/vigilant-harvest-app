@@ -17,12 +17,7 @@
          a small screen, where the planting year, centred over the toolbar,
          leaves no room for even the last crumb -->
     <template v-if="!$vuetify.display.smAndDown" #toolbar-start>
-      <fr-breadcrumbs
-          :items="crumbs"
-          density="compact"
-          class="pa-0 text-no-wrap overflow-hidden"
-          style="min-width: 0"
-      />
+      <fr-breadcrumbs :items="crumbs"/>
     </template>
     <template v-if="plantingYear !== null" #toolbar-center>
       <v-toolbar-title class="planting-year">{{ plantingYear }}</v-toolbar-title>
@@ -30,7 +25,7 @@
     <!-- The name is a placeholder: the app doesn't read the user's from the token -->
     <template #toolbar>
       <fr-app-user-menu name="Gardener">
-        <fr-list-item title="Logout" prepend-icon="mdi-logout" @click="logoutUser"/>
+        <fr-list-item title="Logout" icon="mdi-logout" @click="logoutUser"/>
       </fr-app-user-menu>
     </template>
     <router-view/>

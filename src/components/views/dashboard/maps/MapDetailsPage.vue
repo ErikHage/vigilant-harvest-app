@@ -2,12 +2,13 @@
   <fr-page :title="shownMap?.name">
     <template v-if="shownMap" #actions>
       <delete-map-dialog :map="shownMap" :on-submit="deleteAndLeave"/>
-      <fr-btn prepend-icon="mdi-pencil" :to="editPath">Edit</fr-btn>
+      <fr-btn icon="mdi-pencil" :to="editPath">Edit</fr-btn>
     </template>
 
     <!-- outside the v-if="shownMap", so a map that fails to load says so -->
     <fr-fade-in>
-      <fr-alert v-if="alert.isVisible" :type="alert.type" :text="alert.message" class="mb-4"/>
+      <!-- The store says error, which FrAlert calls danger -->
+      <fr-alert v-if="alert.isVisible" :color="alert.type === 'error' ? 'danger' : alert.type" :text="alert.message" class="mb-4"/>
     </fr-fade-in>
 
     <div v-if="loading && !shownMap" class="d-flex justify-center mt-10">

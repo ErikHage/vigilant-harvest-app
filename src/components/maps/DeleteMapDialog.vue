@@ -2,18 +2,17 @@
   <fr-dialog
       v-model="open"
       title="Delete Map"
-      cancel-text="Cancel"
       confirm-text="Delete"
-      confirm-color="error"
+      confirm-color="danger"
       :confirm-loading="deleting"
       @cancel="deleteError = ''"
       @confirm="confirm"
   >
     <template #activator="{ props }">
-      <fr-btn v-bind="props" color="error" variant="tonal" prepend-icon="mdi-delete">Delete</fr-btn>
+      <fr-btn v-bind="props" color="danger" variant="tonal" icon="mdi-delete">Delete</fr-btn>
     </template>
 
-    <fr-alert v-if="deleteError" type="error" :text="deleteError" class="mb-4"/>
+    <fr-alert v-if="deleteError" color="danger" :text="deleteError" class="mb-4"/>
     <p class="delete-map-question mb-2">Delete the map "{{ map.name }}"?</p>
     <p class="delete-map-plots mb-2">{{ plotsKept }}</p>
     <p class="mb-0">This can't be undone.</p>

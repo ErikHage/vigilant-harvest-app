@@ -3,7 +3,6 @@
       v-model="open"
       title="Create Map"
       persistent
-      cancel-text="Cancel"
       confirm-text="Create"
       :confirm-disabled="!isComplete"
       :confirm-loading="saving"
@@ -11,35 +10,38 @@
       @confirm="save"
   >
     <template #activator="{ props }">
-      <fr-btn v-bind="props" prepend-icon="mdi-plus">Create Map</fr-btn>
+      <fr-btn v-bind="props" icon="mdi-plus">Create Map</fr-btn>
     </template>
 
-    <fr-alert v-if="saveError" type="error" :text="saveError" class="mb-4"/>
-    <fr-text-field v-model="form.name" label="Name" :rules="[rules.name]"/>
-    <fr-textarea v-model="form.description" label="Description" rows="2" auto-grow/>
-    <fr-text-field
-        v-model.number="form.lengthInInches"
-        label="Length (inches)"
-        type="number"
-        min="1"
-        :rules="[rules.size]"
-        :hint="sizeHint(form.lengthInInches, 'west to east')"
-        persistent-hint
-    />
-    <fr-text-field
-        v-model.number="form.widthInInches"
-        label="Width (inches)"
-        type="number"
-        min="1"
-        :rules="[rules.size]"
-        :hint="sizeHint(form.widthInInches, 'north to south')"
-        persistent-hint
-    />
+    <fr-alert v-if="saveError" color="danger" :text="saveError" class="mb-4"/>
+    <!-- 1.x fields keep no room for a message, so the stack spaces them -->
+    <fr-stack>
+      <fr-text-field v-model="form.name" label="Name" :rules="[rules.name]"/>
+      <fr-textarea v-model="form.description" label="Description" rows="2" auto-grow/>
+      <fr-text-field
+          v-model.number="form.lengthInInches"
+          label="Length (inches)"
+          type="number"
+          min="1"
+          :rules="[rules.size]"
+          :hint="sizeHint(form.lengthInInches, 'west to east')"
+          persistent-hint
+      />
+      <fr-text-field
+          v-model.number="form.widthInInches"
+          label="Width (inches)"
+          type="number"
+          min="1"
+          :rules="[rules.size]"
+          :hint="sizeHint(form.widthInInches, 'north to south')"
+          persistent-hint
+      />
+    </fr-stack>
   </fr-dialog>
 </template>
 
 <script>
-import { FrAlert, FrBtn, FrDialog, FrTextarea, FrTextField } from "@feral-auth/vue-components";
+import { FrAlert, FrBtn, FrDialog, FrStack, FrTextarea, FrTextField } from "@feral-auth/vue-components";
 import { formatInches } from "@/utils/display";
 import { hasText, isWholeNumber } from "@/utils/form-rules";
 import { saveFailureMessage } from "@/utils/save-failures";
@@ -61,7 +63,7 @@ export default {
   name: 'CreateMapDialog',
 
   components: {
-    FrAlert, FrBtn, FrDialog, FrTextarea, FrTextField,
+    FrAlert, FrBtn, FrDialog, FrStack, FrTextarea, FrTextField,
   },
 
   props: {

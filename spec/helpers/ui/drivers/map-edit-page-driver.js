@@ -51,10 +51,12 @@ export function createMapEditPageDriver(page, serviceCalls) {
     // Where a drag of the plot `east` and `south` inches starts and ends,
     // in whole screen pixels: from the middle of the plot's rectangle, by
     // the preview's own pixels to an inch. A pixel off is under an inch
-    // only above 1 pixel to an inch, so a smaller preview is refused
+    // only above 1 pixel to an inch, so a smaller preview is refused. The
+    // plot is scrolled to the middle of the screen, leaving room to drag it
+    // any way
     async function dragPoints(friendlyName, east, south) {
         const plot = previewPlot(friendlyName);
-        await plot.scrollIntoViewIfNeeded();
+        await plot.evaluate(element => element.scrollIntoView({ block: 'center', inline: 'center' }));
         const box = await plot.locator('rect').boundingBox();
         const { a, d } = await preview.evaluate(svg => {
             const ctm = svg.getScreenCTM();

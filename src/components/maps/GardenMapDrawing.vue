@@ -118,10 +118,9 @@
       <span class="map-grid-key">{{ gridKey(gridSpacing) }}</span>
       <fr-select
           v-model="gridChoice"
-          :items="gridOptions"
+          :options="gridOptions"
+          option-label="title"
           label="Grid"
-          density="compact"
-          hide-details
           class="map-grid-select"
       />
     </div>
@@ -134,10 +133,12 @@
         :open-on-click="false"
         :open-on-focus="false"
     >
-      <div v-if="activePlot" class="map-plot-card">
-        <div class="map-plot-card__name font-weight-bold">{{ activePlot.friendlyName }}</div>
-        <div v-for="line in describePlot(activePlot)" :key="line" class="map-plot-card__line">{{ line }}</div>
-      </div>
+      <template #content>
+        <div v-if="activePlot" class="map-plot-card">
+          <div class="map-plot-card__name font-weight-bold">{{ activePlot.friendlyName }}</div>
+          <div v-for="line in describePlot(activePlot)" :key="line" class="map-plot-card__line">{{ line }}</div>
+        </div>
+      </template>
     </fr-tooltip>
 
     <fr-menu
@@ -145,7 +146,7 @@
         v-model="menuOpen"
         :target="menuTarget"
     >
-      <fr-list v-if="menuPlot" class="map-plot-menu" density="compact">
+      <fr-list v-if="menuPlot" class="map-plot-menu">
         <fr-list-item
             class="map-plot-menu__turn"
             :title="menuPlot.rotated ? 'Unrotate' : 'Rotate'"

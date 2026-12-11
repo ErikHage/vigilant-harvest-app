@@ -75,9 +75,10 @@ const previewPlots = wrapper => wrapper.findComponent(GardenMapDrawing).props('m
     .map(({ friendlyName, x, y, lengthOnMap, widthOnMap }) => [friendlyName, x, y, lengthOnMap, widthOnMap]);
 const save = wrapper => buttonLabelled(wrapper, 'Save');
 const options = wrapper => {
-    // FrSelect passes its attributes on to Vuetify's select
-    const { items, 'item-props': itemProps } = wrapper.findComponent(FrSelect).vm.$attrs;
-    return items.map(item => ({ value: item.plotId, ...itemProps(item) }));
+    const { options: plots, optionLabel, optionDescription, optionDisabled } = wrapper.findComponent(FrSelect).props();
+    return plots.map(plot => ({
+        value: plot.plotId, title: optionLabel(plot), subtitle: optionDescription(plot), disabled: optionDisabled(plot),
+    }));
 };
 const addPlot = async (wrapper, plotId) => {
     wrapper.findComponent(FrSelect).vm.$emit('update:modelValue', plotId);
@@ -141,7 +142,7 @@ describe('MapEditPage', () => {
 
         expect(rows(wrapper).at(-1)).toEqual({ name: 'Lettuce bed', x: '0', y: '0', rotated: false });
         expect(previewPlots(wrapper).at(-1)).toEqual(['Lettuce bed', 0, 0, 96, 48]);
-        expect(wrapper.findComponent(FrSelect).vm.$attrs.items.map(item => item.plotId)).not.toContain('plot-3');
+        expect(wrapper.findComponent(FrSelect).props('options').map(item => item.plotId)).not.toContain('plot-3');
     });
 
     it('takes a removed plot off the layout and the preview', async () => {
