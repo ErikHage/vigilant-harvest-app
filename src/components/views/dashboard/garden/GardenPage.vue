@@ -9,13 +9,7 @@
             <v-btn color="default" @click="toggleShowRetired">{{ showRetired ? "Hide Retired" : "Show Retired" }}</v-btn>
           </template>
         </page-title>
-        <fade-out-alert
-            v-for="(alert, i) in alerts"
-            :key="'alert' + i"
-            :is-visible="alert.isVisible"
-            :alert-type="alert.type"
-            :message="alert.message"
-        />
+        <load-errors :messages="loadErrors"/>
       </v-col>
     </v-row>
 
@@ -127,10 +121,9 @@ import PageTitle from "@/components/layout/PageTitle.vue";
 import HarvestSummary from "@/components/harvests/HarvestSummary.vue";
 import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
 import ConfirmHarvestsDialog from "@/components/garden/ConfirmHarvestsDialog.vue";
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import harvestUtils from "@/utils/harvest-utils";
 import { toLocalDate } from '@/utils/dates';
-import { alertOf } from '@/store/alerts';
 
 export default {
   name: 'GardenPage',
@@ -138,7 +131,7 @@ export default {
   components: {
     ConfirmHarvestsDialog,
     DatePickerDialogActivator,
-    FadeOutAlert,
+    LoadErrors,
     HarvestSummary,
     PageTitle,
   },
@@ -182,8 +175,14 @@ export default {
       harvestQuantitiesByPlanting: 'harvestQuantitiesByPlanting',
     }),
 
-    alerts() {
-      return [useHarvestsStore(), usePlotsStore(), usePlantsStore(), usePlantingsStore()].map(alertOf);
+    loadErrors() {
+      return [
+        useHarvestsStore().harvestSummariesLoadError,
+        usePlantingsStore().plantingsLoadError,
+        usePlantsStore().plantsLoadError,
+        usePlantsStore().harvestTypesLoadError,
+        usePlotsStore().plotsLoadError,
+      ];
     },
 
     filteredPlots() {
@@ -194,7 +193,7 @@ export default {
       if (this.initialized) {
         const mappedPlots = this.plantings
             // only with a plot, and one that's loaded: the garden is laid out
-            // by plot, and the plots store's alert says when they didn't load
+            // by plot, and the plots' load error says when they didn't load
             .filter(planting => planting.plotId && this.plotsById[planting.plotId])
             .reduce((acc, planting) => {
               if (!acc[planting.plotId]) {

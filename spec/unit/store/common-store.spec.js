@@ -87,7 +87,7 @@ describe('useCommonStore', () => {
             expect(store.selectedPlantingYear).toBeUndefined();
         });
 
-        it('shows an alert, logs, and keeps what it had, when the fetch fails', async () => {
+        it('sets the load error, logs, and keeps what it had, when the fetch fails', async () => {
             const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
             const err = httpError(500);
             plantingYearsApi.fetchPlantingYears.mockResolvedValueOnce(plantingYears);
@@ -96,9 +96,7 @@ describe('useCommonStore', () => {
 
             await store.fetchPlantingYears();
 
-            expect(store.alertVisible).toBe(true);
-            expect(store.alertType).toBe('error');
-            expect(store.alertMessage).toBe('error fetching planting years');
+            expect(store.plantingYearsLoadError).toBe('error fetching planting years');
             expect(store.availableYears).toEqual([2025, 2026]);
             expect(consoleError).toHaveBeenCalledWith(err);
             consoleError.mockRestore();

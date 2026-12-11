@@ -3,9 +3,7 @@
     <v-row>
       <v-col cols="12">
 
-        <v-row v-if="alertVisible">
-          <fade-out-alert :is-visible="alertVisible" :alert-type="alertType" :message="alertMessage"/>
-        </v-row>
+        <load-errors :messages="[schedulesLoadError]"/>
 
         <v-row class="mb-4 align-center">
           <v-col>
@@ -64,7 +62,7 @@
 </template>
 
 <script>
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import PageTitle from "@/components/layout/PageTitle.vue";
 import {mapActions, mapState} from "pinia";
 import {useActivitySchedulesStore} from "@/store";
@@ -77,7 +75,7 @@ export default {
   components: {
     CreateScheduleDialog,
     PageTitle,
-    FadeOutAlert,
+    LoadErrors,
   },
 
   data() {
@@ -89,9 +87,7 @@ export default {
   computed: {
     ...mapState(useActivitySchedulesStore, {
       schedules: 'schedules',
-      alertType: 'alertType',
-      alertMessage: 'alertMessage',
-      alertVisible: 'alertVisible',
+      schedulesLoadError: 'schedulesLoadError',
     }),
 
     filteredSchedules() {

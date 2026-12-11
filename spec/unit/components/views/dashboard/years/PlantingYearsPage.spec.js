@@ -4,6 +4,7 @@ import PlantingYearsTable from '@/components/years/PlantingYearsTable.vue';
 import { usePlantingYearsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled } from '../../../../../helpers/fields';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const plantingYears = [
     { plantingYear: 2025, lastFrostDate: '2025-05-12', targetPlantingDate: '2025-05-19' },
@@ -42,9 +43,9 @@ describe('PlantingYearsPage', () => {
         expect($router.push).toHaveBeenCalledWith({ name: 'PlantingYearDetailsPage', params: { year: 2026 } });
     });
 
-    it("shows the planting-years store's alert", () => {
-        const { wrapper } = mountPage({ alertVisible: true, alertType: 'error', alertMessage: 'error fetching planting years' });
+    it("shows the planting-years store's load error", () => {
+        const { wrapper } = mountPage({ plantingYearsLoadError: 'error fetching planting years' });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error fetching planting years');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching planting years']);
     });
 });

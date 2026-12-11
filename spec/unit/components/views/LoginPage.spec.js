@@ -85,13 +85,4 @@ describe('LoginPage', () => {
 
         expect(store.clearToken).toHaveBeenCalledTimes(1);
     });
-
-    // A failed sign-on, and a failed logout, both come back here
-    it("shows the authentication store's alert", async () => {
-        const { wrapper } = await mountLoginPage({
-            authentication: { alertVisible: true, alertType: 'error', alertMessage: 'error authenticating sso token' },
-        });
-
-        expect(wrapper.find('.v-alert').text()).toBe('error authenticating sso token');
-    });
 });

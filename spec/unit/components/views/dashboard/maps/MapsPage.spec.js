@@ -9,6 +9,7 @@ import { linkPaths, linkRouter } from '../../../../../helpers/routers';
 import { typeInto } from '../../../../../helpers/fields';
 import { isOpen, openAction, press } from '../../../../../helpers/action-dialogs';
 import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 // As GET /maps sends them, in no order the page relies on
 const maps = [
@@ -120,10 +121,10 @@ describe('MapsPage', () => {
         expect(linkPaths(wrapper)).toEqual(['/dashboard/maps/map-2', '/dashboard/maps/map-3', '/dashboard/maps/map-1']);
     });
 
-    it("shows the maps store's alert", async () => {
-        const { wrapper } = await mountPage({ state: { alertVisible: true, alertType: 'error', alertMessage: 'error fetching maps' } });
+    it("shows the maps store's load error", async () => {
+        const { wrapper } = await mountPage({ state: { mapsLoadError: 'error fetching maps' } });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error fetching maps');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching maps']);
     });
 
     describe('creating a map', () => {
@@ -152,7 +153,7 @@ describe('MapsPage', () => {
             expect(isOpen()).toBe(false);
         });
 
-        // createMap alerts, and rejects, so the dialog stays open and says why
+        // createMap gives a toast, and rejects, so the dialog stays open and says why
         it('stays on the list, with the dialog open, when the save is refused', async () => {
             const { wrapper, store, router } = await mountPage();
             store.createMap.mockRejectedValue(apiError(400, serviceErrorBody(400, 'A map called "Side yard" already exists')));

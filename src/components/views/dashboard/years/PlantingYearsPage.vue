@@ -4,13 +4,7 @@
       <v-col cols="12">
         <page-title title="Manage Planting Years"/>
         <v-spacer></v-spacer>
-        <fade-out-alert
-            v-for="(alert, i) in alerts"
-            :key="'alert' + i"
-            :is-visible="alert.isVisible"
-            :alert-type="alert.type"
-            :message="alert.message"
-        />
+        <load-errors :messages="loadErrors"/>
       </v-col>
       <v-col cols="12">
         <v-sheet class="pa-4">
@@ -31,13 +25,12 @@
 
 
 <script>
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import PageTitle from "@/components/layout/PageTitle.vue";
 import PlantingsYearsTable from "@/components/years/PlantingYearsTable.vue";
 import {mapActions, mapState} from "pinia";
 import {usePlantingYearsStore} from "@/store";
 import {views} from "@/utils/constants";
-import { alertOf } from "@/store/alerts";
 
 export default {
   name: "PlantingYearsPage",
@@ -45,7 +38,7 @@ export default {
   components: {
     PlantingsYearsTable,
     PageTitle,
-    FadeOutAlert,
+    LoadErrors,
   },
 
   data() {
@@ -57,8 +50,10 @@ export default {
       plantingYears: 'plantingYears',
     }),
 
-    alerts() {
-      return [alertOf(usePlantingYearsStore())];
+    loadErrors() {
+      return [
+        usePlantingYearsStore().plantingYearsLoadError,
+      ];
     },
   },
 

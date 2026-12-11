@@ -5,6 +5,7 @@ import PlanningPage from '@/components/views/dashboard/planning/PlanningPage.vue
 import PlanningTable from '@/components/planning/PlanningTable.vue';
 import { usePlanningStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const toStart = [{ plantingId: 'planting-1', plantingName: 'Sungold', plantName: 'Sungold tomato', plannedActionDay: 95, daysUntilAction: -5 }];
 const toPlant = [{ plantingId: 'planting-2', plantingName: 'Early beans', plantName: 'Provider bush bean', plannedActionDay: 137, daysUntilAction: 37 }];
@@ -110,9 +111,9 @@ describe('PlanningPage', () => {
         expect(wrapper.findAllComponents(PlanningTable)[1].props()).toMatchObject({ items: toPlant, year: 2026, actionDayTitle: 'Planting Day' });
     });
 
-    it("shows the planning store's alert", async () => {
-        const { wrapper } = await mountPage({ state: { alertVisible: true, alertType: 'error', alertMessage: 'error fetching planning details by year' } });
+    it("shows the planning store's load error", async () => {
+        const { wrapper } = await mountPage({ state: { planningDetailsLoadError: 'error fetching planning details by year' } });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error fetching planning details by year');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching planning details by year']);
     });
 });

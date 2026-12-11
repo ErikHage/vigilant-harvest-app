@@ -1,5 +1,6 @@
 import HarvestStatsCard from '@/components/harvests/HarvestStatsCard.vue';
 import { useHarvestsStore } from '@/store';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 import {
     describeStatsTab, harvestStatsOf, mountStatsPage, showTab, statsTab, tabCards, tabSelect,
 } from '../../../../../helpers/stats-pages';
@@ -116,20 +117,21 @@ describe('HarvestStatsPage', () => {
     it('still offers the plantings when the plant stats fail to load', async () => {
         const { wrapper } = await mountStatsPage({
             harvestStats: { Plant: null, Planting: bothLoaded.Planting },
-            state: { alertVisible: true, alertType: 'error', alertMessage: 'error fetching harvest stats' },
+            state: { harvestStatsLoadErrors: { Plant: 'error fetching harvest stats', Planting: null } },
         });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error fetching harvest stats');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching harvest stats']);
         expect(wrapper.findComponent(HarvestStatsCard).exists()).toBe(true);
         expect(tabSelect(wrapper, 'plants').props('items')).toEqual([]);
         expect(tabSelect(wrapper, 'plantings').props('items')).toHaveLength(2);
     });
 
-    it("shows the harvests store's alert", async () => {
+    // Each type's load fails on its own, and says so
+    it("shows each type's load error", async () => {
         const { wrapper } = await mountStatsPage({
-            state: { alertVisible: true, alertType: 'error', alertMessage: 'error fetching harvest stats' },
+            state: { harvestStatsLoadErrors: { Plant: 'error fetching harvest stats', Planting: 'error fetching harvest stats' } },
         });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error fetching harvest stats');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching harvest stats', 'error fetching harvest stats']);
     });
 });

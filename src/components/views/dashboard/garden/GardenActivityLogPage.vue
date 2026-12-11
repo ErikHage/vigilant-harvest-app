@@ -11,7 +11,7 @@
             />
           </template>
         </page-title>
-        <fade-out-alert :is-visible="alert.isVisible" :alert-type="alert.type" :message="alert.message"/>
+        <load-errors :messages="[activityLogEntriesLoadError]"/>
       </v-col>
     </v-row>
 
@@ -63,8 +63,7 @@ import {useActivityLogStore, useCommonStore} from "@/store";
 import PageTitle from "@/components/layout/PageTitle.vue";
 import AddActivityLogEntryDialog from "@/components/views/dashboard/garden/AddActivityLogEntryDialog.vue";
 import DayTimeline from "@/components/utils/DayTimeline.vue";
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
-import { alertOf } from "@/store/alerts";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 
 // An entry's type matches a filter whatever its case: older entries were
 // logged as "Fertilize", newer ones as "FERTILIZE"
@@ -76,7 +75,7 @@ export default {
   components: {
     AddActivityLogEntryDialog,
     DayTimeline,
-    FadeOutAlert,
+    LoadErrors,
     PageTitle,
   },
 
@@ -95,11 +94,8 @@ export default {
     ...mapState(useActivityLogStore, {
       activityTypes: 'activityTypes',
       activityLogEntries: 'activityLogEntries',
+      activityLogEntriesLoadError: 'activityLogEntriesLoadError',
     }),
-
-    alert() {
-      return alertOf(useActivityLogStore());
-    },
 
     filteredActivityLogEntries() {
       if (this.activityTypeFilter) {

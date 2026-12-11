@@ -1,9 +1,7 @@
 <template>
   <v-container fluid>
     <!-- outside the v-if="plant", so a plant that fails to load says so -->
-    <v-row v-if="alertVisible">
-      <fade-out-alert :is-visible="alertVisible" :alert-type="alertType" :message="alertMessage"/>
-    </v-row>
+    <load-errors :messages="loadErrors"/>
 
     <v-row v-if="loading" class="mt-10 d-flex justify-center">
       <v-progress-circular size="100" width="10" color="green" indeterminate/>
@@ -11,8 +9,6 @@
 
     <v-row v-if="plant">
       <v-col cols="12">
-
-        <v-snackbar v-model="snackbar.show" timeout="2000">{{ snackbar.message }}</v-snackbar>
 
         <v-row>
           <v-col cols="12">
@@ -220,9 +216,10 @@
 
 <script>
 import {mapActions, mapState} from "pinia";
-import {usePlantsStore} from "@/store";
+import {useActivitySchedulesStore, usePlantsStore} from "@/store";
+import { notify } from "@/store/notifications";
 import PageTitle from "@/components/layout/PageTitle.vue";
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import TextBoxDialog from "@/components/utils/TextBoxDialog.vue";
 import PlantTagsDialog from "@/components/plants/PlantTagsDialog.vue";
 import ManagePlantSchedulesDialog from "@/components/plants/ManagePlantSchedulesDialog.vue";
@@ -235,7 +232,7 @@ export default {
     ManagePlantSchedulesDialog,
     PlantTagsDialog,
     TextBoxDialog,
-    FadeOutAlert,
+    LoadErrors,
     PageTitle,
   },
 
@@ -253,10 +250,6 @@ export default {
         'Biennial',
         'Unknown',
       ],
-      snackbar: {
-        show: false,
-        message: '',
-      },
       plantCopy: {
         taxonomy: {},
         sowing: {},
@@ -271,14 +264,20 @@ export default {
   },
 
   computed: {
+    loadErrors() {
+      return [
+        usePlantsStore().plantLoadError,
+        usePlantsStore().categoriesLoadError,
+        usePlantsStore().harvestTypesLoadError,
+        useActivitySchedulesStore().schedulesLoadError,
+      ];
+    },
+
     ...mapState(usePlantsStore, {
       plantsById: 'plantsById',
       categories: 'categories',
       harvestTypes: 'harvestTypes',
       loading: 'loading',
-      alertType: 'alertType',
-      alertMessage: 'alertMessage',
-      alertVisible: 'alertVisible',
     }),
 
     plantId() {
@@ -356,7 +355,7 @@ export default {
 
       const plant = this.plantsById[this.plantId];
       if (!plant) {
-        // not found, or not loaded: the plants store's alert says which
+        // not found, or not loaded: the plant's load error says which
         return;
       }
       this.plantCopy = JSON.parse(JSON.stringify(plant));
@@ -396,7 +395,7 @@ export default {
     },
 
     async updatePlant() {
-      // A failed save keeps the edits, to fix and save again; the store's alert says why
+      // A failed save keeps the edits, to fix and save again; the store's toast says why
       const success = await this.upsertPlant({
         plantId: this.plantCopy.plantId,
         subcategoryId: this.selectedSubcategoryId,
@@ -444,10 +443,7 @@ export default {
       if (success) {
         await this.refreshData();
 
-        this.snackbar = {
-          show: true,
-          message: 'Updated successfully!',
-        };
+        notify('success', 'Updated successfully!');
       }
     },
 

@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { usePlantingsStore } from '@/store';
 import plantingsApi from '@/api/plantings-api';
 import { httpError } from '../../helpers/http-errors';
+import { lastMessage, messages } from '../../helpers/notifications';
 
 vi.mock('@/api/plantings-api');
 
@@ -53,7 +54,7 @@ describe('usePlantingsStore', () => {
             expect(store.plantingsById).toEqual({ 'planting-2': late });
         });
 
-        it('shows an alert and logs, keeping what it had, when the fetch fails', async () => {
+        it('sets the load error and logs, keeping what it had, when the fetch fails', async () => {
             plantingsApi.fetchPlantingsByYear.mockResolvedValueOnce([early]);
             await store.fetchPlantingsByYear(2026);
             const err = httpError(500);
@@ -61,7 +62,7 @@ describe('usePlantingsStore', () => {
 
             await store.fetchPlantingsByYear(2026);
 
-            expect(store.alertMessage).toBe('error fetching plantings by year');
+            expect(store.plantingsLoadError).toBe('error fetching plantings by year');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.plantings).toEqual([early]);
         });
@@ -82,13 +83,13 @@ describe('usePlantingsStore', () => {
             expect(store.plantingsById).toEqual({ 'planting-1': early });
         });
 
-        it('returns none, with an alert, and logs, when the fetch fails', async () => {
+        it('returns none, with the load error, and logs, when the fetch fails', async () => {
             const err = httpError(500);
             plantingsApi.fetchPlantingsByYear.mockRejectedValueOnce(err);
 
             await expect(store.plantingsOfYear(2025)).resolves.toEqual([]);
 
-            expect(store.alertMessage).toBe('error fetching plantings by year');
+            expect(store.yearPlantingsLoadError).toBe('error fetching plantings by year');
             expect(consoleError).toHaveBeenCalledWith(err);
         });
     });
@@ -104,12 +105,12 @@ describe('usePlantingsStore', () => {
             expect(store.plantings).toEqual([]);
         });
 
-        it('shows an alert naming the planting when the fetch fails', async () => {
+        it('sets a load error naming the planting when the fetch fails', async () => {
             plantingsApi.fetchPlantingById.mockRejectedValue(httpError(404));
 
             await store.fetchPlantingById('planting-9');
 
-            expect(store.alertMessage).toBe('error fetching planting by id: planting-9');
+            expect(store.plantingLoadError).toBe('error fetching planting by id: planting-9');
             expect(store.plantingsById).toEqual({});
         });
     });
@@ -123,8 +124,7 @@ describe('usePlantingsStore', () => {
 
             expect(plantingsApi.updatePlanting).toHaveBeenCalledWith('a-token', 'planting-1', { name: 'Earliest beans' });
             expect(store.plantingsById['planting-1']).toEqual(renamed);
-            expect(store.alertType).toBe('success');
-            expect(store.alertMessage).toBe('planting updated successfully');
+            expect(lastMessage()).toEqual({ color: 'success', text: 'planting updated successfully' });
         });
     });
 
@@ -136,7 +136,7 @@ describe('usePlantingsStore', () => {
 
             expect(plantingsApi.createPlanting).toHaveBeenCalledWith('a-token', { name: 'Early beans', plantId: 'plant-1' });
             expect(store.plantingsById['planting-1']).toEqual(early);
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
     });
 
@@ -150,7 +150,7 @@ describe('usePlantingsStore', () => {
             expect(plantingsApi.performPlantingAction)
                 .toHaveBeenCalledWith('a-token', 'planting-1', 'PLANT', { plotId: 'plot-1' });
             expect(store.plantingsById['planting-1']).toEqual(planted);
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
     });
 
@@ -185,7 +185,7 @@ describe('usePlantingsStore', () => {
         },
     ])('$action', ({ action, args, api, failure }) => {
         // The page or dialog that called it stays put, and says why
-        it('shows an alert, logs, and rejects, when it fails', async () => {
+        it('says so in a toast, logs, and rejects, when it fails', async () => {
             plantingsApi.fetchPlantingsByYear.mockResolvedValue([early]);
             await store.fetchPlantingsByYear(2026);
             const err = httpError(400);
@@ -193,8 +193,7 @@ describe('usePlantingsStore', () => {
 
             await expect(store[action](...args)).rejects.toBe(err);
 
-            expect(store.alertMessage).toBe(failure);
-            expect(store.alertType).toBe('error');
+            expect(lastMessage()).toEqual({ color: 'error', text: failure });
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.plantingsById['planting-1']).toEqual(early);
         });
@@ -202,7 +201,7 @@ describe('usePlantingsStore', () => {
 
     describe('performPlantingAction', () => {
         // The dialog that called it stays open, and says why
-        it('shows an alert, logs, and rejects, when it fails', async () => {
+        it('says so in a toast, logs, and rejects, when it fails', async () => {
             plantingsApi.fetchPlantingsByYear.mockResolvedValue([early]);
             await store.fetchPlantingsByYear(2026);
             const err = httpError(400);
@@ -211,8 +210,7 @@ describe('usePlantingsStore', () => {
             await expect(store.performPlantingAction('planting-1', 'SPLIT', { splits: [{ name: '', count: 0 }] }))
                 .rejects.toBe(err);
 
-            expect(store.alertMessage).toBe('error performing planting action SPLIT');
-            expect(store.alertType).toBe('error');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'error performing planting action SPLIT' });
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.plantingsById['planting-1']).toEqual(early);
         });

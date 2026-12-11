@@ -11,13 +11,7 @@
             <v-spacer></v-spacer>
             <v-chip size="large" :color="statusColor">{{ planting?.currentStatus }}</v-chip>
             <v-spacer></v-spacer>
-            <fade-out-alert
-                v-for="(alert, i) in alerts"
-                :key="'alert' + i"
-                :is-visible="alert.isVisible"
-                :alert-type="alert.type"
-                :message="alert.message"
-            />
+            <load-errors :messages="loadErrors"/>
           </v-col>
         </v-row>
 
@@ -137,7 +131,7 @@ import sorting from '@/utils/sorting';
 import { toLocalDate } from '@/utils/dates';
 
 import PageTitle from "@/components/layout/PageTitle.vue";
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import StartPlantingActionDialog from "@/components/plantings/StartPlantingActionDialog.vue";
 import SplitPlantingActionDialog from "@/components/plantings/SplitPlantingActionDialog.vue";
 import PlantPlantingActionDialog from "@/components/plantings/PlantPlantingActionDialog.vue";
@@ -173,7 +167,7 @@ export default {
     PlantPlantingActionDialog,
     StartPlantingActionDialog,
     SplitPlantingActionDialog,
-    FadeOutAlert,
+    LoadErrors,
     PageTitle,
   },
 
@@ -213,31 +207,19 @@ export default {
     ...mapState(usePlotsStore, {
       plots: 'plots',
       plotsById: 'plotsById',
-      plotsAlertType: 'alertType',
-      plotsAlertMessage: 'alertMessage',
-      plotsAlertVisible: 'alertVisible',
     }),
 
     ...mapState(usePlantsStore, {
       plants: 'plants',
       plantsById: 'plantsById',
-      plantsAlertType: 'alertType',
-      plantsAlertMessage: 'alertMessage',
-      plantsAlertVisible: 'alertVisible',
     }),
 
     ...mapState(useHarvestsStore, {
       harvests: 'harvests',
-      harvestsAlertType: 'alertType',
-      harvestsAlertMessage: 'alertMessage',
-      harvestsAlertVisible: 'alertVisible',
     }),
 
     ...mapState(usePlantingsStore, {
       plantingsById: 'plantingsById',
-      plantingsAlertType: 'alertType',
-      plantingsAlertMessage: 'alertMessage',
-      plantingsAlertVisible: 'alertVisible',
     }),
 
     plantingId() {
@@ -278,28 +260,11 @@ export default {
       return [...(this.plantingCopy?.statusHistory ?? [])].sort(sorting.sortPlantingHistoryByDateCreated);
     },
 
-    alerts() {
+    loadErrors() {
       return [
-        {
-          isVisible: this.plantingsAlertVisible,
-          type: this.plantingsAlertType,
-          message: this.plantingsAlertMessage,
-        },
-        {
-          isVisible: this.plantsAlertVisible,
-          type: this.plantsAlertType,
-          message: this.plantsAlertMessage,
-        },
-        {
-          isVisible: this.plotsAlertVisible,
-          type: this.plotsAlertType,
-          message: this.plotsAlertMessage,
-        },
-        {
-          isVisible: this.harvestsAlertVisible,
-          type: this.harvestsAlertType,
-          message: this.harvestsAlertMessage,
-        },
+        usePlantingsStore().plantingLoadError,
+        useHarvestsStore().harvestsLoadError,
+        usePlotsStore().plotsLoadError,
       ];
     },
   },
@@ -329,7 +294,7 @@ export default {
 
       const planting = this.plantingsById[this.plantingId];
       if (!planting) {
-        // not found, or not loaded: the plantings store's alert says which
+        // not found, or not loaded: the planting's load error says which
         return;
       }
       this.plantingCopy = {
@@ -368,7 +333,7 @@ export default {
 
     // The harvests field is shared with the Review Harvests page, which
     // searches again whenever it opens. It's emptied first, so a failed search
-    // shows nothing, and the store's alert says why, rather than whatever was
+    // shows nothing, and the store's load error says why, rather than whatever was
     // there before
     async loadHarvests() {
       this.harvestsLoaded = false;
@@ -439,7 +404,7 @@ export default {
       try {
         await this.updatePlanting(this.plantingId, requestBody);
       } catch {
-        // still unlocked, with the edits, to fix and save again; the store's alert says why
+        // still unlocked, with the edits, to fix and save again; the store's toast says why
         return;
       }
 

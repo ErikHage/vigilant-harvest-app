@@ -1,9 +1,7 @@
 <template>
   <v-container fluid>
     <!-- outside the v-if, so a schedule that fails to load says so -->
-    <v-row v-if="alertVisible">
-      <fade-out-alert :is-visible="alertVisible" :alert-type="alertType" :message="alertMessage"/>
-    </v-row>
+    <load-errors :messages="[scheduleLoadError, activityTypesLoadError]"/>
 
     <v-row v-if="activitySchedule != null">
       <v-col cols="12">
@@ -107,7 +105,7 @@
 import {mapActions, mapState} from "pinia";
 import {useActivitySchedulesStore} from "@/store";
 import { RRule } from 'rrule';
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import PageTitle from "@/components/layout/PageTitle.vue";
 import AddScheduleItemDialog from "@/components/admin/schedules/AddScheduleItemDialog.vue";
 import EditScheduleDialog from "@/components/admin/schedules/EditScheduleDialog.vue";
@@ -124,16 +122,15 @@ export default {
     EditScheduleDialog,
     AddScheduleItemDialog,
     PageTitle,
-    FadeOutAlert,
+    LoadErrors,
   },
 
   computed: {
     ...mapState(useActivitySchedulesStore, {
       selectedActivitySchedule: 'selectedActivitySchedule',
       activityTypes: 'activityTypes',
-      alertType: 'alertType',
-      alertMessage: 'alertMessage',
-      alertVisible: 'alertVisible',
+      scheduleLoadError: 'scheduleLoadError',
+      activityTypesLoadError: 'activityTypesLoadError',
     }),
 
     activityScheduleId() {

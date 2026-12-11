@@ -40,7 +40,7 @@ describe('usePlanningStore', () => {
             expect(store.planningDetails).toEqual(planningDetails);
         });
 
-        it('shows an alert and logs, keeping what it had, when the fetch fails', async () => {
+        it('sets the load error and logs, keeping what it had, when the fetch fails', async () => {
             planningApi.fetchPlanningDetailsByYear.mockResolvedValueOnce(planningDetails);
             await store.fetchPlanningDetailsByYear(2026);
             const err = httpError(500);
@@ -48,7 +48,7 @@ describe('usePlanningStore', () => {
 
             await store.fetchPlanningDetailsByYear(2026);
 
-            expect(store.alertMessage).toBe('error fetching planning details by year');
+            expect(store.planningDetailsLoadError).toBe('error fetching planning details by year');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.planningDetails).toEqual(planningDetails);
         });

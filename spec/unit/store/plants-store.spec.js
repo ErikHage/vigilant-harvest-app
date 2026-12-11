@@ -3,6 +3,7 @@ import { usePlantsStore } from '@/store';
 import plantsApi from '@/api/plants-api';
 import harvestTypesApi from '@/api/harvest-types-api';
 import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors';
+import { lastMessage, messages } from '../../helpers/notifications';
 
 vi.mock('@/api/plants-api');
 vi.mock('@/api/harvest-types-api');
@@ -53,7 +54,7 @@ describe('usePlantsStore', () => {
             expect(store.plantsById).toEqual({ 'plant-1': bean, 'plant-2': pea });
         });
 
-        it('shows an alert and logs, keeping what it had, when the fetch fails', async () => {
+        it('sets the load error and logs, keeping what it had, when the fetch fails', async () => {
             plantsApi.fetchPlants.mockResolvedValueOnce([bean]);
             await store.fetchPlants();
             const err = httpError(500);
@@ -61,7 +62,7 @@ describe('usePlantsStore', () => {
 
             await store.fetchPlants();
 
-            expect(store.alertMessage).toBe('error fetching plants');
+            expect(store.plantsLoadError).toBe('error fetching plants');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.plants).toEqual([bean]);
         });
@@ -95,12 +96,12 @@ describe('usePlantsStore', () => {
             expect(store.plants).toEqual([bean]);
         });
 
-        it('shows an alert, and stops loading, when the fetch fails', async () => {
+        it('sets the load error, and stops loading, when the fetch fails', async () => {
             plantsApi.fetchPlantById.mockRejectedValue(httpError(404));
 
             await store.fetchPlantById('plant-9');
 
-            expect(store.alertMessage).toBe('error fetching plant');
+            expect(store.plantLoadError).toBe('error fetching plant');
             expect(store.loading).toBe(false);
             expect(store.plantsById).toEqual({});
         });
@@ -118,7 +119,7 @@ describe('usePlantsStore', () => {
             expect(plantsApi.upsertPlant).toHaveBeenCalledWith('a-token', bean);
             expect(loadingDuringCall).toBe(true);
             expect(store.loading).toBe(false);
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
         // The page or dialog that called it stays put, and says why
@@ -129,8 +130,7 @@ describe('usePlantsStore', () => {
             await expect(store.upsertPlant(bean)).rejects.toBe(err);
 
             expect(store.loading).toBe(false);
-            expect(store.alertType).toBe('error');
-            expect(store.alertMessage).toBe('error upserting plant');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'error upserting plant' });
             expect(consoleError).toHaveBeenCalledWith(err);
         });
 
@@ -142,7 +142,7 @@ describe('usePlantsStore', () => {
 
             await store.upsertPlant(bean).catch(() => {});
 
-            expect(store.alertMessage).toBe(message);
+            expect(lastMessage()).toEqual({ color: 'error', text: message });
         });
     });
 
@@ -156,12 +156,12 @@ describe('usePlantsStore', () => {
             expect(store.categories).toEqual(categories);
         });
 
-        it('shows an alert, keeping what it had, when the fetch fails', async () => {
+        it('sets the load error, keeping what it had, when the fetch fails', async () => {
             plantsApi.fetchPlantCategories.mockRejectedValue(httpError(500));
 
             await store.fetchPlantCategories();
 
-            expect(store.alertMessage).toBe('error fetching plant categories');
+            expect(store.categoriesLoadError).toBe('error fetching plant categories');
             expect(store.categories).toEqual([]);
         });
     });
@@ -185,12 +185,12 @@ describe('usePlantsStore', () => {
             expect(harvestTypesApi.fetchHarvestTypes).toHaveBeenCalledTimes(1);
         });
 
-        it('shows an alert when the fetch fails, and tries again next time', async () => {
+        it('sets the load error when the fetch fails, and tries again next time', async () => {
             harvestTypesApi.fetchHarvestTypes.mockRejectedValueOnce(httpError(500));
             harvestTypesApi.fetchHarvestTypes.mockResolvedValueOnce(harvestTypes);
 
             await store.fetchHarvestTypes();
-            expect(store.alertMessage).toBe('error fetching harvest types');
+            expect(store.harvestTypesLoadError).toBe('error fetching harvest types');
 
             await store.fetchHarvestTypes();
             expect(store.harvestTypes).toEqual(harvestTypes);
@@ -227,7 +227,7 @@ describe('usePlantsStore', () => {
             failure: 'error creating subcategory',
         },
     ])('$action', ({ action, args, api, apiArgs, failure }) => {
-        it('calls the service, with no alert and no reload', async () => {
+        it('calls the service, with no message and no reload', async () => {
             plantsApi[api].mockResolvedValue({});
 
             await store[action](...args);
@@ -235,18 +235,17 @@ describe('usePlantsStore', () => {
             expect(plantsApi[api]).toHaveBeenCalledWith(...apiArgs);
             expect(plantsApi.fetchPlants).not.toHaveBeenCalled();
             expect(plantsApi.fetchPlantCategories).not.toHaveBeenCalled();
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
         // The page or dialog that called it stays put, and says why
-        it('shows an alert, logs, and rejects, when it fails', async () => {
+        it('says so in a toast, logs, and rejects, when it fails', async () => {
             const err = httpError(400);
             plantsApi[api].mockRejectedValue(err);
 
             await expect(store[action](...args)).rejects.toBe(err);
 
-            expect(store.alertMessage).toBe(failure);
-            expect(store.alertType).toBe('error');
+            expect(lastMessage()).toEqual({ color: 'error', text: failure });
             expect(consoleError).toHaveBeenCalledWith(err);
         });
     });

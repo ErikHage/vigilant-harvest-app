@@ -2,26 +2,23 @@
   <!-- Only a parent for the dashboard pages: their links are in the shell's
        drawer, and each page has its own container inside the shell's -->
   <!-- the common store's: the planting years, loaded here for every dashboard page -->
-  <fade-out-alert :is-visible="alert.isVisible" :alert-type="alert.type" :message="alert.message"/>
+  <load-errors :messages="[plantingYearsLoadError]"/>
   <router-view/>
 </template>
 
 <script>
 
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
-import {mapActions} from "pinia";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
+import {mapActions, mapState} from "pinia";
 import {useCommonStore} from "@/store";
-import { alertOf } from "@/store/alerts";
 
 export default {
   name: 'DashboardPage',
 
-  components: {FadeOutAlert},
+  components: {LoadErrors},
 
   computed: {
-    alert() {
-      return alertOf(useCommonStore());
-    },
+    ...mapState(useCommonStore, ['plantingYearsLoadError']),
   },
 
   methods: {

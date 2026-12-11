@@ -7,6 +7,7 @@ import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
 import { inputLabelled } from '../../../../../helpers/fields';
 import { dialogTitled } from '../../../../../helpers/dialogs';
 import { isOpen, openAction, press } from '../../../../../helpers/action-dialogs';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 // As GET /plants/categories sends them, in no set order. One is lower-case
 const categories = [
@@ -117,10 +118,10 @@ describe('PlantCategoriesPage', () => {
         expect(count(wrapper)).toBe('0 of 3 categories');
     });
 
-    it("shows the plants store's alert", async () => {
-        const { wrapper } = await mountPage({ state: { alertVisible: true, alertType: 'error', alertMessage: 'error fetching plant categories' } });
+    it("shows the plants store's load error", async () => {
+        const { wrapper } = await mountPage({ state: { categoriesLoadError: 'error fetching plant categories' } });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error fetching plant categories');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching plant categories']);
     });
 
     it('adds a category, then reloads', async () => {
@@ -144,7 +145,7 @@ describe('PlantCategoriesPage', () => {
         expect(store.fetchPlantCategories).toHaveBeenCalledTimes(2);
     });
 
-    // createCategory and createSubcategory alert, and reject, so the
+    // createCategory and createSubcategory give a toast, and reject, so the
     // page's handler rejects, and the dialog, which waits for it, stays open
     // and says why
     it.each([
@@ -153,9 +154,6 @@ describe('PlantCategoriesPage', () => {
     ])('keeps the %s dialog open, and says why, when the save fails', async (kind, action, message) => {
         const { wrapper, store } = await mountPage();
         store[action].mockImplementation(async () => {
-            store.alertVisible = true;
-            store.alertType = 'error';
-            store.alertMessage = message;
             throw apiError(400, serviceErrorBody(400, message));
         });
 
@@ -169,7 +167,6 @@ describe('PlantCategoriesPage', () => {
 
         expect(isOpen()).toBe(true);
         expect(document.querySelector('.v-overlay--active').textContent).toContain(message);
-        expect(wrapper.find('.v-alert').text()).toBe(message);
         expect(store.fetchPlantCategories).toHaveBeenCalledTimes(1);
     });
 });

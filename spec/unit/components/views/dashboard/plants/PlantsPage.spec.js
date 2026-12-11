@@ -9,6 +9,7 @@ import { mountWithPlugins } from '../../../../../helpers/mount';
 import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
 import { buttonLabelled, inputLabelled } from '../../../../../helpers/fields';
 import { dialogTitled, findDialog } from '../../../../../helpers/dialogs';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const plants = [
     { plantId: 'plant-1', friendlyName: 'Provider bush bean', category: 'Legumes', subcategory: 'Beans' },
@@ -131,9 +132,9 @@ describe('PlantsPage', () => {
         expect(store.fetchPlants).toHaveBeenCalledTimes(1);
     });
 
-    it("shows the plants store's alert", async () => {
-        const { wrapper } = await mountPage({ alertVisible: true, alertType: 'error', alertMessage: 'error upserting plant' });
+    it("shows the plants store's load error", async () => {
+        const { wrapper } = await mountPage({ plantsLoadError: 'error fetching plants' });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error upserting plant');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching plants']);
     });
 });

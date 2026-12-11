@@ -1,12 +1,6 @@
 <template>
   <v-container fluid>
-    <fade-out-alert
-        v-for="(alert, i) in alerts"
-        :key="'alert' + i"
-        :is-visible="alert.isVisible"
-        :alert-type="alert.type"
-        :message="alert.message"
-    />
+    <load-errors :messages="loadErrors"/>
 
     <v-row v-if="plantingYear">
       <v-col cols="12">
@@ -77,19 +71,21 @@
 import {mapActions, mapState} from "pinia";
 import {usePlantingsStore, usePlantingYearsStore} from "@/store";
 import dayjs from "dayjs";
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
-import { alertOf } from "@/store/alerts";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 
 export default {
   name: "PlantingYearDetailsPage",
 
   components: {
-    FadeOutAlert,
+    LoadErrors,
   },
 
   computed: {
-    alerts() {
-      return [usePlantingYearsStore(), usePlantingsStore()].map(alertOf);
+    loadErrors() {
+      return [
+        usePlantingYearsStore().plantingYearLoadError,
+        usePlantingsStore().yearPlantingsLoadError,
+      ];
     },
 
     ...mapState(usePlantingYearsStore, {

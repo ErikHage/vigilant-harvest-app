@@ -6,10 +6,7 @@
     </template>
 
     <!-- outside the v-if="shownMap", so a map that fails to load says so -->
-    <fr-fade-in>
-      <!-- The store says error, which FrAlert calls danger -->
-      <fr-alert v-if="alert.isVisible" :color="alert.type === 'error' ? 'danger' : alert.type" :text="alert.message" class="mb-4"/>
-    </fr-fade-in>
+    <load-errors :messages="loadErrors"/>
 
     <div v-if="loading && !shownMap" class="d-flex justify-center mt-10">
       <fr-spinner/>
@@ -33,11 +30,11 @@
 
 <script>
 import { mapActions, mapState } from "pinia";
-import { FrAlert, FrBtn, FrCard, FrFadeIn, FrPage, FrSpinner } from "@feral-auth/vue-components";
+import { FrBtn, FrCard, FrPage, FrSpinner } from "@feral-auth/vue-components";
 import DeleteMapDialog from "@/components/maps/DeleteMapDialog.vue";
 import GardenMapDrawing from "@/components/maps/GardenMapDrawing.vue";
 import { useMapsStore } from "@/store";
-import { alertOf } from "@/store/alerts";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import { views } from "@/utils/constants";
 import { formatSize } from "@/utils/display";
 
@@ -45,14 +42,16 @@ export default {
   name: 'MapDetailsPage',
 
   components: {
-    DeleteMapDialog, FrAlert, FrBtn, FrCard, FrFadeIn, FrPage, FrSpinner, GardenMapDrawing,
+    DeleteMapDialog, FrBtn, FrCard, FrPage, FrSpinner, GardenMapDrawing, LoadErrors,
   },
 
   computed: {
     ...mapState(useMapsStore, ['map', 'loading']),
 
-    alert() {
-      return alertOf(useMapsStore());
+    loadErrors() {
+      return [
+        useMapsStore().mapLoadError,
+      ];
     },
 
     mapId() {

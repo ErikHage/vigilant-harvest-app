@@ -3,6 +3,7 @@ import {
     expectValue, expectVisible,
 } from './assertions';
 import { chooseOption, showOption } from './select';
+import { messageSays } from './messages';
 import { escaped, urlOf } from './urls';
 import { serviceUrl } from '../setup/config';
 import { status } from '../support/status-codes';
@@ -211,14 +212,14 @@ export function createMapEditPageDriver(page, serviceCalls) {
         /**
          * The service refused the layout because the two plots overlap (400):
          * the page stays, saying so, and the plot named first in the message
-         * is either one. The page's own alert says so too, and fades.
+         * is either one. A toast says so too.
          */
         async saveIsRejectedForOverlap(first, second) {
             const what = `saving a layout where ${first.friendlyName} and ${second.friendlyName} overlap`;
             const reason = new RegExp(`^(${overlapOf(first, second)}|${overlapOf(second, first)})$`);
 
-            // The page's own alert, which fades, and the save's, which stays
-            await expectText(main.locator('.v-alert:not(.save-error)'), reason, what);
+            // A toast, which goes, and the save's alert, which stays
+            await messageSays(page, reason, what);
             await expectText(main.locator('.save-error'), reason, what);
             await expectVisible(save, what);
         },

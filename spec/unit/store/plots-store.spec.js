@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { usePlotsStore } from '@/store';
 import plotsApi from '@/api/plots-api';
 import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors';
+import { lastMessage, messages } from '../../helpers/notifications';
 
 vi.mock('@/api/plots-api');
 
@@ -43,7 +44,7 @@ describe('usePlotsStore', () => {
             expect(store.plotsById).toEqual({ 'plot-1': north, 'plot-2': south });
         });
 
-        it('shows an alert and logs, keeping what it had, when the fetch fails', async () => {
+        it('sets the load error and logs, keeping what it had, when the fetch fails', async () => {
             plotsApi.fetchPlots.mockResolvedValueOnce([north]);
             await store.fetchPlots();
             const err = httpError(500);
@@ -51,32 +52,47 @@ describe('usePlotsStore', () => {
 
             await store.fetchPlots();
 
-            expect(store.alertMessage).toBe('error fetching plots');
+            expect(store.plotsLoadError).toBe('error fetching plots');
             expect(consoleError).toHaveBeenCalledWith(err);
+            expect(store.plots).toEqual([north]);
+        });
+
+        // The page stops saying so once a load starts, and says so again if it fails
+        it('clears the load error when it loads again', async () => {
+            plotsApi.fetchPlots.mockRejectedValueOnce(httpError(500));
+            await store.fetchPlots();
+            let resolve;
+            plotsApi.fetchPlots.mockReturnValueOnce(new Promise(r => { resolve = r; }));
+
+            const loading = store.fetchPlots();
+            expect(store.plotsLoadError).toBeNull();
+            resolve([north]);
+            await loading;
+
+            expect(store.plotsLoadError).toBeNull();
             expect(store.plots).toEqual([north]);
         });
     });
 
     describe('upsertPlot', () => {
-        it('saves the plot, with no alert and no reload', async () => {
+        it('saves the plot, with no message and no reload', async () => {
             plotsApi.upsertPlot.mockResolvedValue({});
 
             await store.upsertPlot(north);
 
             expect(plotsApi.upsertPlot).toHaveBeenCalledWith('a-token', north);
             expect(plotsApi.fetchPlots).not.toHaveBeenCalled();
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
         // The dialog that called it stays open, and says why
-        it('shows an alert, logs, and rejects, when it fails', async () => {
+        it('says so in a toast, logs, and rejects, when it fails', async () => {
             const err = httpError(500);
             plotsApi.upsertPlot.mockRejectedValue(err);
 
             await expect(store.upsertPlot(north)).rejects.toBe(err);
 
-            expect(store.alertMessage).toBe('error upserting plot');
-            expect(store.alertType).toBe('error');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'error upserting plot' });
             expect(consoleError).toHaveBeenCalledWith(err);
         });
 
@@ -85,7 +101,7 @@ describe('usePlotsStore', () => {
 
             await store.upsertPlot(north).catch(() => {});
 
-            expect(store.alertMessage).toBe('friendlyName is required');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'friendlyName is required' });
         });
     });
 });

@@ -6,6 +6,7 @@ import DashboardPage from '@/components/views/DashboardPage.vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { useCommonStore } from '@/store';
 import { mountWithPlugins } from '../../../helpers/mount';
+import { loadErrorsShown } from '../../../helpers/load-errors';
 
 const year2026 = { plantingYear: 2026, lastFrostDate: '2026-05-10', firstFrostDate: '2026-10-12' };
 
@@ -38,14 +39,12 @@ describe('DashboardPage', () => {
         expect(wrapper.find('.v-container').exists()).toBe(false);
     });
 
-    it("shows the common store's alert", async () => {
+    it("shows the common store's load error", async () => {
         const { wrapper } = await mountDashboard({
             plantingYear: 2026,
-            alertVisible: true,
-            alertType: 'error',
-            alertMessage: 'error fetching planting years',
+            plantingYearsLoadError: 'error fetching planting years',
         });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error fetching planting years');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching planting years']);
     });
 });

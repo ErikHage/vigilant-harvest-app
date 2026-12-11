@@ -13,6 +13,7 @@ import { dialogTitled, findDialog } from '../../../../../helpers/dialogs';
 import { aPlant } from '../../../../../helpers/plants';
 import { aPlanting } from '../../../../../helpers/plantings';
 import { serviceErrorBody } from '../../../../../helpers/http-errors';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const harvestTypes = [
     { harvestTypeId: 1, harvestTypeName: 'unspecified' },
@@ -190,24 +191,25 @@ describe('GardenPage', () => {
             expect(labels).not.toContain('Activity Log');
         });
 
-        it("shows the harvests store's alert", async () => {
+        it("shows the harvests store's load error", async () => {
             const { wrapper } = await mountPage({
-                state: { harvests: { alertVisible: true, alertType: 'error', alertMessage: 'error fetching harvest summaries by year' } },
+                state: { harvests: { harvestSummariesLoadError: 'error fetching harvest summaries by year' } },
             });
 
-            expect(wrapper.find('.v-alert').text()).toBe('error fetching harvest summaries by year');
+            expect(loadErrorsShown(wrapper)).toEqual(['error fetching harvest summaries by year']);
         });
 
         it.each([
-            ['plots', 'error fetching plots'],
-            ['plants', 'error fetching plants'],
-            ['plantings', 'error fetching plantings by year'],
-        ])("shows the %s store's alert", async (store, message) => {
+            ['plots', 'plotsLoadError', 'error fetching plots'],
+            ['plants', 'plantsLoadError', 'error fetching plants'],
+            ['plants', 'harvestTypesLoadError', 'error fetching harvest types'],
+            ['plantings', 'plantingsLoadError', 'error fetching plantings by year'],
+        ])("shows the %s store's %s", async (store, field, message) => {
             const { wrapper } = await mountPage({
-                state: { [store]: { alertVisible: true, alertType: 'error', alertMessage: message } },
+                state: { [store]: { [field]: message } },
             });
 
-            expect(wrapper.find('.v-alert').text()).toBe(message);
+            expect(loadErrorsShown(wrapper)).toEqual([message]);
         });
 
         // Each planting is offered without its plant's name (backlog A19)
@@ -223,7 +225,7 @@ describe('GardenPage', () => {
         });
 
         // The garden is laid out by plot, so a planting whose plot isn't
-        // loaded is left out; the plots store's alert says why (backlog A19)
+        // loaded is left out; the plots' load error says why (backlog A19)
         it("shows no plots, without throwing, when the plots aren't loaded", async () => {
             const errorHandler = vi.fn();
             const { wrapper } = await mountPage({ state: { plots: { plots: [], plotsById: {} } }, errorHandler });

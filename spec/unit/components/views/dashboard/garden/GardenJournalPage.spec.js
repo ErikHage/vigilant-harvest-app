@@ -6,6 +6,7 @@ import { useJournalStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled } from '../../../../../helpers/fields';
 import { httpError } from '../../../../../helpers/http-errors';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 // An entry as the service sends it. entryDate is the user's wall-clock time,
 // with no timezone; the audit fields are UTC instants
@@ -178,11 +179,11 @@ describe('GardenJournalPage', () => {
         expect(timeline(wrapper)).toEqual(before);
     });
 
-    it("shows the journal store's alert", async () => {
+    it("shows the journal store's load error", async () => {
         const { wrapper } = await mountPage({
-            state: { alertVisible: true, alertType: 'error', alertMessage: 'error upserting journal entry' },
+            state: { journalEntriesLoadError: 'error fetching journal entries by year' },
         });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error upserting journal entry');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching journal entries by year']);
     });
 });

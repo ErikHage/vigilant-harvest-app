@@ -10,7 +10,7 @@
             />
           </template>
         </page-title>
-        <fade-out-alert :is-visible="alert.isVisible" :alert-type="alert.type" :message="alert.message"/>
+        <load-errors :messages="[journalEntriesLoadError]"/>
       </v-col>
     </v-row>
 
@@ -45,8 +45,7 @@ import {useCommonStore, useJournalStore} from "@/store";
 import PageTitle from "@/components/layout/PageTitle.vue";
 import AddJournalEntryDialog from "@/components/views/dashboard/garden/AddJournalEntryDialog.vue";
 import DayTimeline from "@/components/utils/DayTimeline.vue";
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
-import { alertOf } from "@/store/alerts";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 
 export default {
   name: "GardenJournalPage",
@@ -54,7 +53,7 @@ export default {
   components: {
     AddJournalEntryDialog,
     DayTimeline,
-    FadeOutAlert,
+    LoadErrors,
     PageTitle,
   },
 
@@ -71,11 +70,8 @@ export default {
 
     ...mapState(useJournalStore, {
       journalEntries: 'journalEntries',
+      journalEntriesLoadError: 'journalEntriesLoadError',
     }),
-
-    alert() {
-      return alertOf(useJournalStore());
-    },
   },
 
   methods: {

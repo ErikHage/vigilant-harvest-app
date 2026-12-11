@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { usePlantingYearsStore } from '@/store';
 import plantingYearsApi from '@/api/planting-years-api';
 import { httpError } from '../../helpers/http-errors';
+import { lastMessage, messages } from '../../helpers/notifications';
 
 vi.mock('@/api/planting-years-api');
 
@@ -46,7 +47,7 @@ describe('usePlantingYearsStore', () => {
             expect(loaded).toBe(true);
         });
 
-        it('shows an alert, logs, and keeps the years it had, when the fetch fails', async () => {
+        it('sets the load error, logs, and keeps the years it had, when the fetch fails', async () => {
             const err = httpError(500);
             plantingYearsApi.fetchPlantingYears.mockResolvedValueOnce(plantingYears);
             await store.fetchPlantingYears();
@@ -55,8 +56,7 @@ describe('usePlantingYearsStore', () => {
             const loaded = await store.fetchPlantingYears();
 
             expect(loaded).toBe(false);
-            expect(store.alertMessage).toBe('error fetching planting years');
-            expect(store.alertType).toBe('error');
+            expect(store.plantingYearsLoadError).toBe('error fetching planting years');
             expect(store.plantingYears).toEqual(plantingYears);
             expect(consoleError).toHaveBeenCalledWith(err);
         });
@@ -72,7 +72,7 @@ describe('usePlantingYearsStore', () => {
             expect(store.plantingYear).toEqual(plantingYears[1]);
         });
 
-        it('shows an alert, logs, and keeps the year it had, when the fetch fails', async () => {
+        it('sets the load error, logs, and keeps the year it had, when the fetch fails', async () => {
             const err = httpError(404);
             plantingYearsApi.fetchPlantingYear.mockResolvedValueOnce(plantingYears[1]);
             await store.fetchPlantingYear(2026);
@@ -80,30 +80,30 @@ describe('usePlantingYearsStore', () => {
 
             await store.fetchPlantingYear(2030);
 
-            expect(store.alertMessage).toBe('error fetching planting year');
+            expect(store.plantingYearLoadError).toBe('error fetching planting year');
             expect(store.plantingYear).toEqual(plantingYears[1]);
             expect(consoleError).toHaveBeenCalledWith(err);
         });
     });
 
     describe('addPlantingYear', () => {
-        it('adds the year, without an alert or a reload', async () => {
+        it('adds the year, without a message or a reload', async () => {
             plantingYearsApi.addPlantingYear.mockResolvedValue(undefined);
 
             await store.addPlantingYear(plantingYearRequest);
 
             expect(plantingYearsApi.addPlantingYear).toHaveBeenCalledWith('a-token', plantingYearRequest);
             expect(plantingYearsApi.fetchPlantingYears).not.toHaveBeenCalled();
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
-        it('shows an alert, logs, and rejects when adding fails', async () => {
+        it('says so in a toast, logs, and rejects when adding fails', async () => {
             const failure = httpError(400);
             plantingYearsApi.addPlantingYear.mockRejectedValue(failure);
 
             await expect(store.addPlantingYear(plantingYearRequest)).rejects.toBe(failure);
 
-            expect(store.alertMessage).toBe('error adding planting year');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'error adding planting year' });
             expect(consoleError).toHaveBeenCalledWith(failure);
         });
     });

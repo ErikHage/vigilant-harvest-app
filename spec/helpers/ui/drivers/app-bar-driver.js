@@ -1,4 +1,5 @@
 import { expectEventually, expectText, expectThat, expectVisible } from './assertions';
+import { messageSaying } from './messages';
 import { status } from '../support/status-codes';
 
 const logout = /\/logout$/;
@@ -38,7 +39,7 @@ export function createAppBarDriver(page, serviceCalls) {
                 'feral to end the session (204)', what);
             const made = serviceCalls.countMade('POST', logout);
             expectThat(made === 1, 'one logout call to feral', `${made} made`, what);
-            const failures = await page.getByText('error logging out').count();
+            const failures = await messageSaying(page, 'error logging out').count();
             expectThat(failures === 0, 'no "error logging out"', `${failures} shown`, what);
         },
 

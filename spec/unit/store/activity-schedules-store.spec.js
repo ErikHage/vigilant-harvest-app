@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { useActivitySchedulesStore } from '@/store';
 import activitySchedulesApi from '@/api/activity-schedules-api';
 import { httpError } from '../../helpers/http-errors';
+import { lastMessage, messages } from '../../helpers/notifications';
 
 vi.mock('@/api/activity-schedules-api');
 
@@ -43,6 +44,7 @@ describe('useActivitySchedulesStore', () => {
             result: [schedule],
             field: 'schedules',
             failure: 'error fetching activity schedules',
+            loadError: 'schedulesLoadError',
         },
         {
             action: 'getScheduleById',
@@ -52,6 +54,7 @@ describe('useActivitySchedulesStore', () => {
             result: schedule,
             field: 'selectedActivitySchedule',
             failure: 'error fetching activity schedule by id: schedule-1',
+            loadError: 'scheduleLoadError',
         },
         {
             action: 'updateSchedule',
@@ -72,8 +75,9 @@ describe('useActivitySchedulesStore', () => {
             result: activityTypes,
             field: 'activityTypes',
             failure: 'error fetching activity types',
+            loadError: 'activityTypesLoadError',
         },
-    ])('$action', ({ action, args, api, apiArgs, result, field, failure, rejects = false }) => {
+    ])('$action', ({ action, args, api, apiArgs, result, field, failure, rejects = false, loadError = null }) => {
         it(`stores what the service returns in ${field}`, async () => {
             activitySchedulesApi[api].mockResolvedValue(result);
 
@@ -81,10 +85,11 @@ describe('useActivitySchedulesStore', () => {
 
             expect(activitySchedulesApi[api]).toHaveBeenCalledWith(...apiArgs);
             expect(store[field]).toEqual(result);
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
-        it('shows an alert and logs, keeping what it had, when it fails', async () => {
+        // A load says so on the page, as its load error; a save in a toast
+        it(`says so${loadError ? ` in ${loadError}` : ' in a toast'} and logs, keeping what it had, when it fails`, async () => {
             const err = httpError(500);
             activitySchedulesApi[api].mockRejectedValue(err);
             const before = store[field];
@@ -92,8 +97,12 @@ describe('useActivitySchedulesStore', () => {
             const outcome = await store[action](...args).then(() => 'resolved', rejected => rejected);
 
             expect(outcome).toBe(rejects ? err : 'resolved');
-            expect(store.alertMessage).toBe(failure);
-            expect(store.alertType).toBe('error');
+            if (loadError) {
+                expect(store[loadError]).toBe(failure);
+                expect(messages()).toEqual([]);
+            } else {
+                expect(lastMessage()).toEqual({ color: 'error', text: failure });
+            }
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store[field]).toEqual(before);
         });
@@ -129,7 +138,7 @@ describe('useActivitySchedulesStore', () => {
             failure: 'error deleting activity schedule item',
         },
     ])('$action', ({ action, args, api, apiArgs, failure }) => {
-        it('calls the service, with no alert and no reload', async () => {
+        it('calls the service, with no message and no reload', async () => {
             activitySchedulesApi[api].mockResolvedValue({});
 
             await store[action](...args);
@@ -137,18 +146,17 @@ describe('useActivitySchedulesStore', () => {
             expect(activitySchedulesApi[api]).toHaveBeenCalledWith(...apiArgs);
             expect(activitySchedulesApi.listActivitySchedules).not.toHaveBeenCalled();
             expect(activitySchedulesApi.getScheduleById).not.toHaveBeenCalled();
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
         // The dialog that called it stays open, and says why
-        it('shows an alert, logs, and rejects, when it fails', async () => {
+        it('says so in a toast, logs, and rejects, when it fails', async () => {
             const err = httpError(400);
             activitySchedulesApi[api].mockRejectedValue(err);
 
             await expect(store[action](...args)).rejects.toBe(err);
 
-            expect(store.alertMessage).toBe(failure);
-            expect(store.alertType).toBe('error');
+            expect(lastMessage()).toEqual({ color: 'error', text: failure });
             expect(consoleError).toHaveBeenCalledWith(err);
         });
     });

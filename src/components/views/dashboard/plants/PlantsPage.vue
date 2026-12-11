@@ -5,10 +5,7 @@
       <v-col cols="12">
         <page-title title="Manage Plants"/>
         <v-spacer></v-spacer>
-        <fade-out-alert
-            :is-visible="alert.isVisible"
-            :alert-type="alert.type"
-            :message="alert.message"/>
+        <load-errors :messages="loadErrors"/>
       </v-col>
 
       <v-col cols="12">
@@ -55,13 +52,13 @@ import {usePlantsStore} from "@/store";
 import PageTitle from "@/components/layout/PageTitle.vue";
 import PlantsTable from "@/components/plants/PlantsTable.vue";
 import AddPlantDialog from "@/components/plants/AddPlantDialog.vue";
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 
 export default {
   name: 'PlantsPage',
 
   components: {
-    FadeOutAlert,
+    LoadErrors,
     AddPlantDialog,
     PageTitle,
     PlantsTable,
@@ -77,17 +74,14 @@ export default {
       plants: 'plants',
       categories: 'categories',
       harvestTypes: 'harvestTypes',
-      alertType: 'alertType',
-      alertMessage: 'alertMessage',
-      alertVisible: 'alertVisible',
     }),
 
-    alert() {
-      return {
-        isVisible: this.alertVisible,
-        type: this.alertType,
-        message: this.alertMessage,
-      };
+    loadErrors() {
+      return [
+        usePlantsStore().plantsLoadError,
+        usePlantsStore().categoriesLoadError,
+        usePlantsStore().harvestTypesLoadError,
+      ];
     },
   },
 

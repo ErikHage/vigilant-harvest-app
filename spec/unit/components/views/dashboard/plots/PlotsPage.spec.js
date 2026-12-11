@@ -8,6 +8,7 @@ import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled, inputLabelled } from '../../../../../helpers/fields';
 import { dialogTitled, findDialog } from '../../../../../helpers/dialogs';
 import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const plots = [
     { plotId: 'plot-1', friendlyName: 'North bed', lengthInInches: 120, widthInInches: 36, plotType: 'Bed', isActive: true },
@@ -108,9 +109,9 @@ describe('PlotsPage', () => {
         expect(wrapper.findComponent(UpsertPlotDialog).props('plot')).toBeNull();
     });
 
-    it("shows the plots store's alert", async () => {
-        const { wrapper } = await mountPage({ alertVisible: true, alertType: 'error', alertMessage: 'error upserting plot' });
+    it("shows the plots store's load error", async () => {
+        const { wrapper } = await mountPage({ plotsLoadError: 'error fetching plots' });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error upserting plot');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching plots']);
     });
 });

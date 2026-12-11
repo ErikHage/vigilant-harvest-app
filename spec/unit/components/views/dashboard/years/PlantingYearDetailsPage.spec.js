@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils';
 import PlantingYearDetailsPage from '@/components/views/dashboard/years/PlantingYearDetailsPage.vue';
 import { usePlantingsStore, usePlantingYearsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const year2026 = {
     plantingYear: 2026,
@@ -99,20 +100,20 @@ describe('PlantingYearDetailsPage', () => {
         expect(wrapper.text()).not.toContain('2026');
     });
 
-    it("shows the planting-years store's alert", async () => {
+    it("shows the planting-years store's load error", async () => {
         const { wrapper } = await mountPage({
-            extraState: { alertVisible: true, alertType: 'error', alertMessage: 'error fetching planting year' },
+            extraState: { plantingYearLoadError: 'error fetching planting year' },
         });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error fetching planting year');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching planting year']);
     });
 
-    it("shows the plantings store's alert, for the year's plantings", async () => {
+    it("shows the plantings store's load error, for the year's plantings", async () => {
         const { wrapper, plantingsStore } = await mountPage();
 
-        plantingsStore.$patch({ alertVisible: true, alertType: 'error', alertMessage: 'error fetching plantings by year' });
+        plantingsStore.$patch({ yearPlantingsLoadError: 'error fetching plantings by year' });
         await nextTick();
 
-        expect(wrapper.find('.v-alert').text()).toBe('error fetching plantings by year');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching plantings by year']);
     });
 });

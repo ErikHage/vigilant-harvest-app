@@ -1,5 +1,6 @@
 import { expectCount, expectText, expectThat, expectVisible } from './assertions';
 import { createRoutedPageDriver } from './routed-page-driver';
+import { loadErrorsSaying } from './messages';
 import { escaped } from './urls';
 import { serviceUrl } from '../setup/config';
 import { status } from '../support/status-codes';
@@ -82,7 +83,8 @@ export function createPlantingYearsPageDriver(page, serviceCalls, callControl) {
             await listFinished;
             expectThat(serviceCalls.wereAnswered('GET', yearsCallPath, status.serverError),
                 'the list call to have been answered with 500', 'another answer', what);
-            await expectCount(main.locator('.v-alert', { hasText: 'error fetching planting years' }), 2, what);
+            // The dashboard's frame and this page each load the years, and each says so
+            await expectCount(loadErrorsSaying(page, 'error fetching planting years'), 2, what);
             expectThat(await rows.count() === 0, 'no years listed', 'years listed', what);
         },
     };

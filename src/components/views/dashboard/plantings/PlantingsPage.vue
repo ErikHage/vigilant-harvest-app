@@ -4,13 +4,7 @@
       <v-col cols="12">
         <page-title title="Manage Plantings"/>
         <v-spacer></v-spacer>
-        <fade-out-alert
-            v-for="(alert, i) in alerts"
-            :key="'alert' + i"
-            :is-visible="alert.isVisible"
-            :alert-type="alert.type"
-            :message="alert.message"
-        />
+        <load-errors :messages="loadErrors"/>
       </v-col>
       <v-col cols="12">
         <v-sheet class="pa-4">
@@ -67,14 +61,14 @@ import { useCommonStore, usePlantingsStore, usePlantsStore, usePlotsStore } from
 import PageTitle from "@/components/layout/PageTitle.vue";
 import PlantingsTable from "@/components/plantings/PlantingsTable.vue";
 import AddPlantingDialog from "@/components/plantings/AddPlantingDialog.vue";
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import plantingUtils from '@/utils/plantings';
 
 export default {
   name: 'PlantingsPage',
 
   components: {
-    FadeOutAlert,
+    LoadErrors,
     AddPlantingDialog,
     PlantingsTable,
     PageTitle,
@@ -95,43 +89,22 @@ export default {
     ...mapState(usePlotsStore, {
       plots: 'plots',
       plotsById: 'plotsById',
-      plotsAlertType: 'alertType',
-      plotsAlertMessage: 'alertMessage',
-      plotsAlertVisible: 'alertVisible',
     }),
 
     ...mapState(usePlantsStore, {
       plants: 'plants',
       plantsById: 'plantsById',
-      plantsAlertType: 'alertType',
-      plantsAlertMessage: 'alertMessage',
-      plantsAlertVisible: 'alertVisible',
     }),
 
     ...mapState(usePlantingsStore, {
       plantings: 'plantings',
-      plantingsAlertType: 'alertType',
-      plantingsAlertMessage: 'alertMessage',
-      plantingsAlertVisible: 'alertVisible',
     }),
 
-    alerts() {
+    loadErrors() {
       return [
-        {
-          isVisible: this.plantingsAlertVisible,
-          type: this.plantingsAlertType,
-          message: this.plantingsAlertMessage,
-        },
-        {
-          isVisible: this.plantsAlertVisible,
-          type: this.plantsAlertType,
-          message: this.plantsAlertMessage,
-        },
-        {
-          isVisible: this.plotsAlertVisible,
-          type: this.plotsAlertType,
-          message: this.plotsAlertMessage,
-        }
+        usePlantingsStore().plantingsLoadError,
+        usePlantsStore().plantsLoadError,
+        usePlotsStore().plotsLoadError,
       ];
     },
   },

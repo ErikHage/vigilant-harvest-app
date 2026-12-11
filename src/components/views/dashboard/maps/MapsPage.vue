@@ -6,10 +6,7 @@
       </span>
     </template>
 
-    <fr-fade-in>
-      <!-- The store says error, which FrAlert calls danger -->
-      <fr-alert v-if="alert.isVisible" :color="alert.type === 'error' ? 'danger' : alert.type" :text="alert.message" class="mb-4"/>
-    </fr-fade-in>
+    <load-errors :messages="loadErrors"/>
 
     <fr-card padding="none">
       <fr-data-table
@@ -47,11 +44,11 @@
 <script>
 import { mapActions, mapState } from "pinia";
 import {
-  FrAlert, FrCard, FrDataTable, FrFadeIn, FrPage, FrTextField,
+  FrCard, FrDataTable, FrPage, FrTextField,
 } from "@feral-auth/vue-components";
 import CreateMapDialog from "@/components/maps/CreateMapDialog.vue";
 import { useMapsStore } from "@/store";
-import { alertOf } from "@/store/alerts";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import { views } from "@/utils/constants";
 import { formatSize } from "@/utils/display";
 import sorting from "@/utils/sorting";
@@ -60,7 +57,7 @@ export default {
   name: 'MapsPage',
 
   components: {
-    CreateMapDialog, FrAlert, FrCard, FrDataTable, FrFadeIn, FrPage, FrTextField,
+    CreateMapDialog, FrCard, FrDataTable, FrPage, FrTextField, LoadErrors,
   },
 
   data() {
@@ -82,8 +79,10 @@ export default {
   computed: {
     ...mapState(useMapsStore, ['maps']),
 
-    alert() {
-      return alertOf(useMapsStore());
+    loadErrors() {
+      return [
+        useMapsStore().mapsLoadError,
+      ];
     },
   },
 

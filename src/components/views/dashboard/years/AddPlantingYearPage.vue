@@ -4,13 +4,7 @@
       <v-col cols="12">
         <page-title title="Add Planting Year"/>
         <v-spacer></v-spacer>
-        <fade-out-alert
-            v-for="(alert, i) in alerts"
-            :key="'alert' + i"
-            :is-visible="alert.isVisible"
-            :alert-type="alert.type"
-            :message="alert.message"
-        />
+        <load-errors :messages="loadErrors"/>
       </v-col>
 
       <v-col cols="12" md="3">
@@ -182,18 +176,17 @@
 import {mapActions, mapState} from "pinia";
 import {usePlantingsStore, usePlantingYearsStore, usePlantsStore} from "@/store";
 import PageTitle from "@/components/layout/PageTitle.vue";
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
 import NoCarryForwardDialog from "@/components/years/NoCarryForwardDialog.vue";
 import dayjs from "dayjs";
 import plantingUtils from "@/utils/plantings";
 import { toLocalDate } from '@/utils/dates';
-import { alertOf } from '@/store/alerts';
 import { isChosen } from '@/utils/form-rules';
 
 export default {
   name: "AddPlantingYearPage",
-  components: {DatePickerDialogActivator, FadeOutAlert, NoCarryForwardDialog, PageTitle},
+  components: {DatePickerDialogActivator, LoadErrors, NoCarryForwardDialog, PageTitle},
 
   data() {
     return {
@@ -230,8 +223,12 @@ export default {
     }),
 
     // the plantings and plants carried forward load here too
-    alerts() {
-      return [usePlantingYearsStore(), usePlantingsStore(), usePlantsStore()].map(alertOf);
+    loadErrors() {
+      return [
+        usePlantingYearsStore().plantingYearsLoadError,
+        usePlantingsStore().yearPlantingsLoadError,
+        usePlantsStore().plantsLoadError,
+      ];
     },
 
     // empty until picked, so the field shows its "Not set" placeholder
@@ -373,7 +370,7 @@ export default {
   },
 
   async mounted() {
-    // nothing is proposed if the years don't load: the store's alert shows,
+    // nothing is proposed if the years don't load: the store's load error shows,
     // and Create stays off
     if (await this.fetchPlantingYears()) {
       this.proposeYears();

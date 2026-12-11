@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { useAuthenticationStore } from '@/store';
 import authenticationApi from '@/api/authentication-api';
 import { httpError } from '../../helpers/http-errors';
+import { lastMessage, messages } from '../../helpers/notifications';
 
 // Automocked, so the module keeps its real exports: verifySsoToken,
 // verifyActorToken and logout
@@ -83,10 +84,10 @@ describe('useAuthenticationStore', () => {
             expect(localStorage.getItem(tokenKey)).toBe('actor-token');
             expect(store.isAuthenticated).toBe(true);
             expect(store.showAppBar).toBe(true);
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
-        it('shows an alert, logs, and stays logged out, when the exchange fails', async () => {
+        it('says so in a toast, logs, and stays logged out, when the exchange fails', async () => {
             const err = httpError(401);
             authenticationApi.verifySsoToken.mockRejectedValue(err);
 
@@ -95,8 +96,7 @@ describe('useAuthenticationStore', () => {
             expect(store.isAuthenticated).toBe(false);
             expect(store.showAppBar).toBe(false);
             expect(localStorage.getItem(tokenKey)).toBeNull();
-            expect(store.alertMessage).toBe('error authenticating sso token');
-            expect(store.alertType).toBe('error');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'error authenticating sso token' });
             expect(consoleError).toHaveBeenCalledWith(err);
         });
     });
@@ -150,33 +150,33 @@ describe('useAuthenticationStore', () => {
             expect(store.showAppBar).toBe(false);
         });
 
-        it('ends the session on the service, and shows no alert', async () => {
+        it('ends the session on the service, and gives no message', async () => {
             authenticationApi.logout.mockResolvedValue();
 
-            await store.logout();
+            await expect(store.logout()).resolves.toBeNull();
 
             expect(authenticationApi.logout).toHaveBeenCalledWith('a-token');
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
             expect(consoleError).not.toHaveBeenCalled();
         });
 
-        it('shows no alert when the service had already ended the session (401)', async () => {
+        it('gives no message when the service had already ended the session (401)', async () => {
             authenticationApi.logout.mockRejectedValue(httpError(401));
 
-            await store.logout();
+            await expect(store.logout()).resolves.toBeNull();
 
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
             expect(localStorage.getItem(tokenKey)).toBeNull();
         });
 
-        it('shows "error logging out" when the service fails, and still logs out locally', async () => {
+        // The caller gives it once the signed-out frame shows, or it would go with FrAppShell's toasts
+        it('resolves to "error logging out", giving no message, when the service fails, and still logs out locally', async () => {
             const err = httpError(500);
             authenticationApi.logout.mockRejectedValue(err);
 
-            await store.logout();
+            await expect(store.logout()).resolves.toBe('error logging out');
 
-            expect(store.alertType).toBe('error');
-            expect(store.alertMessage).toBe('error logging out');
+            expect(messages()).toEqual([]);
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(localStorage.getItem(tokenKey)).toBeNull();
             expect(store.isAuthenticated).toBe(false);

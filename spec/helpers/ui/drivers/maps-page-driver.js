@@ -1,5 +1,5 @@
 import { expectDisabled, expectHidden, expectText, expectThat, expectVisible } from './assertions';
-import { saveIsRejectedSaying } from './page-alert';
+import { saveIsRejectedSaying } from './messages';
 import { createRoutedPageDriver } from './routed-page-driver';
 import { escaped } from './urls';
 
@@ -78,7 +78,7 @@ export function createMapsPageDriver(page) {
 
         /**
          * The service refused the map for its name: the dialog stays open,
-         * saying so, as does the page's alert, which fades after three seconds.
+         * saying so, as does a toast.
          */
         async createIsRejectedAsTaken({ name }) {
             await saveIsRejectedSaying(page, 'Map name already in use', `creating a second map called ${name}`);

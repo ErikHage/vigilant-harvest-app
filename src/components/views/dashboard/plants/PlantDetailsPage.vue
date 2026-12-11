@@ -1,9 +1,7 @@
 <template>
   <v-container fluid>
     <!-- outside the v-if="plant", so a plant that fails to load says so -->
-    <v-row v-if="alertVisible">
-      <fade-out-alert :is-visible="alertVisible" :alert-type="alertType" :message="alertMessage"/>
-    </v-row>
+    <load-errors :messages="loadErrors"/>
 
     <v-row v-if="loading" class="mt-10 d-flex justify-center">
       <v-progress-circular size="100" width="10" color="green" indeterminate/>
@@ -80,7 +78,7 @@
 import { mapActions, mapState } from "pinia";
 import { usePlantsStore } from "@/store";
 import PageTitle from "@/components/layout/PageTitle.vue";
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import PlantDetailsTab from "@/components/plants/PlantDetailsTab.vue";
 import PlantTaxonomyTab from "@/components/plants/PlantTaxonomyTab.vue";
 import PlantSowingTab from "@/components/plants/PlantSowingTab.vue";
@@ -100,7 +98,7 @@ export default {
     PlantSowingTab,
     PlantTaxonomyTab,
     PlantDetailsTab,
-    FadeOutAlert,
+    LoadErrors,
     PageTitle,
   },
 
@@ -111,12 +109,15 @@ export default {
   },
 
   computed: {
+    loadErrors() {
+      return [
+        usePlantsStore().plantLoadError,
+      ];
+    },
+
     ...mapState(usePlantsStore, {
       plantsById: 'plantsById',
       loading: 'loading',
-      alertType: 'alertType',
-      alertMessage: 'alertMessage',
-      alertVisible: 'alertVisible',
     }),
 
     plantId() {

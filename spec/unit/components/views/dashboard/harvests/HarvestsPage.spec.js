@@ -12,6 +12,7 @@ import { aPlant } from '../../../../../helpers/plants';
 import { aPlanting } from '../../../../../helpers/plantings';
 import { aHarvest, filedOn, harvestTypes } from '../../../../../helpers/harvests';
 import { serviceErrorBody } from '../../../../../helpers/http-errors';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const bean = aPlant();
 const tomato = aPlant({ plantId: 'plant-2', friendlyName: 'Sungold tomato' });
@@ -152,21 +153,22 @@ describe('HarvestsPage', () => {
             expect(wrapper.find('.content-column').text()).toBe('No harvests in 2026.');
         });
 
-        it("shows the harvests store's alert", async () => {
+        it("shows the harvests store's load error", async () => {
             const { wrapper } = await mountPage({
-                state: { harvests: { alertVisible: true, alertType: 'error', alertMessage: 'error searching harvests page' } },
+                state: { harvests: { harvestsLoadError: 'error searching harvests page' } },
             });
 
-            expect(wrapper.find('.v-alert').text()).toBe('error searching harvests page');
+            expect(loadErrorsShown(wrapper)).toEqual(['error searching harvests page']);
         });
 
         it.each([
-            ['plants', 'error fetching plants'],
-            ['plantings', 'error fetching plantings by year'],
-        ])("shows the %s store's alert", async (store, message) => {
-            const { wrapper } = await mountPage({ state: { [store]: { alertVisible: true, alertType: 'error', alertMessage: message } } });
+            ['plants', 'plantsLoadError', 'error fetching plants'],
+            ['plants', 'harvestTypesLoadError', 'error fetching harvest types'],
+            ['plantings', 'plantingsLoadError', 'error fetching plantings by year'],
+        ])("shows the %s store's %s", async (store, field, message) => {
+            const { wrapper } = await mountPage({ state: { [store]: { [field]: message } } });
 
-            expect(wrapper.find('.v-alert').text()).toBe(message);
+            expect(loadErrorsShown(wrapper)).toEqual([message]);
         });
 
         // Each harvest shows without the names it can't find (backlog A19)

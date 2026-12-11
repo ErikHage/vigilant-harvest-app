@@ -9,6 +9,7 @@ import { useActivitySchedulesStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
 import { activityTypes, aSchedule, aScheduleItem } from '../../../../../helpers/schedules';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const items = [
     aScheduleItem(),
@@ -85,16 +86,16 @@ describe('ActivityScheduleDetailsPage', () => {
         expect(wrapper.findAllComponents(DeleteScheduleItemDialog).map(d => d.props('scheduleItem').entryId)).toEqual(['item-1', 'item-2']);
     });
 
-    it("shows the activity-schedules store's alert", async () => {
-        const { wrapper } = await mountPage({ state: { alertVisible: true, alertType: 'error', alertMessage: 'error updating activity schedule' } });
+    it("shows the activity types' load error", async () => {
+        const { wrapper } = await mountPage({ state: { activityTypesLoadError: 'error fetching activity types' } });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error updating activity schedule');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching activity types']);
     });
 
-    it("shows only the alert when the schedule didn't load", async () => {
+    it("shows only the load error when the schedule didn't load", async () => {
         const { wrapper } = await mountPage({
             schedule: null,
-            state: { alertVisible: true, alertType: 'error', alertMessage: 'error fetching activity schedule by id: schedule-1' },
+            state: { scheduleLoadError: 'error fetching activity schedule by id: schedule-1' },
         });
 
         expect(wrapper.text()).toBe('error fetching activity schedule by id: schedule-1');
@@ -156,7 +157,7 @@ describe('ActivityScheduleDetailsPage', () => {
             expect(store.getScheduleById).toHaveBeenCalledTimes(2);
         });
 
-        // The store's actions alert, and reject, so each handler rejects,
+        // The store's actions give a toast, and reject, so each handler rejects,
         // without reloading, and its dialog, which waits for it, stays open
         it.each([
             ['the schedule', 'updateSchedule', w => w.findComponent(EditScheduleDialog)],
@@ -167,8 +168,6 @@ describe('ActivityScheduleDetailsPage', () => {
             const { wrapper, store } = await mountPage();
             const err = apiError(400, serviceErrorBody(400, `refused ${action}`));
             store[action].mockImplementation(async () => {
-                store.alertVisible = true;
-                store.alertMessage = `refused ${action}`;
                 throw err;
             });
             const reloads = store.getScheduleById.mock.calls.length;
@@ -176,7 +175,6 @@ describe('ActivityScheduleDetailsPage', () => {
             await expect(dialog(wrapper).props('onSubmit')({ entryId: 'item-1' })).rejects.toBe(err);
             await flushPromises();
 
-            expect(wrapper.find('.v-alert').text()).toBe(`refused ${action}`);
             expect(store.getScheduleById).toHaveBeenCalledTimes(reloads);
         });
     });

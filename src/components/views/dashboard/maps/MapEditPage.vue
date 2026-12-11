@@ -6,10 +6,7 @@
     </template>
 
     <!-- outside the v-if="shownMap", so a map that fails to load says so -->
-    <fr-fade-in>
-      <!-- The store says error, which FrAlert calls danger -->
-      <fr-alert v-if="alert.isVisible" :color="alert.type === 'error' ? 'danger' : alert.type" :text="alert.message" class="mb-4"/>
-    </fr-fade-in>
+    <load-errors :messages="loadErrors"/>
 
     <div v-if="loading && !shownMap" class="d-flex justify-center mt-10">
       <fr-spinner/>
@@ -126,11 +123,11 @@
 <script>
 import { mapActions, mapState } from "pinia";
 import {
-  FrAlert, FrBtn, FrCard, FrFadeIn, FrIconBtn, FrPage, FrSelect, FrSpinner, FrStack, FrTable, FrTextarea, FrTextField, FrToggleSwitch,
+  FrAlert, FrBtn, FrCard, FrIconBtn, FrPage, FrSelect, FrSpinner, FrStack, FrTable, FrTextarea, FrTextField, FrToggleSwitch,
 } from "@feral-auth/vue-components";
 import GardenMapDrawing from "@/components/maps/GardenMapDrawing.vue";
 import { useMapsStore, usePlotsStore } from "@/store";
-import { alertOf } from "@/store/alerts";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import { views } from "@/utils/constants";
 import { formatInches } from "@/utils/display";
 import { hasText, isWholeNumber } from "@/utils/form-rules";
@@ -154,8 +151,8 @@ export default {
   name: 'MapEditPage',
 
   components: {
-    FrAlert, FrBtn, FrCard, FrFadeIn, FrIconBtn, FrPage, FrSelect, FrSpinner, FrStack, FrTable, FrTextarea, FrTextField,
-    FrToggleSwitch, GardenMapDrawing,
+    FrAlert, FrBtn, FrCard, FrIconBtn, FrPage, FrSelect, FrSpinner, FrStack, FrTable, FrTextarea, FrTextField,
+    FrToggleSwitch, GardenMapDrawing, LoadErrors,
   },
 
   data() {
@@ -178,8 +175,12 @@ export default {
     ...mapState(useMapsStore, ['map', 'loading']),
     ...mapState(usePlotsStore, ['plots', 'plotsById']),
 
-    alert() {
-      return alertOf(useMapsStore());
+    loadErrors() {
+      return [
+        useMapsStore().mapLoadError,
+        useMapsStore().placementsLoadError,
+        usePlotsStore().plotsLoadError,
+      ];
     },
 
     mapId() {

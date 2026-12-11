@@ -5,7 +5,7 @@
       <v-col cols="12">
         <page-title title="Harvest Stats"/>
         <v-spacer></v-spacer>
-        <fade-out-alert :is-visible="alert.isVisible" :alert-type="alert.type" :message="alert.message"/>
+        <load-errors :messages="loadErrors"/>
       </v-col>
 
       <v-col cols="3"></v-col>
@@ -50,7 +50,7 @@ import {useCommonStore, useHarvestsStore} from "@/store";
 import PageTitle from "@/components/layout/PageTitle.vue";
 import HarvestStatsCard from "@/components/harvests/HarvestStatsCard.vue";
 import HarvestStatsTab from "@/components/harvests/HarvestStatsTab.vue";
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 
 const kinds = [
   { tab: 'plants', title: 'Plants', statsType: 'Plant', label: 'Select Plant to View' },
@@ -61,7 +61,7 @@ export default {
   name: 'HarvestStatsPage',
 
   components: {
-    FadeOutAlert,
+    LoadErrors,
     HarvestStatsCard,
     HarvestStatsTab,
     PageTitle,
@@ -79,21 +79,17 @@ export default {
 
     ...mapState(useHarvestsStore, {
       harvestStats: 'harvestStats',
-      alertType: 'alertType',
-      alertMessage: 'alertMessage',
-      alertVisible: 'alertVisible',
     }),
 
     totals() {
       return this.harvestStats.Plant ?? this.harvestStats.Planting ?? null;
     },
 
-    alert() {
-      return {
-        isVisible: this.alertVisible,
-        type: this.alertType,
-        message: this.alertMessage,
-      };
+    loadErrors() {
+      return [
+        useHarvestsStore().harvestStatsLoadErrors.Plant,
+        useHarvestsStore().harvestStatsLoadErrors.Planting,
+      ];
     },
   },
 

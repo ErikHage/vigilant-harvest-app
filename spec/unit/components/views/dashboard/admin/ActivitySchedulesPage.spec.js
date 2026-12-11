@@ -7,6 +7,7 @@ import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
 import { inputLabelled } from '../../../../../helpers/fields';
 import { isOpen, openAction, press } from '../../../../../helpers/action-dialogs';
 import { aSchedule } from '../../../../../helpers/schedules';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 // As GET /activity-schedules sends them
 const schedules = [
@@ -105,10 +106,10 @@ describe('ActivitySchedulesPage', () => {
         expect($router.push).toHaveBeenCalledWith({ name: 'ActivityScheduleDetailsPage', params: { activityScheduleId: 'schedule-2' } });
     });
 
-    it("shows the activity-schedules store's alert", async () => {
-        const { wrapper } = await mountPage({ state: { alertVisible: true, alertType: 'error', alertMessage: 'error fetching activity schedules' } });
+    it("shows the schedules' load error", async () => {
+        const { wrapper } = await mountPage({ state: { schedulesLoadError: 'error fetching activity schedules' } });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error fetching activity schedules');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching activity schedules']);
     });
 
     it('creates a schedule, then reloads', async () => {
@@ -121,14 +122,11 @@ describe('ActivitySchedulesPage', () => {
         expect(isOpen()).toBe(false);
     });
 
-    // createSchedule alerts, and rejects, so the dialog, which waits for the
+    // createSchedule gives a toast, and rejects, so the dialog, which waits for the
     // page's handler, stays open and says why
     it('keeps the dialog open, and says why, when the save fails', async () => {
         const { wrapper, store } = await mountPage();
         store.createSchedule.mockImplementation(async () => {
-            store.alertVisible = true;
-            store.alertType = 'error';
-            store.alertMessage = 'name is required';
             throw apiError(400, serviceErrorBody(400, 'name is required'));
         });
 
@@ -136,7 +134,6 @@ describe('ActivitySchedulesPage', () => {
 
         expect(isOpen()).toBe(true);
         expect(document.querySelector('.v-overlay--active').textContent).toContain('name is required');
-        expect(wrapper.find('.v-alert').text()).toBe('name is required');
         expect(store.fetchSchedules).toHaveBeenCalledTimes(1);
     });
 });

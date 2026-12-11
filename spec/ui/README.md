@@ -72,7 +72,7 @@ Every dashboard page has its own page object and driver. Until each had steps of
 
 **A page with an id in its URL has no `open`.** It's reached the way a person reaches it, from its list: `plantsPage.viewPlant('plant: sungold')` or `editPlant(...)`. The next step checks where that landed, for that thing: `plantDetailsPage.checkIsShownFor('plant: sungold')`.
 
-**A page's alert fades after three seconds,** so a step checking it comes straight after the step that caused it. `drivers/page-alert.js` finds it by its class: Vuetify gives each form field an empty `alert` of its own.
+**What the app says after an action is a toast; a load that failed stays on the page.** Toasts show one at a time, each for three seconds, so one can wait behind others: `drivers/messages.js` finds a toast by its `status` role and its text, and waits up to 15 seconds for it. The pointer resting on a toast keeps it there, so no driver leaves the pointer at the bottom of the window. A failed load is an FrAlert on the page until a load succeeds, found by its `fr-alert` class: each form field has an empty `alert` of its own.
 
 **Phones.** A spec that needs the phone layout sets a narrow viewport (`test.use({ viewport: { width: 390, height: 844 } })`), below Vuetify's md breakpoint. The drivers read the viewport to know which layout they're in.
 

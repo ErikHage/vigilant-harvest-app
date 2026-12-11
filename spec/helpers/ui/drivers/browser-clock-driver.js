@@ -2,7 +2,7 @@ import { expectThat } from './assertions';
 
 /**
  * The browser's clock. Fixing it freezes `new Date()` at a moment of the
- * test's choosing; timers still run, so the app's alerts still fade.
+ * test's choosing; timers still run, so the app's toasts still go.
  */
 export function createBrowserClockDriver(page) {
     return {

@@ -16,6 +16,7 @@ import { buttonLabelled } from '../../../../../helpers/fields';
 import { aPlanting } from '../../../../../helpers/plantings';
 import { aHarvest } from '../../../../../helpers/harvests';
 import { httpError } from '../../../../../helpers/http-errors';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const plants = [{ plantId: 'plant-1', friendlyName: 'Provider bush bean' }];
 const plots = [{ plotId: 'plot-1', friendlyName: 'North bed' }];
@@ -136,17 +137,16 @@ describe('PlantingDetailsPage', () => {
         });
 
         it.each([
-            ['plantings', 'error performing planting action PLANT'],
-            ['plants', 'error fetching plants'],
-            ['plots', 'error fetching plots'],
-            ['harvests', 'error searching harvests page'],
-        ])("shows the %s store's alert", async (store, message) => {
-            const { wrapper } = await mountPage({ state: { [store]: { alertVisible: true, alertType: 'error', alertMessage: message } } });
+            ['plantings', 'plantingLoadError', 'error fetching planting by id: planting-1'],
+            ['plots', 'plotsLoadError', 'error fetching plots'],
+            ['harvests', 'harvestsLoadError', 'error searching harvests page'],
+        ])("shows the %s store's %s", async (store, field, message) => {
+            const { wrapper } = await mountPage({ state: { [store]: { [field]: message } } });
 
-            expect(wrapper.find('.v-alert').text()).toBe(message);
+            expect(loadErrorsShown(wrapper)).toEqual([message]);
         });
 
-        // The store's alert says why; the page shows its title and the alert
+        // The load error says why; the page shows its title and the load error
         // (backlog A25). The mount's own refresh isn't awaited, so a throw
         // there would fail the run as an unhandled rejection
         it("doesn't throw when the planting isn't loaded", async () => {
@@ -223,7 +223,7 @@ describe('PlantingDetailsPage', () => {
         });
 
         // The field is shared with the Review Harvests page: a failed search
-        // shows none of what it held, and the store's alert says why
+        // shows none of what it held, and the store's load error says why
         it('shows no harvests left in the store when the search fails', async () => {
             const { wrapper } = await mountPage({ state: { harvests: { harvests: [aHarvest({ plantingId: 'another' })] } } });
 
@@ -359,7 +359,7 @@ describe('PlantingDetailsPage', () => {
             expect(store.updatePlanting.mock.calls[0][1].name).toBe('Earliest beans');
         });
 
-        // The store's alert says why; the edits stay, unlocked, to fix and send again
+        // The store's toast says why; the edits stay, unlocked, to fix and send again
         it('stays unlocked, with the edits, and without reloading, when the Update fails', async () => {
             const { wrapper, store } = await mountPage();
             store.updatePlanting.mockRejectedValue(httpError(400));

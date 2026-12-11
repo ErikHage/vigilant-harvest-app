@@ -31,7 +31,8 @@
     <router-view/>
   </fr-app-shell>
 
-  <!-- Elsewhere (signing on, the login page), only the app's name -->
+  <!-- Elsewhere (signing on, the login page), only the app's name, and the
+       app's toasts -->
   <v-app v-else>
     <v-app-bar>
       <v-toolbar-title>Vigilant Harvest</v-toolbar-title>
@@ -39,12 +40,14 @@
     <v-main>
       <router-view/>
     </v-main>
+    <fr-snackbar-queue/>
   </v-app>
 </template>
 
 <script>
+import { nextTick } from "vue";
 import { mapActions, mapState } from "pinia";
-import { FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem } from "@feral-auth/vue-components";
+import { FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem, FrSnackbarQueue } from "@feral-auth/vue-components";
 import {
   useActivitySchedulesStore,
   useAuthenticationStore,
@@ -54,13 +57,14 @@ import {
   usePlantingYearsStore,
   usePlantsStore,
 } from "@/store";
+import { notify } from "@/store/notifications";
 import { views } from "@/utils/constants";
 import { activeViewFor, crumbsFor, sectionsFor } from "@/utils/navigation";
 
 export default {
   name: 'App',
 
-  components: { FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem },
+  components: { FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem, FrSnackbarQueue },
 
   computed: {
     // The frame follows the route, not the store: the guard lets only
@@ -127,8 +131,13 @@ export default {
     ]),
 
     async logoutUser() {
-      await this.logout();
-      this.$router.push(views.login.path);
+      const warning = await this.logout();
+      await this.$router.push(views.login.path);
+      if (warning) {
+        // Once the signed-out frame has replaced FrAppShell, whose toasts go with it
+        await nextTick();
+        notify('error', warning);
+      }
     },
   },
 }

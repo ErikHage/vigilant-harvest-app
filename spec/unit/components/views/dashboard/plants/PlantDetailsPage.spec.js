@@ -11,6 +11,7 @@ import PlantSchedulesTab from '@/components/plants/PlantSchedulesTab.vue';
 import { usePlantsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { aPlant } from '../../../../../helpers/plants';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const plant = aPlant();
 
@@ -76,19 +77,19 @@ describe('PlantDetailsPage', () => {
         expect(wrapper.find('.v-progress-circular').exists()).toBe(true);
     });
 
-    it("shows the plants store's alert", async () => {
-        const { wrapper } = await mountPage({ state: { alertVisible: true, alertType: 'error', alertMessage: 'error fetching plant' } });
+    it("shows the plants store's load error", async () => {
+        const { wrapper } = await mountPage({ state: { plantLoadError: 'error fetching plant' } });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error fetching plant');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching plant']);
     });
 
-    it('shows the alert and the spinner without a plant', async () => {
+    it('shows the load error and the spinner without a plant', async () => {
         const { wrapper } = await mountPage({
             plantsById: {},
-            state: { loading: true, alertVisible: true, alertType: 'error', alertMessage: 'error fetching plant' },
+            state: { loading: true, plantLoadError: 'error fetching plant' },
         });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error fetching plant');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching plant']);
         expect(wrapper.find('.v-progress-circular').exists()).toBe(true);
     });
 });

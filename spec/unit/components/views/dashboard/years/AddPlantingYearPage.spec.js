@@ -7,6 +7,7 @@ import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled, fieldLabelled, inputLabelled, typeInto } from '../../../../../helpers/fields';
 import { tableHeaders, tableRows } from '../../../../../helpers/tables';
 import { dialogTitled, findDialog } from '../../../../../helpers/dialogs';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const plantsById = {
     'plant-1': { plantId: 'plant-1', friendlyName: 'Provider bush bean', lifespanType: 'ANNUAL' },
@@ -365,21 +366,20 @@ describe('AddPlantingYearPage', () => {
 
     // It loads the plantings and plants it carries forward, so their failures show here too
     it.each([
-        ['plantingsStore', 'error fetching plantings by year'],
-        ['plantsStore', 'error fetching plants'],
-    ])("shows the %s's alert", async (store, message) => {
+        ['plantingsStore', 'yearPlantingsLoadError', 'error fetching plantings by year'],
+        ['plantsStore', 'plantsLoadError', 'error fetching plants'],
+    ])("shows the %s's %s", async (store, field, message) => {
         mounted = await mountPage();
 
-        mounted[store].$patch({ alertVisible: true, alertType: 'error', alertMessage: message });
+        mounted[store].$patch({ [field]: message });
         await flushPromises();
 
-        expect(mounted.wrapper.find('.v-alert').text()).toBe(message);
+        expect(loadErrorsShown(mounted.wrapper)).toEqual([message]);
     });
 
-    it("stays put, showing the store's alert, when adding fails", async () => {
-        const { wrapper, plantingYearsStore, $router } = mounted = await mountPage({
-            plantingYearsState: { alertVisible: true, alertType: 'error', alertMessage: 'error adding planting year' },
-        });
+    // The store's toast says why
+    it('stays put when adding fails', async () => {
+        const { wrapper, plantingYearsStore, $router } = mounted = await mountPage();
         plantingYearsStore.addPlantingYear.mockRejectedValue(new Error('Request failed with status code 400'));
         await pickDates(wrapper);
         await carryForward(wrapper, 'Asparagus bed').setValue(true);
@@ -388,7 +388,6 @@ describe('AddPlantingYearPage', () => {
 
         expect(plantingYearsStore.addPlantingYear).toHaveBeenCalledTimes(1);
         expect($router.push).not.toHaveBeenCalled();
-        expect(wrapper.find('.v-alert').text()).toBe('error adding planting year');
     });
 
     // The service requires both dates (backlog A14)

@@ -1,5 +1,5 @@
 import { expectCount, expectDisabled, expectHidden, expectText, expectThat, expectUrl, expectValue, expectVisible } from './assertions';
-import { pageAlertSays } from './page-alert';
+import { loadErrorSays, messageSays } from './messages';
 import { chooseOption } from './select';
 import { escaped, openPath, urlOf } from './urls';
 
@@ -167,7 +167,7 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
             await actionsCard.getByRole('checkbox').click();
             await field('Name').fill(name);
             await actionsCard.getByRole('button', { name: 'Update', exact: true }).click();
-            await pageAlertSays(page, 'planting updated successfully', 'updating the planting');
+            await messageSays(page, 'planting updated successfully', 'updating the planting');
         },
 
         /** Chooses `plantingYear` in the Harvests tab's year select. */
@@ -262,13 +262,13 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
 
         /**
          * For a planting the service doesn't have, the page says so, and
-         * throws nothing. A throw would come as the alert is set, before it
-         * renders, so the errors are read once the alert shows.
+         * throws nothing. A throw would come as the load error is set, before
+         * it renders, so the errors are read once it shows.
          */
         async saysAPlantingIsMissing(plantingId) {
             const what = `opening the unknown planting ${plantingId}`;
 
-            await pageAlertSays(page, `error fetching planting by id: ${plantingId}`, what);
+            await loadErrorSays(page, `error fetching planting by id: ${plantingId}`, what);
             const thrown = pageErrors.messages();
             expectThat(thrown.length === 0, 'no error thrown in the page', JSON.stringify(thrown), what);
         },

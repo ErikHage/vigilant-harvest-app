@@ -9,6 +9,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { linkPaths } from '../../../../../helpers/routers';
 import { isOpen, openAction, press } from '../../../../../helpers/action-dialogs';
 import { httpError } from '../../../../../helpers/http-errors';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 // A router at the map's own page, so the page reads its id from the route as
 // in the app, and its Edit link resolves
@@ -85,15 +86,15 @@ describe('MapDetailsPage', () => {
 
     // The store keeps the map last fetched: another map's must not show,
     // nor one left over when this one fails to load
-    it("shows nothing of another map the store holds, only the store's alert", async () => {
+    it("shows nothing of another map the store holds, only the load error", async () => {
         const { wrapper } = await mountPage({
             mapId: 'no-such-map',
-            state: { alertVisible: true, alertType: 'error', alertMessage: 'Map not found' },
+            state: { mapLoadError: 'Map not found' },
         });
 
         expect(wrapper.find('h1').exists()).toBe(false);
         expect(wrapper.findComponent(GardenMapDrawing).exists()).toBe(false);
-        expect(wrapper.find('.v-alert').text()).toBe('Map not found');
+        expect(loadErrorsShown(wrapper)).toEqual(['Map not found']);
     });
 
     it('shows a spinner while the map loads', async () => {

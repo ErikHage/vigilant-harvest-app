@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { useHarvestsStore } from '@/store';
 import harvestsApi from '@/api/harvests-api';
 import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors';
+import { lastMessage, messages } from '../../helpers/notifications';
 
 vi.mock('@/api/harvests-api');
 
@@ -40,17 +41,16 @@ describe('useHarvestsStore', () => {
             await store.deleteHarvest('harvest-1');
 
             expect(harvestsApi.deleteHarvest).toHaveBeenCalledWith('a-token', 'harvest-1');
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
-        it('shows an alert, and rejects, when the delete fails', async () => {
+        it('says so in a toast, and rejects, when the delete fails', async () => {
             const err = apiError(500, '<html>Internal Server Error</html>');
             harvestsApi.deleteHarvest.mockRejectedValue(err);
 
             await expect(store.deleteHarvest('harvest-1')).rejects.toBe(err);
 
-            expect(store.alertType).toBe('error');
-            expect(store.alertMessage).toBe('error deleting harvest');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'error deleting harvest' });
             expect(consoleError).toHaveBeenCalledWith(err);
         });
     });
@@ -63,7 +63,7 @@ describe('useHarvestsStore', () => {
 
             expect(harvestsApi.upsertHarvests).toHaveBeenCalledWith('a-token', [harvest]);
             expect(saved).toEqual([{ ...harvest, harvestId: 'harvest-1' }]);
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
         // Both callers send their own plantingYear; the store adds no
@@ -85,8 +85,7 @@ describe('useHarvestsStore', () => {
 
             await expect(store.upsertHarvests([harvest])).rejects.toBe(err);
 
-            expect(store.alertType).toBe('error');
-            expect(store.alertMessage).toBe('harvests[0].quantity must be greater than 0');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'harvests[0].quantity must be greater than 0' });
             expect(consoleError).toHaveBeenCalledWith(err);
         });
 
@@ -96,7 +95,7 @@ describe('useHarvestsStore', () => {
 
             await expect(store.upsertHarvests([harvest])).rejects.toBe(err);
 
-            expect(store.alertMessage).toBe('error inserting harvests');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'error inserting harvests' });
         });
     });
 
@@ -136,7 +135,7 @@ describe('useHarvestsStore', () => {
             });
         });
 
-        it('shows an alert and logs, keeping what it had, when the fetch fails', async () => {
+        it('sets the load error and logs, keeping what it had, when the fetch fails', async () => {
             harvestsApi.fetchHarvestSummary.mockResolvedValueOnce(summaries);
             await store.fetchHarvestSummariesByYear(2026);
             const err = httpError(500);
@@ -144,7 +143,7 @@ describe('useHarvestsStore', () => {
 
             await store.fetchHarvestSummariesByYear(2026);
 
-            expect(store.alertMessage).toBe('error fetching harvest summaries by year');
+            expect(store.harvestSummariesLoadError).toBe('error fetching harvest summaries by year');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.harvestSummaries).toEqual(summaries);
         });
@@ -179,14 +178,14 @@ describe('useHarvestsStore', () => {
             expect(store[field]).toEqual(result);
         });
 
-        it('shows an alert and logs, keeping what it had, when it fails', async () => {
+        it('sets the load error and logs, keeping what it had, when it fails', async () => {
             const err = httpError(500);
             harvestsApi[api].mockRejectedValue(err);
             const before = store[field];
 
             await store[action](...args);
 
-            expect(store.alertMessage).toBe(failure);
+            expect(store.harvestsLoadError).toBe(failure);
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store[field]).toEqual(before);
         });
@@ -209,7 +208,7 @@ describe('useHarvestsStore', () => {
             expect(store.harvestStats).toEqual({ Plant: plantStats, Planting: plantingStats });
         });
 
-        it('shows an alert and logs, keeping what it had for that type, when it fails', async () => {
+        it('sets the load error and logs, keeping what it had for that type, when it fails', async () => {
             harvestsApi.fetchHarvestStats.mockResolvedValueOnce(plantStats);
             await store.fetchHarvestStats(2026, 'Plant');
             const err = httpError(500);
@@ -218,7 +217,7 @@ describe('useHarvestsStore', () => {
             await store.fetchHarvestStats(2026, 'Plant');
             await store.fetchHarvestStats(2026, 'Planting');
 
-            expect(store.alertMessage).toBe('error fetching harvest stats');
+            expect(store.harvestStatsLoadErrors).toEqual({ Plant: 'error fetching harvest stats', Planting: 'error fetching harvest stats' });
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.harvestStats).toEqual({ Plant: plantStats, Planting: null });
         });

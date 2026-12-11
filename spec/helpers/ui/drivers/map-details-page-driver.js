@@ -1,6 +1,6 @@
 import { expectAttribute, expectCount, expectHidden, expectText, expectThat, expectUrl, expectVisible } from './assertions';
 import { feetAndInches } from './lengths';
-import { pageAlertSays } from './page-alert';
+import { loadErrorSays } from './messages';
 import { escaped, openPath, urlOf } from './urls';
 
 const sizeOf = (length, width) => `${feetAndInches(length)} × ${feetAndInches(width)}`;
@@ -144,13 +144,13 @@ export function createMapDetailsPageDriver(page, pageErrors) {
 
         /**
          * For a map the service doesn't have, the page says so, draws nothing,
-         * and throws nothing. A throw would come as the alert is set, so the
-         * errors are read once the alert shows.
+         * and throws nothing. A throw would come as the load error is set, so
+         * the errors are read once it shows.
          */
         async saysAMapIsMissing(mapId) {
             const what = `opening the unknown map ${mapId}`;
 
-            await pageAlertSays(page, 'Map not found', what);
+            await loadErrorSays(page, 'Map not found', what);
             await expectCount(drawing, 0, what);
             const thrown = pageErrors.messages();
             expectThat(thrown.length === 0, 'no error thrown in the page', JSON.stringify(thrown), what);

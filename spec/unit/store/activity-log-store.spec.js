@@ -3,6 +3,7 @@ import { useActivityLogStore } from '@/store';
 import activityLogApi from '@/api/activity-log-api';
 import scheduleConstants from '@/api/static-data/activity-schedule';
 import { httpError } from '../../helpers/http-errors';
+import { lastMessage, messages } from '../../helpers/notifications';
 
 vi.mock('@/api/activity-log-api');
 
@@ -85,7 +86,7 @@ describe('useActivityLogStore', () => {
             expect(store.activityLogEntries).toEqual([entry]);
         });
 
-        it('shows an alert and logs, keeping what it had, when the fetch fails', async () => {
+        it('sets the load error and logs, keeping what it had, when the fetch fails', async () => {
             activityLogApi.fetchActivityLogEntriesByYear.mockResolvedValueOnce([entry]);
             await store.fetchActivityLogEntriesByYear(2026);
             const err = httpError(500);
@@ -93,32 +94,31 @@ describe('useActivityLogStore', () => {
 
             await store.fetchActivityLogEntriesByYear(2026);
 
-            expect(store.alertMessage).toBe('error fetching activity log entries by year');
+            expect(store.activityLogEntriesLoadError).toBe('error fetching activity log entries by year');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.activityLogEntries).toEqual([entry]);
         });
     });
 
     describe('upsertActivityLogEntry', () => {
-        it('saves the entry, with no alert and no reload', async () => {
+        it('saves the entry, with no message and no reload', async () => {
             activityLogApi.upsertActivityLogEntry.mockResolvedValue({});
 
             await store.upsertActivityLogEntry(entry);
 
             expect(activityLogApi.upsertActivityLogEntry).toHaveBeenCalledWith('a-token', entry);
             expect(activityLogApi.fetchActivityLogEntriesByYear).not.toHaveBeenCalled();
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
         // The dialog that called it stays open, and says why
-        it('shows an alert, logs, and rejects, when it fails', async () => {
+        it('says so in a toast, logs, and rejects, when it fails', async () => {
             const err = httpError(400);
             activityLogApi.upsertActivityLogEntry.mockRejectedValue(err);
 
             await expect(store.upsertActivityLogEntry(entry)).rejects.toBe(err);
 
-            expect(store.alertMessage).toBe('error upserting activity log entry');
-            expect(store.alertType).toBe('error');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'error upserting activity log entry' });
             expect(consoleError).toHaveBeenCalledWith(err);
         });
     });

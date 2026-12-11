@@ -1,5 +1,5 @@
 import { expectDisabled, expectHidden, expectText, expectVisible } from './assertions';
-import { saveIsRejectedSaying } from './page-alert';
+import { saveIsRejectedSaying } from './messages';
 import { escaped } from './urls';
 import { createRoutedPageDriver } from './routed-page-driver';
 import { chooseOption } from './select';
@@ -85,8 +85,8 @@ export function createPlotsPageDriver(page) {
         /**
          * The service refused the plot's new size, which no longer fits the map
          * it's on (409): the dialog stays open, giving the service's reason,
-         * which names the map and then the layout's problems, as does the
-         * page's alert, which fades after three seconds.
+         * which names the map and then the layout's problems, as does a
+         * toast.
          */
         async editIsRejectedForNotFittingTheMap({ name }) {
             await saveIsRejectedSaying(page, new RegExp(`^The new size does not fit the map "${escaped(name)}": .+`),

@@ -10,6 +10,7 @@ import { buttonLabelled } from '../../../../../helpers/fields';
 import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
 import { aMapWithPlots, aPlacedPlot } from '../../../../../helpers/maps';
 import { linkPaths } from '../../../../../helpers/routers';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 // The plots as GET /plots sends them: the bed and the fig are on this map
 const plot = (plotId, friendlyName, overrides = {}) => ({
@@ -352,14 +353,14 @@ describe('MapEditPage', () => {
         expect(linkPaths(wrapper)).toContain('/dashboard/maps/map-1');
     });
 
-    it("shows nothing of another map the store holds, only the store's alert", async () => {
+    it("shows nothing of another map the store holds, only the load error", async () => {
         const { wrapper } = await mountPage({
             mapId: 'no-such-map',
-            state: { alertVisible: true, alertType: 'error', alertMessage: 'Map not found' },
+            state: { mapLoadError: 'Map not found' },
         });
 
         expect(wrapper.find('h1').exists()).toBe(false);
         expect(wrapper.find('.map-layout').exists()).toBe(false);
-        expect(wrapper.find('.v-alert').text()).toBe('Map not found');
+        expect(loadErrorsShown(wrapper)).toEqual(['Map not found']);
     });
 });

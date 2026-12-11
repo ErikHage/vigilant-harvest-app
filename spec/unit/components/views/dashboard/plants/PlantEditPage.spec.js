@@ -10,6 +10,8 @@ import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled, inputLabelled } from '../../../../../helpers/fields';
 import { aPlant } from '../../../../../helpers/plants';
 import { httpError } from '../../../../../helpers/http-errors';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
+import { lastMessage, messages } from '../../../../../helpers/notifications';
 
 const categories = [
     {
@@ -134,21 +136,21 @@ describe('PlantEditPage', () => {
             expect(wrapper.text()).toContain('Climbing Height (ft.)');
         });
 
-        it("shows the plants store's alert, and a spinner while loading", async () => {
+        it("shows the plant's load error, and a spinner while loading", async () => {
             const { wrapper } = await mountPage({
-                state: { loading: true, alertVisible: true, alertType: 'error', alertMessage: 'error upserting plant' },
+                state: { loading: true, plantLoadError: 'error fetching plant' },
             });
 
-            expect(wrapper.find('.v-alert').text()).toBe('error upserting plant');
+            expect(loadErrorsShown(wrapper)).toEqual(['error fetching plant']);
             expect(wrapper.find('.v-progress-circular').exists()).toBe(true);
         });
 
         // (backlog A10) The mount's own refresh isn't awaited, so a throw there
         // would fail the run as an unhandled rejection
-        it("shows only the alert, without throwing, when the plant isn't loaded", async () => {
+        it("shows only the load error, without throwing, when the plant isn't loaded", async () => {
             const { wrapper } = await mountPage({
                 plantsById: {},
-                state: { alertVisible: true, alertType: 'error', alertMessage: 'error fetching plant' },
+                state: { plantLoadError: 'error fetching plant' },
             });
 
             await expect(wrapper.vm.refreshData()).resolves.toBeUndefined();
@@ -246,7 +248,7 @@ describe('PlantEditPage', () => {
                 },
             });
             expect(store.fetchPlantById).toHaveBeenCalledTimes(2);
-            expect(document.body.textContent).toContain('Updated successfully!');
+            expect(lastMessage()).toEqual({ color: 'success', text: 'Updated successfully!' });
         });
 
         it.each([
@@ -356,7 +358,7 @@ describe('PlantEditPage', () => {
 
             expect(store.fetchPlantById).toHaveBeenCalledTimes(1);
             expect(inputLabelled(wrapper, 'Name').element.value).toBe('Provider');
-            expect(document.body.textContent).not.toContain('Updated successfully!');
+            expect(messages()).toEqual([]);
         });
 
         it('puts the plant back on Reset', async () => {

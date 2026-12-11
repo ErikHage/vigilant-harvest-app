@@ -3,6 +3,7 @@ import { useMapsStore } from '@/store';
 import mapsApi from '@/api/maps-api';
 import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors';
 import { aMap, aMapWithPlots } from '../../helpers/maps';
+import { lastMessage, messages } from '../../helpers/notifications';
 
 vi.mock('@/api/maps-api');
 
@@ -35,17 +36,17 @@ describe('useMapsStore', () => {
     });
 
     describe('fetchMaps', () => {
-        it('loads the maps, with no alert', async () => {
+        it('loads the maps', async () => {
             mapsApi.listMaps.mockResolvedValue([back, front]);
 
             await store.fetchMaps();
 
             expect(mapsApi.listMaps).toHaveBeenCalledWith('a-token');
             expect(store.maps).toEqual([back, front]);
-            expect(store.alertVisible).toBe(false);
+            expect(store.mapsLoadError).toBeNull();
         });
 
-        it('shows an alert and logs, keeping what it had, when the fetch fails', async () => {
+        it('sets the load error and logs, keeping what it had, when the fetch fails', async () => {
             mapsApi.listMaps.mockResolvedValueOnce([back]);
             await store.fetchMaps();
             const err = httpError(500);
@@ -53,8 +54,7 @@ describe('useMapsStore', () => {
 
             await store.fetchMaps();
 
-            expect(store.alertMessage).toBe('error fetching maps');
-            expect(store.alertType).toBe('error');
+            expect(store.mapsLoadError).toBe('error fetching maps');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.maps).toEqual([back]);
         });
@@ -75,7 +75,7 @@ describe('useMapsStore', () => {
             expect(store.map).toEqual(map);
             expect(loadingDuring).toBe(true);
             expect(store.loading).toBe(false);
-            expect(store.alertVisible).toBe(false);
+            expect(store.mapLoadError).toBeNull();
         });
 
         it('says the map was not found, keeping the map it had, for an unknown id', async () => {
@@ -86,19 +86,18 @@ describe('useMapsStore', () => {
 
             await store.fetchMap('no-such-map');
 
-            expect(store.alertMessage).toBe('Map not found');
-            expect(store.alertType).toBe('error');
+            expect(store.mapLoadError).toBe('Map not found');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.map.mapId).toBe('map-1');
             expect(store.loading).toBe(false);
         });
 
-        it('shows an alert when the fetch fails otherwise', async () => {
+        it('sets the load error when the fetch fails otherwise', async () => {
             mapsApi.getMap.mockRejectedValue(httpError(500));
 
             await store.fetchMap('map-1');
 
-            expect(store.alertMessage).toBe('error fetching map');
+            expect(store.mapLoadError).toBe('error fetching map');
             expect(store.loading).toBe(false);
         });
     });
@@ -106,7 +105,7 @@ describe('useMapsStore', () => {
     describe('createMap', () => {
         const newMap = { name: 'Side yard', description: null, lengthInInches: 150, widthInInches: 36 };
 
-        it('saves the map, and resolves to it, with its id, with no alert and no reload', async () => {
+        it('saves the map, and resolves to it, with its id, with no message and no reload', async () => {
             const created = aMapWithPlots({ mapId: 'map-9', ...newMap }, []);
             mapsApi.createMap.mockResolvedValue(created);
 
@@ -114,7 +113,7 @@ describe('useMapsStore', () => {
 
             expect(mapsApi.createMap).toHaveBeenCalledWith('a-token', newMap);
             expect(mapsApi.listMaps).not.toHaveBeenCalled();
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
         it("shows the service's reason for a refused map, and rejects", async () => {
@@ -123,17 +122,16 @@ describe('useMapsStore', () => {
 
             await expect(store.createMap(newMap)).rejects.toBe(err);
 
-            expect(store.alertMessage).toBe('A map called "Side yard" already exists');
-            expect(store.alertType).toBe('error');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'A map called "Side yard" already exists' });
         });
 
-        it('shows an alert, logs, and rejects, when it fails otherwise', async () => {
+        it('says so in a toast, logs, and rejects, when it fails otherwise', async () => {
             const err = httpError(500);
             mapsApi.createMap.mockRejectedValue(err);
 
             await expect(store.createMap(newMap)).rejects.toBe(err);
 
-            expect(store.alertMessage).toBe('error creating map');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'error creating map' });
             expect(consoleError).toHaveBeenCalledWith(err);
         });
     });
@@ -152,7 +150,7 @@ describe('useMapsStore', () => {
 
             expect(mapsApi.updateMap).toHaveBeenCalledWith('a-token', 'map-1', changes);
             expect(store.map).toEqual(saved);
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
         it("shows the service's reason for a refused layout, keeps the map it had, and rejects", async () => {
@@ -163,16 +161,16 @@ describe('useMapsStore', () => {
 
             await expect(store.updateMap('map-1', changes)).rejects.toBe(err);
 
-            expect(store.alertMessage).toBe('Plot "North bed" is on another map');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'Plot "North bed" is on another map' });
             expect(store.map).toEqual(aMapWithPlots());
         });
 
-        it('shows an alert, and rejects, when it fails otherwise', async () => {
+        it('says so in a toast, and rejects, when it fails otherwise', async () => {
             mapsApi.updateMap.mockRejectedValue(httpError(500));
 
             await expect(store.updateMap('map-1', changes)).rejects.toBeDefined();
 
-            expect(store.alertMessage).toBe('error saving map');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'error saving map' });
         });
     });
 
@@ -190,16 +188,15 @@ describe('useMapsStore', () => {
             expect(mapsApi.listPlacements).toHaveBeenCalledWith('a-token');
             expect(mapsApi.listMaps).not.toHaveBeenCalled();
             expect(mapsApi.getMap).not.toHaveBeenCalled();
-            expect(store.alertVisible).toBe(false);
+            expect(store.placementsLoadError).toBeNull();
         });
 
-        it('alerts, and resolves to none, when the placements cannot be read', async () => {
+        it('sets the load error, and resolves to none, when the placements cannot be read', async () => {
             mapsApi.listPlacements.mockRejectedValue(httpError(500));
 
             await expect(store.fetchPlacements()).resolves.toEqual([]);
 
-            expect(store.alertMessage).toBe('error fetching placements');
-            expect(store.alertType).toBe('error');
+            expect(store.placementsLoadError).toBe('error fetching placements');
         });
     });
 
@@ -213,7 +210,7 @@ describe('useMapsStore', () => {
 
             expect(mapsApi.deleteMap).toHaveBeenCalledWith('a-token', 'map-1');
             expect(store.map).toBeNull();
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
         it('keeps another map it last fetched', async () => {
@@ -226,13 +223,13 @@ describe('useMapsStore', () => {
             expect(store.map.mapId).toBe('map-1');
         });
 
-        it('shows an alert, logs, and rejects, when it fails', async () => {
+        it('says so in a toast, logs, and rejects, when it fails', async () => {
             const err = httpError(500);
             mapsApi.deleteMap.mockRejectedValue(err);
 
             await expect(store.deleteMap('map-1')).rejects.toBe(err);
 
-            expect(store.alertMessage).toBe('error deleting map');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'error deleting map' });
             expect(consoleError).toHaveBeenCalledWith(err);
         });
     });

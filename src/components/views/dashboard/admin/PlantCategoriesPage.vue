@@ -3,9 +3,7 @@
     <v-row>
       <v-col cols="12">
 
-        <v-row v-if="alertVisible">
-          <fade-out-alert :is-visible="alertVisible" :alert-type="alertType" :message="alertMessage"/>
-        </v-row>
+        <load-errors :messages="[categoriesLoadError]"/>
 
         <v-row class="mb-4 align-center">
           <v-col>
@@ -82,7 +80,7 @@
 <script>
 import { mapActions, mapState } from 'pinia';
 import { usePlantsStore } from '@/store';
-import FadeOutAlert from '@/components/utils/FadeOutAlert.vue';
+import LoadErrors from '@/components/utils/LoadErrors.vue';
 import PageTitle from "@/components/layout/PageTitle.vue";
 import PlantCategoryAddDialog from "@/components/admin/PlantCategoryAddDialog.vue";
 import PlantSubcategoryAddDialog from "@/components/admin/PlantSubcategoryAddDialog.vue";
@@ -95,7 +93,7 @@ export default {
   components: {
     PlantSubcategoryAddDialog,
     PageTitle,
-    FadeOutAlert,
+    LoadErrors,
     PlantCategoryAddDialog,
   },
 
@@ -109,9 +107,7 @@ export default {
   computed: {
     ...mapState(usePlantsStore, {
       categories: 'categories',
-      alertType: 'alertType',
-      alertMessage: 'alertMessage',
-      alertVisible: 'alertVisible',
+      categoriesLoadError: 'categoriesLoadError',
     }),
 
     filteredCategories() {

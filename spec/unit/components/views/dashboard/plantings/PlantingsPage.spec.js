@@ -9,6 +9,7 @@ import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled, inputLabelled } from '../../../../../helpers/fields';
 import { dialogTitled, findDialog } from '../../../../../helpers/dialogs';
 import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const plants = [{ plantId: 'plant-1', friendlyName: 'Provider bush bean' }];
 const plantsById = { 'plant-1': plants[0] };
@@ -19,13 +20,13 @@ const plantings = [
     { plantingId: 'planting-2', name: 'Late beans', plantId: 'plant-1', currentStatus: 'CREATED' },
 ];
 
-async function mountPage({ alerts = {} } = {}) {
+async function mountPage({ loadErrors = {} } = {}) {
     const pinia = createTestingPinia({
         initialState: {
             common: { plantingYear: 2026 },
-            plants: { plants, plantsById, ...alerts.plants },
-            plots: { plots, plotsById, ...alerts.plots },
-            plantings: { plantings, ...alerts.plantings },
+            plants: { plants, plantsById, ...loadErrors.plants },
+            plots: { plots, plotsById, ...loadErrors.plots },
+            plantings: { plantings, ...loadErrors.plantings },
         },
     });
     // The order the page loads things in
@@ -45,8 +46,6 @@ async function mountPage({ alerts = {} } = {}) {
     await flushPromises();
     return { wrapper, calls, $router, plantingsStore, commonStore: useCommonStore(pinia) };
 }
-
-const alertOf = (alertType, alertMessage) => ({ alertVisible: true, alertType, alertMessage });
 
 describe('PlantingsPage', () => {
     it("loads the plants, then the plots, then the year's plantings", async () => {
@@ -160,16 +159,16 @@ describe('PlantingsPage', () => {
         expect(document.querySelector('.v-overlay--active')).toBeNull();
     });
 
-    it("shows the plantings, plants and plots stores' alerts", async () => {
+    it("shows the plantings, plants and plots stores' load errors", async () => {
         const { wrapper } = await mountPage({
-            alerts: {
-                plantings: alertOf('error', 'error creating planting'),
-                plants: alertOf('error', 'error fetching plants'),
-                plots: alertOf('error', 'error fetching plots'),
+            loadErrors: {
+                plantings: { plantingsLoadError: 'error fetching plantings by year' },
+                plants: { plantsLoadError: 'error fetching plants' },
+                plots: { plotsLoadError: 'error fetching plots' },
             },
         });
 
-        expect(wrapper.findAll('.v-alert').map(alert => alert.text()))
-            .toEqual(['error creating planting', 'error fetching plants', 'error fetching plots']);
+        expect(loadErrorsShown(wrapper))
+            .toEqual(['error fetching plantings by year', 'error fetching plants', 'error fetching plots']);
     });
 });

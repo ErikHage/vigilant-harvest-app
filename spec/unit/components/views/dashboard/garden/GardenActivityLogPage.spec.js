@@ -6,6 +6,7 @@ import AddActivityLogEntryDialog from '@/components/views/dashboard/garden/AddAc
 import { useActivityLogStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { httpError } from '../../../../../helpers/http-errors';
+import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 // An entry as the service sends it. entryDate is the user's wall-clock time,
 // with no timezone; the audit fields are UTC instants
@@ -208,11 +209,11 @@ describe('GardenActivityLogPage', () => {
         expect(timeline(wrapper)).toEqual(['2026-06-02', '2026-06-01', '...', '2026-05-20']);
     });
 
-    it("shows the activity-log store's alert", async () => {
+    it("shows the activity-log store's load error", async () => {
         const { wrapper } = await mountPage({
-            state: { alertVisible: true, alertType: 'error', alertMessage: 'error upserting activity log entry' },
+            state: { activityLogEntriesLoadError: 'error fetching activity log entries by year' },
         });
 
-        expect(wrapper.find('.v-alert').text()).toBe('error upserting activity log entry');
+        expect(loadErrorsShown(wrapper)).toEqual(['error fetching activity log entries by year']);
     });
 });

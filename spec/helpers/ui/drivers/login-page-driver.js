@@ -1,4 +1,5 @@
 import { expectEventually, expectThat, expectUrl, expectVisible } from './assertions';
+import { messageSays } from './messages';
 import { createRoutedPageDriver } from './routed-page-driver';
 import { openPath, urlOf } from './urls';
 import { inSessionOf } from '../support/sessions';
@@ -13,8 +14,6 @@ const ssoExecute = /\/tokens\/sso\/execute$/;
  */
 export function createLoginPageDriver(page, serviceCalls) {
     const ssoButton = page.getByRole('main').getByRole('button', { name: 'SSO' });
-    // The authentication store's message for a token feral refuses
-    const signOnRefused = page.getByText('error authenticating sso token');
 
     return {
         ...createRoutedPageDriver(page, {
@@ -64,7 +63,8 @@ export function createLoginPageDriver(page, serviceCalls) {
             await expectEventually(refused, 'feral to refuse the token', what);
             await expectUrl(page, urlOf(''), what);
             await expectVisible(ssoButton, what);
-            await expectVisible(signOnRefused, what);
+            // The authentication store's toast for a token feral refuses
+            await messageSays(page, 'error authenticating sso token', what);
         },
 
         /**

@@ -1,5 +1,5 @@
 import { expectDisabled, expectHidden, expectText, expectVisible } from './assertions';
-import { saveIsRejectedSaying } from './page-alert';
+import { saveIsRejectedSaying } from './messages';
 import { createRoutedPageDriver } from './routed-page-driver';
 import { chooseOption } from './select';
 
@@ -94,7 +94,7 @@ export function createPlantsPageDriver(page) {
             await clickIcon(friendlyName, 'mdi-pencil', `editing the plant ${friendlyName}`);
         },
 
-        /** The dialog stays open, saying why the service refused the save, as does the page's alert. */
+        /** The dialog stays open, saying why the service refused the save, as does a toast. */
         async createIsRejectedSaying(message) {
             await saveIsRejectedSaying(page, message, 'the plants page, after the service refused a plant');
         },

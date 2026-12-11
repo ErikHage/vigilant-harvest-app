@@ -4,13 +4,7 @@
       <v-col cols="12">
         <page-title :title="'Planting Plan - ' + plantingYear"/>
         <v-spacer></v-spacer>
-        <fade-out-alert
-            v-for="(alert, i) in alerts"
-            :key="'alert' + i"
-            :is-visible="alert.isVisible"
-            :alert-type="alert.type"
-            :message="alert.message"
-        />
+        <load-errors :messages="loadErrors"/>
       </v-col>
 
       <v-col v-if="planningDetails !== null" cols="12">
@@ -78,7 +72,7 @@
 import {mapActions, mapState} from "pinia";
 import {useCommonStore, usePlanningStore} from "@/store";
 
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 import PageTitle from "@/components/layout/PageTitle.vue";
 import PlanningTable from "@/components/planning/PlanningTable.vue";
 import dayjs from "dayjs";
@@ -89,7 +83,7 @@ export default {
 
   components: {
     PageTitle,
-    FadeOutAlert,
+    LoadErrors,
     PlanningTable
   },
 
@@ -109,18 +103,11 @@ export default {
 
     ...mapState(usePlanningStore, {
       planningDetails: 'planningDetails',
-      planningAlertType: 'alertType',
-      planningAlertMessage: 'alertMessage',
-      planningAlertVisible: 'alertVisible',
     }),
 
-    alerts() {
+    loadErrors() {
       return [
-        {
-          isVisible: this.planningAlertVisible,
-          type: this.planningAlertType,
-          message: this.planningAlertMessage,
-        },
+        usePlanningStore().planningDetailsLoadError,
       ];
     },
 

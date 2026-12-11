@@ -5,10 +5,7 @@
       <v-col cols="12">
         <page-title title="Manage Plots"/>
         <v-spacer></v-spacer>
-        <fade-out-alert
-            :is-visible="alert.isVisible"
-            :alert-type="alert.type"
-            :message="alert.message"/>
+        <load-errors :messages="loadErrors"/>
       </v-col>
 
       <v-col cols="12">
@@ -53,7 +50,7 @@ import {usePlotsStore} from "@/store";
 import PageTitle from "@/components/layout/PageTitle.vue";
 import PlotsTable from "@/components/plots/PlotsTable.vue";
 import UpsertPlotDialog from "@/components/plots/UpsertPlotDialog.vue";
-import FadeOutAlert from "@/components/utils/FadeOutAlert.vue";
+import LoadErrors from "@/components/utils/LoadErrors.vue";
 
 export default {
   name: 'PlotsPage',
@@ -62,7 +59,7 @@ export default {
     UpsertPlotDialog,
     PlotsTable,
     PageTitle,
-    FadeOutAlert,
+    LoadErrors,
   },
 
   data: () => ({
@@ -74,17 +71,12 @@ export default {
   computed: {
     ...mapState(usePlotsStore, {
       plots: 'plots',
-      alertType: 'alertType',
-      alertMessage: 'alertMessage',
-      alertVisible: 'alertVisible',
     }),
 
-    alert() {
-      return {
-        isVisible: this.alertVisible,
-        type: this.alertType,
-        message: this.alertMessage,
-      };
+    loadErrors() {
+      return [
+        usePlotsStore().plotsLoadError,
+      ];
     },
   },
 

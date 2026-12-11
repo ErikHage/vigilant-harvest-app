@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { useJournalStore } from '@/store';
 import journalApi from '@/api/journal-api';
 import { httpError } from '../../helpers/http-errors';
+import { lastMessage, messages } from '../../helpers/notifications';
 
 vi.mock('@/api/journal-api');
 
@@ -40,7 +41,7 @@ describe('useJournalStore', () => {
             expect(store.journalEntries).toEqual([entry]);
         });
 
-        it('shows an alert and logs, keeping what it had, when the fetch fails', async () => {
+        it('sets the load error and logs, keeping what it had, when the fetch fails', async () => {
             journalApi.fetchJournalEntriesByYear.mockResolvedValueOnce([entry]);
             await store.fetchJournalEntriesByYear(2026);
             const err = httpError(400);
@@ -48,32 +49,31 @@ describe('useJournalStore', () => {
 
             await store.fetchJournalEntriesByYear(null);
 
-            expect(store.alertMessage).toBe('error fetching journal entries by year');
+            expect(store.journalEntriesLoadError).toBe('error fetching journal entries by year');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.journalEntries).toEqual([entry]);
         });
     });
 
     describe('upsertJournalEntry', () => {
-        it('saves the entry, with no alert and no reload', async () => {
+        it('saves the entry, with no message and no reload', async () => {
             journalApi.upsertJournalEntry.mockResolvedValue({});
 
             await store.upsertJournalEntry(entry);
 
             expect(journalApi.upsertJournalEntry).toHaveBeenCalledWith('a-token', entry);
             expect(journalApi.fetchJournalEntriesByYear).not.toHaveBeenCalled();
-            expect(store.alertVisible).toBe(false);
+            expect(messages()).toEqual([]);
         });
 
         // The dialog that called it stays open, and says why
-        it('shows an alert, logs, and rejects, when it fails', async () => {
+        it('says so in a toast, logs, and rejects, when it fails', async () => {
             const err = httpError(400);
             journalApi.upsertJournalEntry.mockRejectedValue(err);
 
             await expect(store.upsertJournalEntry(entry)).rejects.toBe(err);
 
-            expect(store.alertMessage).toBe('error upserting journal entry');
-            expect(store.alertType).toBe('error');
+            expect(lastMessage()).toEqual({ color: 'error', text: 'error upserting journal entry' });
             expect(consoleError).toHaveBeenCalledWith(err);
         });
     });
