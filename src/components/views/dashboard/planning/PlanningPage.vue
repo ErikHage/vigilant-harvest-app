@@ -2,7 +2,7 @@
   <v-container fluid>
     <v-row>
       <v-col cols="12">
-        <page-title :title="'Planting Plan - ' + plantingYear"/>
+        <fr-page-title :title="'Planting Plan - ' + plantingYear"/>
         <v-spacer></v-spacer>
         <load-errors :messages="loadErrors"/>
       </v-col>
@@ -73,7 +73,7 @@ import {mapActions, mapState} from "pinia";
 import {useCommonStore, usePlanningStore} from "@/store";
 
 import LoadErrors from "@/components/utils/LoadErrors.vue";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import PlanningTable from "@/components/planning/PlanningTable.vue";
 import dayjs from "dayjs";
 import { dayOfYearIn, daysFromToday } from "@/utils/dates";
@@ -82,7 +82,7 @@ export default {
   name: "PlanningPage",
 
   components: {
-    PageTitle,
+    FrPageTitle,
     LoadErrors,
     PlanningTable
   },

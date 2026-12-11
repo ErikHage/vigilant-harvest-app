@@ -13,7 +13,7 @@ function mountActivator(props) {
 }
 
 async function open(wrapper) {
-    await wrapper.find('.v-btn').trigger('click');
+    await wrapper.find('button').trigger('click');
     await flushPromises();
     return dialogTitled('Sown on');
 }
@@ -27,7 +27,8 @@ describe('DatePickerDialogActivator', () => {
     it('shows a calendar button, and opens on a click', async () => {
         const wrapper = mountActivator();
         await flushPromises();
-        expect(wrapper.find('.v-btn .mdi-calendar').exists()).toBe(true);
+        expect(wrapper.find('button .mdi-calendar').exists()).toBe(true);
+        expect(wrapper.find('button').attributes('aria-label')).toBe('Sown on');
         expect(findDialog('Sown on')).toBeUndefined();
 
         await open(wrapper);
@@ -42,7 +43,7 @@ describe('DatePickerDialogActivator', () => {
             attachTo: document.body,
         });
         await flushPromises();
-        expect(wrapper.find('.v-btn').exists()).toBe(false);
+        expect(wrapper.find('button').exists()).toBe(false);
 
         await wrapper.find('.own').trigger('click');
         await flushPromises();
@@ -54,7 +55,7 @@ describe('DatePickerDialogActivator', () => {
     it('disables the button when told to', () => {
         const wrapper = mountActivator({ disabled: true });
 
-        expect(wrapper.find('.v-btn').attributes('disabled')).toBeDefined();
+        expect(wrapper.find('button').attributes('disabled')).toBeDefined();
     });
 
     it('submits the picked date, and closes', async () => {

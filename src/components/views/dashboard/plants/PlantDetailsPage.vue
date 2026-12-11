@@ -12,7 +12,7 @@
 
         <v-row>
           <v-col cols="12">
-            <page-title :title="plant.friendlyName"/>
+            <fr-page-title :title="plant.friendlyName"/>
             <v-spacer/>
             <span>{{ plant.category }} / {{ plant.subcategory }}</span>
           </v-col>
@@ -77,7 +77,7 @@
 <script>
 import { mapActions, mapState } from "pinia";
 import { usePlantsStore } from "@/store";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import PlantDetailsTab from "@/components/plants/PlantDetailsTab.vue";
 import PlantTaxonomyTab from "@/components/plants/PlantTaxonomyTab.vue";
@@ -99,7 +99,7 @@ export default {
     PlantTaxonomyTab,
     PlantDetailsTab,
     LoadErrors,
-    PageTitle,
+    FrPageTitle,
   },
 
   data() {

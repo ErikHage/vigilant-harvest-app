@@ -7,7 +7,7 @@
 
         <v-row class="mb-4 align-center">
           <v-col>
-            <page-title title="Activity Schedules"/>
+            <fr-page-title title="Activity Schedules"/>
             <v-spacer></v-spacer>
             <span class="text-medium-emphasis text-body-medium">
                {{ filteredSchedules.length }} of {{ schedules.length }} activity schedules
@@ -63,7 +63,7 @@
 
 <script>
 import LoadErrors from "@/components/utils/LoadErrors.vue";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import {mapActions, mapState} from "pinia";
 import {useActivitySchedulesStore} from "@/store";
 import CreateScheduleDialog from "@/components/admin/schedules/CreateScheduleDialog.vue";
@@ -74,7 +74,7 @@ export default {
 
   components: {
     CreateScheduleDialog,
-    PageTitle,
+    FrPageTitle,
     LoadErrors,
   },
 

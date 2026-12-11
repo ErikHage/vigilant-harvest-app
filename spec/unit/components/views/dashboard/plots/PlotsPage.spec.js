@@ -26,7 +26,7 @@ describe('PlotsPage', () => {
     it('loads the plots, and lists them', async () => {
         const { wrapper, store } = await mountPage();
 
-        expect(wrapper.find('.page-title').text()).toBe('Manage Plots');
+        expect(wrapper.find('h1').text()).toBe('Manage Plots');
         expect(store.fetchPlots).toHaveBeenCalledTimes(1);
         expect(wrapper.findComponent(PlotsTable).props('plots')).toHaveLength(2);
     });

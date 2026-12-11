@@ -7,7 +7,7 @@
 
         <v-row class="mb-4 align-center">
           <v-col>
-            <page-title title="Plant Categories"/>
+            <fr-page-title title="Plant Categories"/>
             <v-spacer></v-spacer>
             <span class="text-medium-emphasis text-body-medium">
                {{ filteredCategories.length }} of {{ categories.length }} categories
@@ -81,7 +81,7 @@
 import { mapActions, mapState } from 'pinia';
 import { usePlantsStore } from '@/store';
 import LoadErrors from '@/components/utils/LoadErrors.vue';
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import PlantCategoryAddDialog from "@/components/admin/PlantCategoryAddDialog.vue";
 import PlantSubcategoryAddDialog from "@/components/admin/PlantSubcategoryAddDialog.vue";
 import sorting from '@/utils/sorting';
@@ -92,7 +92,7 @@ export default {
 
   components: {
     PlantSubcategoryAddDialog,
-    PageTitle,
+    FrPageTitle,
     LoadErrors,
     PlantCategoryAddDialog,
   },

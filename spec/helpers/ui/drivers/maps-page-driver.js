@@ -45,7 +45,6 @@ export function createMapsPageDriver(page) {
         ...createRoutedPageDriver(page, {
             name: 'the maps page',
             path: 'dashboard/maps',
-            // FrPage's title is a real heading, unlike the older pages' PageTitle
             marker: main => main.getByRole('heading', { level: 1, name: 'Maps', exact: true }),
         }),
 

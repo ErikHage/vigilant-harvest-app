@@ -12,7 +12,7 @@ function mountTextBox(props) {
 }
 
 async function open(wrapper) {
-    await wrapper.find('.v-btn').trigger('click');
+    await wrapper.find('button').trigger('click');
     await flushPromises();
     return dialogTitled('Notes');
 }
@@ -27,7 +27,7 @@ describe('TextBoxDialog', () => {
     it('opens from a button with its text', async () => {
         const wrapper = mountTextBox({ buttonText: 'Edit notes' });
 
-        expect(wrapper.find('.v-btn').text()).toBe('Edit notes');
+        expect(wrapper.find('button').text()).toBe('Edit notes');
         await open(wrapper);
 
         expect(findDialog('Notes')).toBeDefined();
@@ -36,7 +36,8 @@ describe('TextBoxDialog', () => {
     it('opens from a pencil icon when it has no text', () => {
         const wrapper = mountTextBox();
 
-        expect(wrapper.find('.v-btn .mdi-pencil').exists()).toBe(true);
+        expect(wrapper.find('button .mdi-pencil').exists()).toBe(true);
+        expect(wrapper.find('button').attributes('aria-label')).toBe('Edit Notes');
     });
 
     it('shows its subtitle', async () => {
@@ -44,7 +45,7 @@ describe('TextBoxDialog', () => {
 
         const dialog = await open(wrapper);
 
-        expect(dialog.find('.v-card-subtitle').text()).toBe('Provider bush bean');
+        expect(dialog.text()).toContain('Provider bush bean');
     });
 
     it('starts from the value it was given', async () => {

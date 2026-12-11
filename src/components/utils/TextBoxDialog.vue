@@ -1,56 +1,42 @@
 <template>
-  <v-dialog v-model="show" max-width="50vw" persistent>
-    <template v-slot:activator="{ props: activatorProps }">
-      <v-btn
-          v-bind="activatorProps"
+  <fr-dialog
+      v-model="show"
+      :title="title"
+      :subtitle="subtitle"
+      size="large"
+      persistent
+      confirm-text="Confirm"
+      @confirm="handleSubmit"
+  >
+    <template #activator="{ props: activatorProps }">
+      <fr-btn
           v-if="buttonText !== null"
-          size="small"
-          color="black"
-          :text="buttonText"
-          @click="show = true"
-      ></v-btn>
-      <v-btn
           v-bind="activatorProps"
-          v-else
-          class="py-1 px-2"
-          size="xs"
-          color="black"
-          :text="buttonText"
+          size="small"
+          color="contrast"
+          :label="buttonText"
           @click="show = true"
-      ><v-icon>mdi-pencil</v-icon></v-btn>
+      />
+      <fr-icon-btn
+          v-else
+          v-bind="activatorProps"
+          icon="mdi-pencil"
+          :label="title ? `Edit ${title}` : 'Edit'"
+          @click="show = true"
+      />
     </template>
 
-    <v-card>
-      <v-card-title v-if="title">
-        {{ title }}
-      </v-card-title>
-
-      <v-card-subtitle v-if="subtitle">
-        <span>{{ subtitle }}</span>
-      </v-card-subtitle>
-
-      <v-card-text>
-        <v-textarea
-            v-model="textValue"
-            variant="solo"
-            rows="5"
-            auto-grow
-            counter
-        ></v-textarea>
-      </v-card-text>
-
-      <v-card-actions>
-        <v-spacer></v-spacer>
-        <v-btn color="error" @click="handleCancel">Cancel</v-btn>
-        <v-btn color="primary" @click="handleSubmit">Confirm</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+    <fr-textarea v-model="textValue" rows="5" auto-grow/>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrBtn, FrDialog, FrIconBtn, FrTextarea } from "@feral-auth/vue-components";
+
 export default {
   name: "TextBoxDialog",
+
+  components: { FrBtn, FrDialog, FrIconBtn, FrTextarea },
 
   props: {
     buttonText: {
@@ -81,12 +67,9 @@ export default {
   },
 
   methods: {
+    // FrDialog's Cancel closes it itself
     handleSubmit() {
       this.onSubmit(this.textValue);
-      this.show = false;
-    },
-
-    handleCancel() {
       this.show = false;
     },
   },
@@ -112,7 +95,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-
-</style>

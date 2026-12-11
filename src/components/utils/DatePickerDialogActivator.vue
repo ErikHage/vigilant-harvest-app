@@ -1,47 +1,43 @@
 <template>
-  <v-dialog v-model="show" max-width="500px" persistent>
-    <template v-slot:activator="{ props: activatorProps }">
+  <fr-dialog
+      v-model="show"
+      :title="title"
+      persistent
+      confirm-text="Confirm"
+      @confirm="handleOnSubmit"
+  >
+    <template #activator="{ props: activatorProps }">
       <!-- a caller's own activator, such as a date field, which calls `open`; a calendar button
            without one -->
       <slot name="activator" :open="open">
-        <v-btn
+        <fr-icon-btn
             v-bind="activatorProps"
             icon="mdi-calendar"
-            color="default"
+            :label="title"
             :disabled="disabled"
-            density="comfortable"
             @click="open"/>
       </slot>
     </template>
 
-    <v-card>
-      <v-card-title>
-        <span class="headline">{{ title }}</span>
-      </v-card-title>
-      <v-card-text>
-        <v-form>
-          <v-date-picker
-              v-model="selectedDate"
-              label="Select Date"
-              required
-              locale="en"
-              full-width
-              show-adjacent-months
-          ></v-date-picker>
-        </v-form>
-      </v-card-text>
-      <v-card-actions>
-        <v-spacer></v-spacer>
-        <v-btn color="error" @click="handleOnCancel">Cancel</v-btn>
-        <v-btn color="primary" @click="handleOnSubmit">Confirm</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+    <!-- The library has no one-date picker: FrDateRangeField picks ranges only -->
+    <v-date-picker
+        v-model="selectedDate"
+        label="Select Date"
+        required
+        locale="en"
+        full-width
+        show-adjacent-months
+    ></v-date-picker>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrDialog, FrIconBtn } from "@feral-auth/vue-components";
+
 export default {
   name: 'DatePickerDialogActivator',
+
+  components: { FrDialog, FrIconBtn },
 
   props: {
     title: String,
@@ -64,10 +60,7 @@ export default {
       }
     },
 
-    handleOnCancel() {
-      this.show = false;
-    },
-
+    // FrDialog's Cancel closes it itself
     handleOnSubmit() {
       this.onSubmit(this.selectedDate);
       this.show = false;

@@ -2,7 +2,7 @@
   <v-container fluid>
     <v-row>
       <v-col cols="12">
-        <page-title title="Activity Log">
+        <fr-page-title title="Activity Log">
           <template #actions>
             <add-activity-log-entry-dialog
                 :activity-types="activityTypes"
@@ -10,7 +10,7 @@
                 :on-cancel="() => {}"
             />
           </template>
-        </page-title>
+        </fr-page-title>
         <load-errors :messages="[activityLogEntriesLoadError]"/>
       </v-col>
     </v-row>
@@ -60,7 +60,7 @@ import dayjs from 'dayjs';
 import {mapActions, mapState} from "pinia";
 
 import {useActivityLogStore, useCommonStore} from "@/store";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import AddActivityLogEntryDialog from "@/components/views/dashboard/garden/AddActivityLogEntryDialog.vue";
 import DayTimeline from "@/components/utils/DayTimeline.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
@@ -76,7 +76,7 @@ export default {
     AddActivityLogEntryDialog,
     DayTimeline,
     LoadErrors,
-    PageTitle,
+    FrPageTitle,
   },
 
   data() {

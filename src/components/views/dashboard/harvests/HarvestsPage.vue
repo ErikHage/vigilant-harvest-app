@@ -2,7 +2,7 @@
   <v-container fluid>
     <v-row>
       <v-col cols="12">
-        <page-title title="Review Harvests"/>
+        <fr-page-title title="Review Harvests"/>
         <v-spacer></v-spacer>
         <load-errors :messages="loadErrors"/>
       </v-col>
@@ -89,7 +89,7 @@
 import {mapActions, mapState} from "pinia";
 
 import {useCommonStore, useHarvestsStore, usePlantingsStore, usePlantsStore} from "@/store";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import EditHarvestsDialog from "@/components/harvests/EditHarvestsDialog.vue";
 import DayTimeline from "@/components/utils/DayTimeline.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
@@ -99,7 +99,7 @@ export default {
   name: 'HarvestsPage',
 
   components: {
-    PageTitle,
+    FrPageTitle,
     DayTimeline,
     EditHarvestsDialog,
     LoadErrors,

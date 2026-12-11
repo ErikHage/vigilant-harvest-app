@@ -2,7 +2,7 @@
   <v-container fluid>
     <v-row>
       <v-col cols="12">
-        <page-title title="Add Planting Year"/>
+        <fr-page-title title="Add Planting Year"/>
         <v-spacer></v-spacer>
         <load-errors :messages="loadErrors"/>
       </v-col>
@@ -175,7 +175,7 @@
 <script>
 import {mapActions, mapState} from "pinia";
 import {usePlantingsStore, usePlantingYearsStore, usePlantsStore} from "@/store";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
 import NoCarryForwardDialog from "@/components/years/NoCarryForwardDialog.vue";
@@ -186,7 +186,7 @@ import { isChosen } from '@/utils/form-rules';
 
 export default {
   name: "AddPlantingYearPage",
-  components: {DatePickerDialogActivator, LoadErrors, NoCarryForwardDialog, PageTitle},
+  components: {DatePickerDialogActivator, LoadErrors, NoCarryForwardDialog, FrPageTitle},
 
   data() {
     return {

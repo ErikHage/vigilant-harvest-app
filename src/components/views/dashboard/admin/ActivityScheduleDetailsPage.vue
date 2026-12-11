@@ -8,7 +8,7 @@
 
         <v-row class="mb-4 align-center">
           <v-col>
-            <page-title :title="activitySchedule.name"/>
+            <fr-page-title :title="activitySchedule.name"/>
           </v-col>
         </v-row>
 
@@ -106,7 +106,7 @@ import {mapActions, mapState} from "pinia";
 import {useActivitySchedulesStore} from "@/store";
 import { RRule } from 'rrule';
 import LoadErrors from "@/components/utils/LoadErrors.vue";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import AddScheduleItemDialog from "@/components/admin/schedules/AddScheduleItemDialog.vue";
 import EditScheduleDialog from "@/components/admin/schedules/EditScheduleDialog.vue";
 import EditScheduleItemDialog from "@/components/admin/schedules/EditScheduleItemDialog.vue";
@@ -121,7 +121,7 @@ export default {
     EditScheduleItemDialog,
     EditScheduleDialog,
     AddScheduleItemDialog,
-    PageTitle,
+    FrPageTitle,
     LoadErrors,
   },
 

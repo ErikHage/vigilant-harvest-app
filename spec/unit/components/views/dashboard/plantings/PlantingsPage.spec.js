@@ -51,7 +51,7 @@ describe('PlantingsPage', () => {
     it("loads the plants, then the plots, then the year's plantings", async () => {
         const { wrapper, calls } = await mountPage();
 
-        expect(wrapper.find('.page-title').text()).toBe('Manage Plantings');
+        expect(wrapper.find('h1').text()).toBe('Manage Plantings');
         expect(calls).toEqual(['plants', 'plots', 'plantings 2026']);
     });
 

@@ -22,7 +22,7 @@ describe('PlantingYearsPage', () => {
     it('loads the planting years, and lists them', () => {
         const { wrapper, store } = mountPage();
 
-        expect(wrapper.find('.page-title').text()).toBe('Manage Planting Years');
+        expect(wrapper.find('h1').text()).toBe('Manage Planting Years');
         expect(store.fetchPlantingYears).toHaveBeenCalledTimes(1);
         expect(wrapper.findComponent(PlantingYearsTable).props('plantingYears')).toEqual(plantingYears);
     });

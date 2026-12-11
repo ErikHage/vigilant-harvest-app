@@ -4,7 +4,7 @@
       <v-col cols="12">
         <v-row>
           <v-col cols="12">
-            <page-title :title="title"/>
+            <fr-page-title :title="title"/>
             <div class="mb-2">
               <span>{{ planting?.plantingId }}</span>
             </div>
@@ -130,7 +130,7 @@ import plantingUtils from '@/utils/plantings';
 import sorting from '@/utils/sorting';
 import { toLocalDate } from '@/utils/dates';
 
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import StartPlantingActionDialog from "@/components/plantings/StartPlantingActionDialog.vue";
 import SplitPlantingActionDialog from "@/components/plantings/SplitPlantingActionDialog.vue";
@@ -168,7 +168,7 @@ export default {
     StartPlantingActionDialog,
     SplitPlantingActionDialog,
     LoadErrors,
-    PageTitle,
+    FrPageTitle,
   },
 
   data() {

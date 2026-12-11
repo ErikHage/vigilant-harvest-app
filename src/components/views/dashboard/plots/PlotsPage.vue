@@ -3,7 +3,7 @@
     <v-row>
 
       <v-col cols="12">
-        <page-title title="Manage Plots"/>
+        <fr-page-title title="Manage Plots"/>
         <v-spacer></v-spacer>
         <load-errors :messages="loadErrors"/>
       </v-col>
@@ -47,7 +47,7 @@
 
 import {mapActions, mapState} from "pinia";
 import {usePlotsStore} from "@/store";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import PlotsTable from "@/components/plots/PlotsTable.vue";
 import UpsertPlotDialog from "@/components/plots/UpsertPlotDialog.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
@@ -58,7 +58,7 @@ export default {
   components: {
     UpsertPlotDialog,
     PlotsTable,
-    PageTitle,
+    FrPageTitle,
     LoadErrors,
   },
 

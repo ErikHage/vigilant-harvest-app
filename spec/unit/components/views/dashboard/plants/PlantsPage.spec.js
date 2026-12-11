@@ -52,7 +52,7 @@ describe('PlantsPage', () => {
     it('loads the plants, the categories and the harvest types', async () => {
         const { wrapper, store } = await mountPage();
 
-        expect(wrapper.find('.page-title').text()).toBe('Manage Plants');
+        expect(wrapper.find('h1').text()).toBe('Manage Plants');
         expect(store.fetchPlants).toHaveBeenCalledTimes(1);
         expect(store.fetchPlantCategories).toHaveBeenCalledTimes(1);
         expect(store.fetchHarvestTypes).toHaveBeenCalledTimes(1);

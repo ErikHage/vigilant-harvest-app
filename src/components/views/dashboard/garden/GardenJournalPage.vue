@@ -2,14 +2,14 @@
   <v-container fluid>
     <v-row>
       <v-col cols="12">
-        <page-title title="Garden Journal">
+        <fr-page-title title="Garden Journal">
           <template #actions>
             <add-journal-entry-dialog
                 :on-submit="handleNewEntry"
                 :on-cancel="() => {}"
             />
           </template>
-        </page-title>
+        </fr-page-title>
         <load-errors :messages="[journalEntriesLoadError]"/>
       </v-col>
     </v-row>
@@ -42,7 +42,7 @@ import dayjs from 'dayjs';
 import {mapActions, mapState} from "pinia";
 
 import {useCommonStore, useJournalStore} from "@/store";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import AddJournalEntryDialog from "@/components/views/dashboard/garden/AddJournalEntryDialog.vue";
 import DayTimeline from "@/components/utils/DayTimeline.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
@@ -54,7 +54,7 @@ export default {
     AddJournalEntryDialog,
     DayTimeline,
     LoadErrors,
-    PageTitle,
+    FrPageTitle,
   },
 
   data() {

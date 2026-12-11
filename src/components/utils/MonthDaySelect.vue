@@ -1,32 +1,32 @@
 <template>
-  <div class="d-flex align-center ga-2">
-    <v-select
+  <fr-inline gap="small" align="start">
+    <fr-select
         v-model="selectedMonth"
-        :items="months"
-        item-title="label"
-        item-value="value"
+        :options="months"
+        option-label="label"
+        option-value="value"
         :label="monthLabel"
-        density="compact"
-        variant="solo"
         style="min-width: 140px"
         @update:model-value="handleMonthChange"
     />
-    <v-select
+    <fr-select
         v-model="selectedDay"
-        :items="days"
+        :options="days"
         :label="dayLabel"
-        density="compact"
-        variant="solo"
         :disabled="!selectedMonth"
         style="min-width: 90px"
         @update:model-value="emitValue"
     />
-  </div>
+  </fr-inline>
 </template>
 
 <script>
+import { FrInline, FrSelect } from "@feral-auth/vue-components";
+
 export default {
   name: 'MonthDaySelect',
+
+  components: { FrInline, FrSelect },
 
   props: {
     modelValue: {

@@ -59,7 +59,7 @@ describe('HarvestStatsPage', () => {
         expect(store.fetchHarvestStats).toHaveBeenCalledWith(2026, 'Plant');
         expect(store.fetchHarvestStats).toHaveBeenCalledWith(2026, 'Planting');
         expect(store.fetchHarvestStats).toHaveBeenCalledTimes(2);
-        expect(wrapper.find('.page-title').text()).toBe('Harvest Stats');
+        expect(wrapper.find('h1').text()).toBe('Harvest Stats');
     });
 
     it("shows the year's totals above the tabs", async () => {

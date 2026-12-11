@@ -2,7 +2,7 @@
   <v-container fluid>
     <v-row>
       <v-col cols="12">
-        <page-title title="Manage Plantings"/>
+        <fr-page-title title="Manage Plantings"/>
         <v-spacer></v-spacer>
         <load-errors :messages="loadErrors"/>
       </v-col>
@@ -58,7 +58,7 @@
 
 import { mapActions, mapState } from "pinia";
 import { useCommonStore, usePlantingsStore, usePlantsStore, usePlotsStore } from "@/store";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import PlantingsTable from "@/components/plantings/PlantingsTable.vue";
 import AddPlantingDialog from "@/components/plantings/AddPlantingDialog.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
@@ -71,7 +71,7 @@ export default {
     LoadErrors,
     AddPlantingDialog,
     PlantingsTable,
-    PageTitle,
+    FrPageTitle,
   },
 
   data: () => ({

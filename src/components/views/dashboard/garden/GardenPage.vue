@@ -2,13 +2,13 @@
   <v-container fluid>
     <v-row>
       <v-col cols="12">
-        <page-title title="Garden Overview">
+        <fr-page-title title="Garden Overview">
           <template #actions>
             <!-- the dialog offers the plots' plantings, so it waits for the first load -->
             <v-btn color="primary" :disabled="!initialized" @click="openAddHarvestDialog">Add Harvests</v-btn>
             <v-btn color="default" @click="toggleShowRetired">{{ showRetired ? "Hide Retired" : "Show Retired" }}</v-btn>
           </template>
-        </page-title>
+        </fr-page-title>
         <load-errors :messages="loadErrors"/>
       </v-col>
     </v-row>
@@ -117,7 +117,7 @@
 import {mapActions, mapState} from "pinia";
 import {useCommonStore, useHarvestsStore, usePlantingsStore, usePlantsStore, usePlotsStore} from "@/store";
 import sorting from "@/utils/sorting";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import HarvestSummary from "@/components/harvests/HarvestSummary.vue";
 import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
 import ConfirmHarvestsDialog from "@/components/garden/ConfirmHarvestsDialog.vue";
@@ -133,7 +133,7 @@ export default {
     DatePickerDialogActivator,
     LoadErrors,
     HarvestSummary,
-    PageTitle,
+    FrPageTitle,
   },
 
   data: () => ({

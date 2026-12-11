@@ -50,7 +50,7 @@ describe('PlantDetailsPage', () => {
     it('shows the plant, with its category and subcategory', async () => {
         const { wrapper } = await mountPage();
 
-        expect(wrapper.find('.page-title').text()).toBe('Provider bush bean');
+        expect(wrapper.find('h1').text()).toBe('Provider bush bean');
         expect(wrapper.text()).toContain('Legumes / Beans');
     });
 

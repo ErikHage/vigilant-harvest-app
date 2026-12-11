@@ -56,7 +56,7 @@ describe('ActivityScheduleDetailsPage', () => {
     it('heads the page with the schedule, its description and how many items it has', async () => {
         const { wrapper } = await mountPage();
 
-        expect(wrapper.find('.page-title').text()).toBe('Tomatoes');
+        expect(wrapper.find('h1').text()).toBe('Tomatoes');
         expect(wrapper.text()).toContain('Feed every two weeks');
         expect(wrapper.findAll('.v-card')[0].text()).toContain('Items2');
     });
@@ -106,7 +106,7 @@ describe('ActivityScheduleDetailsPage', () => {
     it('shows no other schedule while the one in its address loads', async () => {
         const { wrapper } = await mountPage({ routeId: 'schedule-2' });
 
-        expect(wrapper.find('.page-title').exists()).toBe(false);
+        expect(wrapper.find('h1').exists()).toBe(false);
         expect(wrapper.text()).not.toContain('Tomatoes');
     });
 

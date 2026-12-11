@@ -3,7 +3,7 @@
 
     <v-row>
       <v-col cols="12">
-        <page-title title="Harvest Stats"/>
+        <fr-page-title title="Harvest Stats"/>
         <v-spacer></v-spacer>
         <load-errors :messages="loadErrors"/>
       </v-col>
@@ -47,7 +47,7 @@
 
 import {mapActions, mapState} from "pinia";
 import {useCommonStore, useHarvestsStore} from "@/store";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import HarvestStatsCard from "@/components/harvests/HarvestStatsCard.vue";
 import HarvestStatsTab from "@/components/harvests/HarvestStatsTab.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
@@ -64,7 +64,7 @@ export default {
     LoadErrors,
     HarvestStatsCard,
     HarvestStatsTab,
-    PageTitle,
+    FrPageTitle,
   },
 
   data: () => ({

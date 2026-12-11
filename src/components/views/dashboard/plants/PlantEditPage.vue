@@ -12,7 +12,7 @@
 
         <v-row>
           <v-col cols="12">
-            <page-title :title="plant.friendlyName"/>
+            <fr-page-title :title="plant.friendlyName"/>
             <v-spacer/>
             <span>{{ plant.category }}</span>
           </v-col>
@@ -218,7 +218,7 @@
 import {mapActions, mapState} from "pinia";
 import {useActivitySchedulesStore, usePlantsStore} from "@/store";
 import { notify } from "@/store/notifications";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import TextBoxDialog from "@/components/utils/TextBoxDialog.vue";
 import PlantTagsDialog from "@/components/plants/PlantTagsDialog.vue";
@@ -233,7 +233,7 @@ export default {
     PlantTagsDialog,
     TextBoxDialog,
     LoadErrors,
-    PageTitle,
+    FrPageTitle,
   },
 
   data() {

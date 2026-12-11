@@ -43,7 +43,7 @@ describe('PlanningPage', () => {
         const { wrapper, store } = await mountPage();
 
         expect(store.fetchPlanningDetailsByYear).toHaveBeenCalledWith(2026);
-        expect(wrapper.find('.page-title').text()).toBe('Planting Plan - 2026');
+        expect(wrapper.find('h1').text()).toBe('Planting Plan - 2026');
     });
 
     it('shows nothing but the title until the plan loads', async () => {

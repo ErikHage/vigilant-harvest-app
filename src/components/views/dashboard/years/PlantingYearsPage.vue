@@ -2,7 +2,7 @@
   <v-container fluid>
     <v-row>
       <v-col cols="12">
-        <page-title title="Manage Planting Years"/>
+        <fr-page-title title="Manage Planting Years"/>
         <v-spacer></v-spacer>
         <load-errors :messages="loadErrors"/>
       </v-col>
@@ -26,7 +26,7 @@
 
 <script>
 import LoadErrors from "@/components/utils/LoadErrors.vue";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import PlantingsYearsTable from "@/components/years/PlantingYearsTable.vue";
 import {mapActions, mapState} from "pinia";
 import {usePlantingYearsStore} from "@/store";
@@ -37,7 +37,7 @@ export default {
 
   components: {
     PlantingsYearsTable,
-    PageTitle,
+    FrPageTitle,
     LoadErrors,
   },
 

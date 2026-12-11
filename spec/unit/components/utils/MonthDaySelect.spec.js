@@ -1,4 +1,4 @@
-import { VSelect } from 'vuetify/components';
+import { FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import MonthDaySelect from '@/components/utils/MonthDaySelect.vue';
 
@@ -7,7 +7,7 @@ function mountSelect(props) {
 }
 
 function selects(wrapper) {
-    const [month, day] = wrapper.findAllComponents(VSelect);
+    const [month, day] = wrapper.findAllComponents(FrSelect);
     return { month, day };
 }
 
@@ -53,7 +53,7 @@ describe('MonthDaySelect', () => {
     it('disables the day until a month is chosen', async () => {
         const wrapper = mountSelect();
         expect(selects(wrapper).day.props('disabled')).toBe(true);
-        expect(selects(wrapper).day.props('items')).toEqual([]);
+        expect(selects(wrapper).day.props('options')).toEqual([]);
 
         await selects(wrapper).month.setValue('04');
 
@@ -72,7 +72,7 @@ describe('MonthDaySelect', () => {
 
         await selects(wrapper).month.setValue(monthValue);
 
-        const items = selects(wrapper).day.props('items');
+        const items = selects(wrapper).day.props('options');
         expect(items).toHaveLength(days);
         expect(items[0]).toBe('01');
         expect(items[days - 1]).toBe(String(days));

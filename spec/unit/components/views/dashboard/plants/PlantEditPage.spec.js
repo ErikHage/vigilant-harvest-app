@@ -87,7 +87,7 @@ describe('PlantEditPage', () => {
         it('fills the form from the plant', async () => {
             const { wrapper } = await mountPage();
 
-            expect(wrapper.find('.page-title').text()).toBe('Provider bush bean');
+            expect(wrapper.find('h1').text()).toBe('Provider bush bean');
             expect(inputLabelled(wrapper, 'Id').element.value).toBe('plant-1');
             expect(inputLabelled(wrapper, 'Created At').element.value)
                 .toBe(new Date('2026-03-01T13:00:00.000Z').toLocaleString());

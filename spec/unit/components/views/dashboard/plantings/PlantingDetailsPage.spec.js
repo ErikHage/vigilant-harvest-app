@@ -87,7 +87,7 @@ describe('PlantingDetailsPage', () => {
         it('shows the planting: its name, id and status', async () => {
             const { wrapper } = await mountPage();
 
-            expect(wrapper.find('.page-title').text()).toBe('Early beans');
+            expect(wrapper.find('h1').text()).toBe('Early beans');
             expect(wrapper.text()).toContain('planting-1');
             expect(wrapper.find('.v-chip').text()).toBe('PLANTED');
         });
@@ -153,7 +153,7 @@ describe('PlantingDetailsPage', () => {
             const { wrapper } = await mountPage({ planting: null });
 
             await expect(wrapper.vm.refreshData()).resolves.toBeUndefined();
-            expect(wrapper.find('.page-title').text()).toBe('Planting Details');
+            expect(wrapper.find('h1').text()).toBe('Planting Details');
         });
 
         // Comment was rendered without a planting too (backlog B26)

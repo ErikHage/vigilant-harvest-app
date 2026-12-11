@@ -14,14 +14,15 @@ function openDialogs() {
     return openDialogElements().map(element => new DOMWrapper(element));
 }
 
-// A dialog's name: the element its aria-labelledby names, as FrDialog sets
-// it. A raw v-dialog names nothing, so its card's title stands in, until
-// the last one is an FrDialog
+// A dialog's title: the element its aria-labelledby names, as FrDialog sets
+// it, less the subtitle, which FrDialog puts in that element too. A raw
+// v-dialog names nothing, so its card's title stands in, until the last one
+// is an FrDialog
 function nameOf(dialog) {
     const labelledBy = dialog.attributes('aria-labelledby');
     const label = labelledBy ? document.getElementById(labelledBy) : null;
     if (label) {
-        return label.textContent.trim();
+        return (label.querySelector('.v-card-title') ?? label).textContent.trim();
     }
     const cardTitle = dialog.find('.v-card-title');
     return cardTitle.exists() ? cardTitle.text() : '';

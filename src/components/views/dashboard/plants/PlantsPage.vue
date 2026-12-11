@@ -3,7 +3,7 @@
     <v-row>
 
       <v-col cols="12">
-        <page-title title="Manage Plants"/>
+        <fr-page-title title="Manage Plants"/>
         <v-spacer></v-spacer>
         <load-errors :messages="loadErrors"/>
       </v-col>
@@ -49,7 +49,7 @@
 
 import {mapActions, mapState} from "pinia";
 import {usePlantsStore} from "@/store";
-import PageTitle from "@/components/layout/PageTitle.vue";
+import { FrPageTitle } from "@feral-auth/vue-components";
 import PlantsTable from "@/components/plants/PlantsTable.vue";
 import AddPlantDialog from "@/components/plants/AddPlantDialog.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
@@ -60,7 +60,7 @@ export default {
   components: {
     LoadErrors,
     AddPlantDialog,
-    PageTitle,
+    FrPageTitle,
     PlantsTable,
   },
 
