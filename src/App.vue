@@ -31,23 +31,18 @@
     <router-view/>
   </fr-app-shell>
 
-  <!-- Elsewhere (signing on, the login page), only the app's name, and the
-       app's toasts -->
-  <v-app v-else>
-    <v-app-bar>
-      <v-toolbar-title>Vigilant Harvest</v-toolbar-title>
-    </v-app-bar>
-    <v-main>
-      <router-view/>
-    </v-main>
-    <fr-snackbar-queue/>
-  </v-app>
+  <!-- Elsewhere (signing on, the login page), FrAppFrame: the same bar, with
+       the app's name and the theme menu, and the app's toasts. It keeps the
+       theme under FrAppShell's prefix, so both frames show the one picked -->
+  <fr-app-frame v-else title="Feral" subtitle="Vigilant Harvest" storage-prefix="vigilant-harvest">
+    <router-view/>
+  </fr-app-frame>
 </template>
 
 <script>
 import { nextTick } from "vue";
 import { mapActions, mapState } from "pinia";
-import { FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem, FrSnackbarQueue } from "@feral-auth/vue-components";
+import { FrAppFrame, FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem } from "@feral-auth/vue-components";
 import {
   useActivitySchedulesStore,
   useAuthenticationStore,
@@ -64,7 +59,7 @@ import { activeViewFor, crumbsFor, sectionsFor } from "@/utils/navigation";
 export default {
   name: 'App',
 
-  components: { FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem, FrSnackbarQueue },
+  components: { FrAppFrame, FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem },
 
   computed: {
     // The frame follows the route, not the store: the guard lets only

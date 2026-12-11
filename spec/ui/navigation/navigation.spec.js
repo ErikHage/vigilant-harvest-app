@@ -108,21 +108,21 @@ test.describe('On a phone', () => {
     });
 
     // As the desktop layout does (backlog A12)
-    test('the app bar offers nothing to someone signed out', async ({ loginPage }) => {
+    test('the app bar offers only the theme menu to someone signed out', async ({ loginPage }) => {
         await loginPage.open();
         await loginPage.checkIsShown();
 
-        await loginPage.appBar.checkOffersNothingSignedOut();
+        await loginPage.appBar.checkOffersOnlyTheThemeMenu();
         await loginPage.nav.checkIsAbsent();
     });
 });
 
 test.describe('On a desktop', () => {
-    test('the app bar offers nothing to someone signed out', async ({ loginPage }) => {
+    test('the app bar offers only the theme menu to someone signed out', async ({ loginPage }) => {
         await loginPage.open();
         await loginPage.checkIsShown();
 
-        await loginPage.appBar.checkOffersNothingSignedOut();
+        await loginPage.appBar.checkOffersOnlyTheThemeMenu();
         await loginPage.nav.checkIsAbsent();
     });
 });

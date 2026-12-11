@@ -30,14 +30,14 @@ export function createAppBar(world, driver) {
         },
 
         /**
-         * Signed out, the bar offers nothing but the app's name, on a desktop
-         * or a phone. Check where the browser is first, so the page has
-         * settled. No parameters.
+         * Signed out, the bar offers nothing but the app's name and the theme
+         * menu, on a desktop or a phone. Check where the browser is first, so
+         * the page has settled. No parameters.
          */
-        async checkOffersNothingSignedOut(...args) {
+        async checkOffersOnlyTheThemeMenu(...args) {
             parseDslArgs(args, {});
 
-            await driver.offersOnlyTheTitle();
+            await driver.offersOnlyTheThemeMenu();
         },
     };
 }

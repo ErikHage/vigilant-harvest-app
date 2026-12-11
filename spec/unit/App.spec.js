@@ -65,13 +65,16 @@ describe('App', () => {
     });
 
     describe('off the pages that need someone signed on', () => {
-        it("shows only the app's name: no drawer, and no buttons", async () => {
+        // FrAppFrame, named as FrAppShell is, keeping the theme under its prefix
+        it("runs in FrAppFrame, with the app's name and the theme menu alone: no drawer", async () => {
             const { wrapper } = await mountApp({ showAppBar: false, path: '/' });
+            const frame = wrapper.findComponent({ name: 'FrAppFrame' });
 
-            expect(wrapper.find('.v-toolbar-title').text()).toBe('Vigilant Harvest');
+            expect(frame.props()).toMatchObject({ title: 'Feral', subtitle: 'Vigilant Harvest', storagePrefix: 'vigilant-harvest' });
+            expect(wrapper.find('header').text()).toContain('Vigilant Harvest');
             expect(wrapper.findComponent({ name: 'FrAppShell' }).exists()).toBe(false);
             expect(wrapper.find('nav').exists()).toBe(false);
-            expect(wrapper.find('.v-app-bar').findAll('button')).toHaveLength(0);
+            expect(wrapper.find('header').findAll('button').map(button => button.attributes('aria-label'))).toEqual(['Theme']);
             expect(wrapper.find('.fr-breadcrumbs').exists()).toBe(false);
         });
 
@@ -84,7 +87,7 @@ describe('App', () => {
         it('shows the page in the main area', async () => {
             const { wrapper } = await mountApp({ showAppBar: false, path: '/' });
 
-            expect(wrapper.find('main.v-main').text()).toBe('the page at /');
+            expect(wrapper.find('main#app-main').text()).toBe('the page at /');
         });
 
         // A failed sign-on comes back to the login page, and says so here
@@ -257,7 +260,7 @@ describe('App', () => {
             await router.push('/');
             await flushPromises();
             expect(wrapper.findComponent({ name: 'FrAppShell' }).exists()).toBe(false);
-            expect(wrapper.find('.v-toolbar-title').text()).toBe('Vigilant Harvest');
+            expect(wrapper.findComponent({ name: 'FrAppFrame' }).exists()).toBe(true);
         });
     });
 

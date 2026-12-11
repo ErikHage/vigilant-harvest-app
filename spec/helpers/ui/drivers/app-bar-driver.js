@@ -6,7 +6,8 @@ const logout = /\/logout$/;
 
 /**
  * The bar across the top of every page, as Playwright sees it: FrAppShell's
- * toolbar once someone is signed on, the app's name alone otherwise. Signed
+ * toolbar once someone is signed on, FrAppFrame's name and theme menu
+ * otherwise. Signed
  * on, it shows the chosen year in its middle, and Logout is in the user's
  * menu, behind their initials. The Menu button that `nav` presses on a phone
  * is here too.
@@ -18,6 +19,7 @@ export function createAppBarDriver(page, serviceCalls) {
     // Vuetify's toolbar titles have no role; the year's has its own class
     const year = bar.locator('.planting-year');
     const anyControl = bar.getByRole('link').or(bar.getByRole('button'));
+    const themeMenuButton = bar.getByRole('button', { name: 'Theme', exact: true });
 
     return {
         async logOut() {
@@ -49,17 +51,20 @@ export function createAppBarDriver(page, serviceCalls) {
         },
 
         /**
-         * Signed out: the app's name, and no links or buttons. Reads the
-         * controls once, without retrying: a retrying check would pass while
-         * the page is still rendering. Call it after a step that proves the
-         * page has settled.
+         * Signed out: the app's name, Feral over Vigilant Harvest, and the
+         * theme menu as its one link or button. Reads the controls once,
+         * without retrying: a retrying check would pass while the page is
+         * still rendering. Call it after a step that proves the page has
+         * settled.
          */
-        async offersOnlyTheTitle() {
+        async offersOnlyTheThemeMenu() {
             const what = `the app bar, signed out, ${page.viewportSize()?.width}px wide`;
 
-            await expectText(bar, 'Vigilant Harvest', what);
+            await expectText(bar, /^\s*Feral\s*Vigilant Harvest\s*$/, what);
             const count = await anyControl.count();
-            expectThat(count === 0, 'no links or buttons', `${count}`, what);
+            const themeMenus = await themeMenuButton.count();
+            expectThat(count === 1 && themeMenus === 1, 'the theme menu alone',
+                `${count} links or buttons, ${themeMenus} of them the theme menu`, what);
         },
     };
 }
