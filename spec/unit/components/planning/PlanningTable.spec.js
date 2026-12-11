@@ -1,5 +1,6 @@
 import { mountWithPlugins } from '../../../helpers/mount';
 import { tableHeaders, tableRows } from '../../../helpers/tables';
+import { FrText } from '@feral-auth/vue-components';
 import PlanningTable from '@/components/planning/PlanningTable.vue';
 
 // Planning items as GET /planning/:year sends them. plannedActionDay is a day
@@ -23,7 +24,7 @@ function mountTable(props = {}) {
 // The days-until cell of a row with `days` to go, or with no action day
 const daysUntil = days => mountTable({
     items: [{ ...items[0], plannedActionDay: days === undefined ? undefined : TODAY_NUMBER + days }],
-}).wrapper.find('tbody td:nth-child(4) span');
+}).wrapper.find('tbody td:nth-child(4)').findComponent(FrText);
 
 describe('PlanningTable', () => {
     beforeEach(() => {
@@ -62,20 +63,20 @@ describe('PlanningTable', () => {
     });
 
     it.each([
-        [undefined, 'text-grey'],
-        [-5, 'text-error'],
-        [0, 'text-error'],
-        [7, 'text-warning'],
-        [30, 'text-primary'],
-        [31, 'text-success'],
+        [undefined, 'grey'],
+        [-5, 'danger'],
+        [0, 'danger'],
+        [7, 'warning'],
+        [30, 'primary'],
+        [31, 'success'],
     ])('colours %s days until as %s', (days, colour) => {
-        expect(daysUntil(days).classes()).toEqual([colour]);
+        expect(daysUntil(days).props('color')).toBe(colour);
     });
 
     it("goes to a planting's details from its magnifier", async () => {
         const { wrapper, $router } = mountTable();
 
-        await wrapper.findAll('.mdi-magnify')[1].trigger('click');
+        await wrapper.find('button[aria-label="Open Sungold"]').trigger('click');
 
         expect($router.push).toHaveBeenCalledWith({ name: 'PlantingDetailsPage', params: { plantingId: 'planting-2' } });
     });

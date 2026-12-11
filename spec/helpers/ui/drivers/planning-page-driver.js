@@ -11,8 +11,8 @@ const daysUntil = day => daysBetween(todayInNewYork(), day);
  */
 export function createPlanningPageDriver(page) {
     const main = page.getByRole('main');
-    const chips = main.locator('.v-card-title .v-chip');
-    const rows = main.locator('.v-window-item--active tbody tr');
+    const chips = main.locator('.fr-chip');
+    const rows = main.getByRole('tabpanel').locator('tbody tr');
 
     async function listsIn(tab, plantings, actionDayOf) {
         await main.getByRole('tab', { name: tab }).click();
@@ -66,7 +66,7 @@ export function createPlanningPageDriver(page) {
 
         /** Opens the planting from its row in the tab shown. */
         async openPlanting({ name }) {
-            await rows.filter({ hasText: name }).locator('.mdi-magnify').click();
+            await rows.filter({ hasText: name }).getByRole('button', { name: `Open ${name}`, exact: true }).click();
         },
     };
 }

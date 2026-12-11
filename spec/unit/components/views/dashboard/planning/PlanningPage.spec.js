@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
-import { VChip } from 'vuetify/components';
+import { FrChip } from '@feral-auth/vue-components';
 import PlanningPage from '@/components/views/dashboard/planning/PlanningPage.vue';
 import PlanningTable from '@/components/planning/PlanningTable.vue';
 import { usePlanningStore } from '@/store';
@@ -32,7 +32,7 @@ async function mountPage({ plantingYear = 2026, today = '2026-04-10', state = {}
     return { wrapper, store };
 }
 
-const chips = wrapper => wrapper.findAllComponents(VChip).map(chip => [chip.text(), chip.props('color')]);
+const chips = wrapper => wrapper.findAllComponents(FrChip).map(chip => [chip.text(), chip.props('color')]);
 
 describe('PlanningPage', () => {
     afterEach(() => {
@@ -49,7 +49,7 @@ describe('PlanningPage', () => {
     it('shows nothing but the title until the plan loads', async () => {
         const { wrapper } = await mountPage({ state: { planningDetails: null } });
 
-        expect(wrapper.findAllComponents(VChip)).toHaveLength(0);
+        expect(wrapper.findAllComponents(FrChip)).toHaveLength(0);
         expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(0);
     });
 
@@ -81,9 +81,9 @@ describe('PlanningPage', () => {
         ['2026-04-17', '30 days until planting!', 'primary'],
         ['2026-05-10', '7 days until planting!', 'warning'],
         ['2026-05-16', '1 day until planting!', 'warning'],
-        ['2026-05-17', 'Planting day is today!', 'error'],
-        ['2026-05-18', 'Planting day was 1 day ago', 'error'],
-        ['2026-05-20', 'Planting day was 3 days ago', 'error'],
+        ['2026-05-17', 'Planting day is today!', 'danger'],
+        ['2026-05-18', 'Planting day was 1 day ago', 'danger'],
+        ['2026-05-20', 'Planting day was 3 days ago', 'danger'],
     ])('on %s, says "%s", in %s', async (today, countdown, colour) => {
         const { wrapper } = await mountPage({ today });
 
@@ -100,15 +100,16 @@ describe('PlanningPage', () => {
     it('lists what to start, by sowing day, and what to plant, by planting day', async () => {
         const { wrapper } = await mountPage();
 
-        expect(wrapper.findAll('.v-tab').map(tab => tab.text())).toEqual(['To Start', 'To Plant']);
-        // The To Plant table renders once its tab is chosen
+        expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['To Start', 'To Plant']);
+        // Only the chosen tab's table is mounted
         expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(1);
         expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toStart, year: 2026, actionDayTitle: 'Sowing Day' });
 
-        await wrapper.findAll('.v-tab')[1].trigger('click');
+        await wrapper.findAll('[role="tab"]')[1].trigger('click');
         await flushPromises();
 
-        expect(wrapper.findAllComponents(PlanningTable)[1].props()).toMatchObject({ items: toPlant, year: 2026, actionDayTitle: 'Planting Day' });
+        expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(1);
+        expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toPlant, year: 2026, actionDayTitle: 'Planting Day' });
     });
 
     it("shows the planning store's load error", async () => {

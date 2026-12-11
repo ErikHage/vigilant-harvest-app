@@ -1,12 +1,12 @@
 <template>
-  <v-table density="compact">
+  <fr-table>
     <thead>
     <tr>
       <!-- TODO add target planting date override, planned sow?, planned transplant? -->
-      <th class="text-left">Planting Name</th>
-      <th class="text-left">Plant Name</th>
-      <th class="text-left">{{ actionDayTitle }}</th>
-      <th class="text-left">Days Until</th>
+      <th>Planting Name</th>
+      <th>Plant Name</th>
+      <th>{{ actionDayTitle }}</th>
+      <th>Days Until</th>
       <th></th>
     </tr>
     </thead>
@@ -19,22 +19,25 @@
         {{ formatActionDate(item) }}
       </td>
       <td>
-        <span :class="daysUntilActionColor(daysUntilAction(item))">
+        <fr-text variant="inherit" :color="daysUntilActionColor(daysUntilAction(item))">
           {{ daysUntilAction(item) ?? '—' }}
-        </span>
+        </fr-text>
       </td>
       <td>
-        <v-icon @click="goToPlantingDetailsPage(item.plantingId)">mdi-magnify</v-icon>
+        <fr-icon-btn icon="mdi-magnify" :label="`Open ${item.plantingName}`" @click="goToPlantingDetailsPage(item.plantingId)"/>
       </td>
     </tr>
     </tbody>
-  </v-table>
+  </fr-table>
 </template>
 
 <script>
+import { FrIconBtn, FrTable, FrText } from '@feral-auth/vue-components';
 import { dayOfYearIn, daysFromToday } from '@/utils/dates';
 
 export default {
+  components: { FrIconBtn, FrTable, FrText },
+
   props: {
     items: {
       type: Array,
@@ -65,11 +68,11 @@ export default {
     },
 
     daysUntilActionColor(days) {
-      if (days == null) return 'text-grey';
-      if (days <= 0) return 'text-error';
-      if (days <= 7) return 'text-warning';
-      if (days <= 30) return 'text-primary';
-      return 'text-success';
+      if (days == null) return 'grey';
+      if (days <= 0) return 'danger';
+      if (days <= 7) return 'warning';
+      if (days <= 30) return 'primary';
+      return 'success';
     },
 
     goToPlantingDetailsPage(plantingId) {
