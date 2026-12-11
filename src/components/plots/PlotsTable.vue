@@ -1,42 +1,41 @@
 <template>
-  <v-card>
-    <v-card-text>
-      <v-table density="compact" height="50vh">
-        <thead>
-        <tr>
-          <th>Name</th>
-          <th>Length</th>
-          <th>Width</th>
-          <th>Type</th>
-          <th>Active</th>
-          <th>Actions</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr v-for="plot in filteredPlots" :key="plot.plotId">
-          <td>{{ plot.friendlyName }}</td>
-          <td>{{ plot.lengthInInches }}</td>
-          <td>{{ plot.widthInInches }}</td>
-          <td>{{ plot.plotType }}</td>
-          <td>{{ plot.isActive ? 'Y' : 'N' }}</td>
-          <td>
-            <v-icon small @click="onEditClicked(plot)">mdi-pencil</v-icon>
-          </td>
-        </tr>
-        </tbody>
-      </v-table>
-    </v-card-text>
-  </v-card>
-  <div class="mt-4">
-    <span> {{ filteredPlots.length }} of {{ plots.length }} plots</span>
-  </div>
+  <fr-stack>
+    <fr-table height="50vh">
+      <thead>
+      <tr>
+        <th>Name</th>
+        <th>Length</th>
+        <th>Width</th>
+        <th>Type</th>
+        <th>Active</th>
+        <th>Actions</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr v-for="plot in filteredPlots" :key="plot.plotId">
+        <td>{{ plot.friendlyName }}</td>
+        <td>{{ plot.lengthInInches }}</td>
+        <td>{{ plot.widthInInches }}</td>
+        <td>{{ plot.plotType }}</td>
+        <td>{{ plot.isActive ? 'Y' : 'N' }}</td>
+        <td>
+          <fr-icon-btn icon="mdi-pencil" :label="`Edit ${plot.friendlyName}`" size="small" @click="onEditClicked(plot)"/>
+        </td>
+      </tr>
+      </tbody>
+    </fr-table>
+    <fr-text>{{ filteredPlots.length }} of {{ plots.length }} plots</fr-text>
+  </fr-stack>
 </template>
 
 <script>
+import { FrIconBtn, FrStack, FrTable, FrText } from "@feral-auth/vue-components";
 import sorting from "@/utils/sorting";
 
 export default {
   name: 'PlotsTable',
+
+  components: { FrIconBtn, FrStack, FrTable, FrText },
 
   props: {
     plots: {

@@ -61,7 +61,7 @@ describe('PlotsPage', () => {
     it("opens the dialog to edit a row's plot", async () => {
         const { wrapper } = await mountPage();
 
-        await wrapper.findAll('tbody tr')[0].find('.mdi-pencil').trigger('click');
+        await buttonLabelled(wrapper, 'Edit North bed').trigger('click');
         await flushPromises();
 
         expect(findDialog('Edit Plot')).toBeDefined();
@@ -70,14 +70,14 @@ describe('PlotsPage', () => {
 
     it('saves the plot, closes the dialog, and reloads', async () => {
         const { wrapper, store } = await mountPage();
-        await wrapper.findAll('tbody tr')[0].find('.mdi-pencil').trigger('click');
+        await buttonLabelled(wrapper, 'Edit North bed').trigger('click');
         await flushPromises();
 
         await buttonLabelled(dialogTitled('Edit Plot'), 'Update').trigger('click');
         await flushPromises();
 
         expect(store.upsertPlot).toHaveBeenCalledWith(plots[0]);
-        expect(document.querySelector('.v-overlay--active')).toBeNull();
+        expect(findDialog('Edit Plot')).toBeUndefined();
         expect(wrapper.findComponent(UpsertPlotDialog).props('plot')).toBeNull();
         expect(store.fetchPlots).toHaveBeenCalledTimes(2);
     });
@@ -85,7 +85,7 @@ describe('PlotsPage', () => {
     it('keeps the dialog open, with the edit, and says why, when the save fails', async () => {
         const { wrapper, store } = await mountPage();
         store.upsertPlot.mockRejectedValue(apiError(400, serviceErrorBody(400, 'friendlyName must be at most 255 characters')));
-        await wrapper.findAll('tbody tr')[0].find('.mdi-pencil').trigger('click');
+        await buttonLabelled(wrapper, 'Edit North bed').trigger('click');
         await flushPromises();
         await inputLabelled(dialogTitled('Edit Plot'), 'Name').setValue('North bed, by the fence');
 
@@ -99,13 +99,13 @@ describe('PlotsPage', () => {
 
     it('closes the dialog, and forgets the plot, on Cancel', async () => {
         const { wrapper } = await mountPage();
-        await wrapper.findAll('tbody tr')[0].find('.mdi-pencil').trigger('click');
+        await buttonLabelled(wrapper, 'Edit North bed').trigger('click');
         await flushPromises();
 
         await buttonLabelled(dialogTitled('Edit Plot'), 'Cancel').trigger('click');
         await flushPromises();
 
-        expect(document.querySelector('.v-overlay--active')).toBeNull();
+        expect(findDialog('Edit Plot')).toBeUndefined();
         expect(wrapper.findComponent(UpsertPlotDialog).props('plot')).toBeNull();
     });
 

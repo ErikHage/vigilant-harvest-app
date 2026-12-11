@@ -13,6 +13,7 @@ export function createPlotsPageDriver(page) {
     // The table lists every plot, unpaged, in a scrolling box
     const rows = main.getByRole('table').getByRole('row').filter({ has: page.getByRole('cell') });
     const rowOf = name => rows.filter({ has: page.getByRole('cell', { name, exact: true }) });
+    const editButtonOf = name => rowOf(name).getByRole('button', { name: `Edit ${name}`, exact: true });
     // Under the table: "<shown> of <all> plots"
     const count = main.getByText(/^\d+ of \d+ plots$/);
 
@@ -56,15 +57,15 @@ export function createPlotsPageDriver(page) {
         },
 
         /**
-         * Opens the plot's Edit dialog by its row's pencil, which is named only
-         * by its glyph, gives it `edited`'s details, and clicks Update.
+         * Opens the plot's Edit dialog by its row's pencil, the button "Edit
+         * <name>", gives it `edited`'s details, and clicks Update.
          */
         async editPlot(formerName, edited) {
             const what = `editing the plot ${formerName}`;
 
             await search.fill(formerName);
             await expectVisible(rowOf(formerName), what);
-            await rowOf(formerName).locator('.mdi-pencil').click();
+            await editButtonOf(formerName).click();
             await fillIn('Edit Plot', edited);
             await dialog.getByRole('button', { name: 'Update' }).click();
             await expectHidden(dialog, what);
@@ -77,7 +78,7 @@ export function createPlotsPageDriver(page) {
         async tryToEditPlot(formerName, edited) {
             await search.fill(formerName);
             await expectVisible(rowOf(formerName), `editing the plot ${formerName}`);
-            await rowOf(formerName).locator('.mdi-pencil').click();
+            await editButtonOf(formerName).click();
             await fillIn('Edit Plot', edited);
             await dialog.getByRole('button', { name: 'Update' }).click();
         },

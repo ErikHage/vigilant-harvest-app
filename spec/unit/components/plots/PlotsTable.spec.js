@@ -1,4 +1,5 @@
 import { mountWithPlugins } from '../../../helpers/mount';
+import { buttonLabelled } from '../../../helpers/fields';
 import { tableHeaders, tableRows } from '../../../helpers/tables';
 import PlotsTable from '@/components/plots/PlotsTable.vue';
 
@@ -55,7 +56,7 @@ describe('PlotsTable', () => {
     it("calls onEditClicked with the row's plot", async () => {
         const wrapper = mountTable();
 
-        await wrapper.findAll('tbody tr')[1].find('.mdi-pencil').trigger('click');
+        await buttonLabelled(wrapper, 'Edit North bed').trigger('click');
 
         expect(wrapper.props('onEditClicked')).toHaveBeenCalledWith(expect.objectContaining({ plotId: 'plot-2' }));
     });

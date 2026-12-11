@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import { VSelect } from 'vuetify/components';
+import { FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { buttonLabelled, inputLabelled } from '../../../helpers/fields';
 import { dialogTitled, findDialog } from '../../../helpers/dialogs';
@@ -16,7 +16,7 @@ async function mountDialog(props) {
     return wrapper;
 }
 
-const typeSelect = wrapper => wrapper.findComponent(VSelect);
+const typeSelect = wrapper => wrapper.findComponent(FrSelect);
 
 describe('UpsertPlotDialog', () => {
     it('is open while show is true', async () => {
@@ -32,7 +32,7 @@ describe('UpsertPlotDialog', () => {
     it('offers the four plot types', async () => {
         const wrapper = await mountDialog();
 
-        expect(typeSelect(wrapper).props('items')).toEqual(['Bed', 'Raised Bed', 'Planter', 'Tree']);
+        expect(typeSelect(wrapper).props('options')).toEqual(['Bed', 'Raised Bed', 'Planter', 'Tree']);
     });
 
     describe('with no plot', () => {

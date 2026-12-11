@@ -1,37 +1,23 @@
 <template>
-  <v-container fluid>
-    <v-row>
+  <fr-page title="Manage Plots">
+    <load-errors :messages="loadErrors"/>
 
-      <v-col cols="12">
-        <fr-page-title title="Manage Plots"/>
-        <v-spacer></v-spacer>
-        <load-errors :messages="loadErrors"/>
-      </v-col>
+    <fr-card>
+      <fr-stack>
+        <!-- end: the buttons line up with the field, under its label -->
+        <fr-inline align="end">
+          <fr-text-field v-model="searchFilter" label="Search..." clearable/>
+          <fr-btn @click="openDialog()">Add</fr-btn>
+          <fr-btn color="warning" @click="refreshData">Refresh</fr-btn>
+        </fr-inline>
 
-      <v-col cols="12">
-        <v-sheet class="pa-4">
-          <div class="d-flex">
-            <v-text-field
-                v-model="searchFilter"
-                label="Search..."
-                class="search-bar"
-                variant="solo"
-                density="compact"
-                clearable
-            />
-
-            <v-btn class="mx-4" color="primary" @click="openDialog()">Add</v-btn>
-            <v-btn color="warning" @click="refreshData">Refresh</v-btn>
-          </div>
-
-          <plots-table
-              :plots="plots"
-              :search-filter="searchFilter"
-              :on-edit-clicked="openDialog"
-          />
-        </v-sheet>
-      </v-col>
-    </v-row>
+        <plots-table
+            :plots="plots"
+            :search-filter="searchFilter"
+            :on-edit-clicked="openDialog"
+        />
+      </fr-stack>
+    </fr-card>
 
     <upsert-plot-dialog
         :show="dialog"
@@ -39,15 +25,14 @@
         :on-submit="savePlot"
         :on-cancel="closeDialog"
     />
-
-  </v-container>
+  </fr-page>
 </template>
 
 <script>
 
 import {mapActions, mapState} from "pinia";
 import {usePlotsStore} from "@/store";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import { FrBtn, FrCard, FrInline, FrPage, FrStack, FrTextField } from "@feral-auth/vue-components";
 import PlotsTable from "@/components/plots/PlotsTable.vue";
 import UpsertPlotDialog from "@/components/plots/UpsertPlotDialog.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
@@ -58,7 +43,12 @@ export default {
   components: {
     UpsertPlotDialog,
     PlotsTable,
-    FrPageTitle,
+    FrBtn,
+    FrCard,
+    FrInline,
+    FrPage,
+    FrStack,
+    FrTextField,
     LoadErrors,
   },
 
