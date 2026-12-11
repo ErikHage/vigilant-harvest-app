@@ -8,14 +8,14 @@ const exactly = text => new RegExp(`^\\s*${escaped(text)}\\s*$`);
  * the days with records, newest first, with `...` between days apart, and
  * the chosen day under a heading between Older and Newer. One to a page.
  *
- * Its rows are plain elements with no role (the app isn't used with a screen
- * reader), so they are found by class: `.timeline-entry`, `.gap` and
- * `.selected`.
+ * It is FrDiary: its days are the list items of the list named Days, a gap
+ * is a `...` item, and the day shown is the one marked `aria-current`. The
+ * day's heading is in `.fr-diary__page`.
  */
 export function createDayTimelineDriver(page) {
     const main = page.getByRole('main');
-    const rows = main.locator('.timeline-entry');
-    const heading = main.locator('.content-column').getByRole('heading', { level: 2 });
+    const rows = main.getByRole('list', { name: 'Days', exact: true }).getByRole('listitem');
+    const heading = main.locator('.fr-diary__page').getByRole('heading', { level: 2 });
 
     return {
         /** The timeline lists these, in order: days, `YYYY-MM-DD`, and `...` where it marks a gap. */
@@ -25,14 +25,14 @@ export function createDayTimelineDriver(page) {
 
         /** The timeline lists these days, `YYYY-MM-DD`, in order, leaving out its gaps. */
         async listsDaysLeavingOutGaps(days) {
-            await expectText(main.locator('.timeline-entry:not(.gap)'), days, 'the timeline, without its gaps');
+            await expectText(rows.filter({ hasNotText: exactly('...') }), days, 'the timeline, without its gaps');
         },
 
         /** `day`, `YYYY-MM-DD`, is the one chosen in the timeline, and the one shown. */
         async showsDay(day) {
             const what = `the timeline, showing ${day}`;
 
-            await expectText(main.locator('.timeline-entry.selected'), day, what);
+            await expectText(rows.and(main.locator('[aria-current="true"]')), day, what);
             await expectText(heading, day, what);
         },
 

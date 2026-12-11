@@ -9,8 +9,9 @@
     </v-row>
 
     <!-- the harvests wait for the load, so nothing shows from a year left in the store -->
-    <day-timeline
+    <fr-diary
         v-model="selectedDay"
+        fill
         :records="loaded ? hydratedHarvests : []"
         :date-of="harvest => harvest.harvestDate"
     >
@@ -72,7 +73,7 @@
       <template #empty>
         <div v-if="loaded" class="pa-4">No harvests in {{ plantingYear }}.</div>
       </template>
-    </day-timeline>
+    </fr-diary>
 
     <edit-harvests-dialog
         :show="editHarvestsDialog"
@@ -89,9 +90,8 @@
 import {mapActions, mapState} from "pinia";
 
 import {useCommonStore, useHarvestsStore, usePlantingsStore, usePlantsStore} from "@/store";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import { FrDiary, FrPageTitle } from "@feral-auth/vue-components";
 import EditHarvestsDialog from "@/components/harvests/EditHarvestsDialog.vue";
-import DayTimeline from "@/components/utils/DayTimeline.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import harvestUtils from "@/utils/harvest-utils";
 
@@ -99,8 +99,8 @@ export default {
   name: 'HarvestsPage',
 
   components: {
+    FrDiary,
     FrPageTitle,
-    DayTimeline,
     EditHarvestsDialog,
     LoadErrors,
   },

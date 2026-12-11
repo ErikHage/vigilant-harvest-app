@@ -14,8 +14,9 @@
       </v-col>
     </v-row>
 
-    <day-timeline
+    <fr-diary
         v-model="selectedDay"
+        fill
         :records="journalEntries"
         :date-of="entry => entry.entryDate"
     >
@@ -33,7 +34,7 @@
       <template #empty>
         <p>No entry selected.</p>
       </template>
-    </day-timeline>
+    </fr-diary>
   </v-container>
 </template>
 
@@ -42,9 +43,8 @@ import dayjs from 'dayjs';
 import {mapActions, mapState} from "pinia";
 
 import {useCommonStore, useJournalStore} from "@/store";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import { FrDiary, FrPageTitle } from "@feral-auth/vue-components";
 import AddJournalEntryDialog from "@/components/views/dashboard/garden/AddJournalEntryDialog.vue";
-import DayTimeline from "@/components/utils/DayTimeline.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 
 export default {
@@ -52,8 +52,8 @@ export default {
 
   components: {
     AddJournalEntryDialog,
-    DayTimeline,
     LoadErrors,
+    FrDiary,
     FrPageTitle,
   },
 

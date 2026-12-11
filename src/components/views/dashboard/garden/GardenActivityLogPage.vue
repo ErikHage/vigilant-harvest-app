@@ -28,8 +28,9 @@
         hide-details
     ></v-select>
 
-    <day-timeline
+    <fr-diary
         v-model="selectedDay"
+        fill
         :records="filteredActivityLogEntries"
         :date-of="entry => entry.entryDate"
     >
@@ -51,7 +52,7 @@
       <template #empty>
         <p>No activities logged in {{ plantingYear }}.</p>
       </template>
-    </day-timeline>
+    </fr-diary>
   </v-container>
 </template>
 
@@ -60,9 +61,8 @@ import dayjs from 'dayjs';
 import {mapActions, mapState} from "pinia";
 
 import {useActivityLogStore, useCommonStore} from "@/store";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import { FrDiary, FrPageTitle } from "@feral-auth/vue-components";
 import AddActivityLogEntryDialog from "@/components/views/dashboard/garden/AddActivityLogEntryDialog.vue";
-import DayTimeline from "@/components/utils/DayTimeline.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 
 // An entry's type matches a filter whatever its case: older entries were
@@ -74,8 +74,8 @@ export default {
 
   components: {
     AddActivityLogEntryDialog,
-    DayTimeline,
     LoadErrors,
+    FrDiary,
     FrPageTitle,
   },
 

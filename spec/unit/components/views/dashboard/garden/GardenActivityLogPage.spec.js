@@ -7,6 +7,7 @@ import { useActivityLogStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { httpError } from '../../../../../helpers/http-errors';
 import { loadErrorsShown } from '../../../../../helpers/load-errors';
+import { chosenDay, dayInDiary, diaryDays } from '../../../../../helpers/diary';
 
 // An entry as the service sends it. entryDate is the user's wall-clock time,
 // with no timezone; the audit fields are UTC instants
@@ -42,8 +43,8 @@ async function mountPage({ state = {} } = {}) {
 }
 
 const filter = wrapper => wrapper.findComponent(VSelect);
-const timeline = wrapper => wrapper.findAll('.timeline-entry').map(item => item.text());
-const selected = wrapper => wrapper.find('.timeline-entry.selected').text();
+const timeline = wrapper => diaryDays(wrapper);
+const selected = wrapper => chosenDay(wrapper);
 // Each entry of the day shown: its type, as a chip, then its sub-type and
 // its comments, each if any
 const shownEntries = wrapper => wrapper.findAll('.activity-entry').map(entry => [
@@ -53,7 +54,7 @@ const shownEntries = wrapper => wrapper.findAll('.activity-entry').map(entry => 
 ]);
 
 async function clickDay(wrapper, day) {
-    await wrapper.findAll('.timeline-entry').find(item => item.text() === day).trigger('click');
+    await dayInDiary(wrapper, day).trigger('click');
     await flushPromises();
 }
 
@@ -105,7 +106,7 @@ describe('GardenActivityLogPage', () => {
         const { wrapper } = await mountPage({ state: { activityLogEntries: [] } });
 
         expect(timeline(wrapper)).toEqual([]);
-        expect(wrapper.find('.content-column').text()).toBe('No activities logged in 2026.');
+        expect(wrapper.find('.fr-diary__page').text()).toBe('No activities logged in 2026.');
     });
 
     it("offers the store's activity types as a filter, and to the dialog", async () => {
@@ -138,7 +139,7 @@ describe('GardenActivityLogPage', () => {
         await flushPromises();
 
         expect(timeline(wrapper)).toEqual([]);
-        expect(wrapper.find('.content-column').text()).toBe('No activities logged in 2026.');
+        expect(wrapper.find('.fr-diary__page').text()).toBe('No activities logged in 2026.');
     });
 
     it("saves a new entry with the year, reloads, and shows the entry's day", async () => {

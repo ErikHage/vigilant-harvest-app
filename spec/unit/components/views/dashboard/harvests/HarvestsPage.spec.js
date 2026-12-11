@@ -13,6 +13,7 @@ import { aPlanting } from '../../../../../helpers/plantings';
 import { aHarvest, filedOn, harvestTypes } from '../../../../../helpers/harvests';
 import { serviceErrorBody } from '../../../../../helpers/http-errors';
 import { loadErrorsShown } from '../../../../../helpers/load-errors';
+import { chosenDay, dayInDiary, diaryDays } from '../../../../../helpers/diary';
 
 const bean = aPlant();
 const tomato = aPlant({ plantId: 'plant-2', friendlyName: 'Sungold tomato' });
@@ -53,8 +54,8 @@ async function mountPage({ state = {}, errorHandler, beforeMount = () => {} } = 
     return { wrapper, ...stores };
 }
 
-const timeline = wrapper => wrapper.findAll('.timeline-entry').map(entry => entry.text());
-const selected = wrapper => wrapper.find('.timeline-entry.selected').text();
+const timeline = wrapper => diaryDays(wrapper);
+const selected = wrapper => chosenDay(wrapper);
 
 // Each plant harvested on the selected day, with its totals by type
 const plantGroups = wrapper => wrapper.findAll('.chip-row').map(group => [
@@ -63,7 +64,7 @@ const plantGroups = wrapper => wrapper.findAll('.chip-row').map(group => [
 ]);
 
 async function clickDay(wrapper, day) {
-    await wrapper.findAll('.timeline-entry').find(entry => entry.text() === day).trigger('click');
+    await dayInDiary(wrapper, day).trigger('click');
     await flushPromises();
 }
 
@@ -150,7 +151,7 @@ describe('HarvestsPage', () => {
             const { wrapper } = await mountPage({ state: { harvests: { harvests: [] } } });
 
             expect(timeline(wrapper)).toEqual([]);
-            expect(wrapper.find('.content-column').text()).toBe('No harvests in 2026.');
+            expect(wrapper.find('.fr-diary__page').text()).toBe('No harvests in 2026.');
         });
 
         it("shows the harvests store's load error", async () => {

@@ -21,7 +21,8 @@ const exactly = text => new RegExp(`^\\s*${escaped(text)}\\s*$`);
 export function createHarvestsPageDriver(page, serviceCalls) {
     const main = page.getByRole('main');
     const dialog = page.getByRole('dialog');
-    const timeline = main.locator('.timeline-entry');
+    // FrDiary's days, as the timeline driver finds them
+    const timeline = main.getByRole('list', { name: 'Days', exact: true }).getByRole('listitem');
     const plantGroup = plantName => main.locator('.chip-row').filter({
         has: page.locator('.plant-name', { hasText: exactly(plantName) }),
     });
@@ -104,7 +105,7 @@ export function createHarvestsPageDriver(page, serviceCalls) {
                 'the page to load the harvests, then the plantings', what);
             await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
 
-            await expectText(main.locator('.content-column'), `No harvests in ${plantingYear}.`, what);
+            await expectText(main.locator('.fr-diary__page'), `No harvests in ${plantingYear}.`, what);
             await expectCount(timeline, 0, what);
         },
     };

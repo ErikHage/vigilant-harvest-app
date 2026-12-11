@@ -7,6 +7,7 @@ import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled } from '../../../../../helpers/fields';
 import { httpError } from '../../../../../helpers/http-errors';
 import { loadErrorsShown } from '../../../../../helpers/load-errors';
+import { chosenDay, dayInDiary, diaryDays } from '../../../../../helpers/diary';
 
 // An entry as the service sends it. entryDate is the user's wall-clock time,
 // with no timezone; the audit fields are UTC instants
@@ -42,13 +43,13 @@ async function mountPage({ journalEntries = entries, state = {} } = {}) {
     return { wrapper, store };
 }
 
-const timeline = wrapper => wrapper.findAll('.timeline-entry').map(item => item.text());
-const selected = wrapper => wrapper.find('.timeline-entry.selected').text();
+const timeline = wrapper => diaryDays(wrapper);
+const selected = wrapper => chosenDay(wrapper);
 const shownEntries = wrapper => wrapper.findAll('.journal-entry p').map(p => p.text());
 const heading = wrapper => wrapper.find('h2').text();
 
 async function clickDay(wrapper, day) {
-    await wrapper.findAll('.timeline-entry').find(item => item.text() === day).trigger('click');
+    await dayInDiary(wrapper, day).trigger('click');
     await flushPromises();
 }
 
