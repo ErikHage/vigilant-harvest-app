@@ -18,7 +18,7 @@ export function createPlantCategoriesPageDriver(page) {
         ...createRoutedPageDriver(page, {
             name: 'the plant categories page',
             path: 'dashboard/categories',
-            marker: main => main.locator('.page-title', { hasText: /^Plant Categories$/ }),
+            marker: main => main.getByRole('heading', { level: 1, name: 'Plant Categories', exact: true }),
         }),
 
         /** Opens the Add Category dialog, and types `name`. */

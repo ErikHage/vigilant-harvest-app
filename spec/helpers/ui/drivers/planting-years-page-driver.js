@@ -29,7 +29,7 @@ export function createPlantingYearsPageDriver(page, serviceCalls, callControl) {
         ...createRoutedPageDriver(page, {
             name: 'the planting years page',
             path: 'dashboard/planting-years',
-            marker: main => main.locator('.page-title', { hasText: /^Manage Planting Years$/ }),
+            marker: main => main.getByRole('heading', { level: 1, name: 'Manage Planting Years', exact: true }),
         }),
 
         /** The year is listed with its target planting date and last frost date. */

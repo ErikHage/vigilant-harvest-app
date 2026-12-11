@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { buttonLabelled } from './fields';
-import { dialogTitled } from './dialogs';
+import { dialogTitled, openDialogElements } from './dialogs';
 
 // The planting action dialogs each open from a button with the action's
 // name, into a dialog titled with their headline
@@ -28,7 +28,7 @@ export function waitOutReopenLock() {
 }
 
 export function isOpen() {
-    return document.querySelector('.v-overlay--active') !== null;
+    return openDialogElements().length > 0;
 }
 
 // An onSubmit that never settles, as a save still in flight

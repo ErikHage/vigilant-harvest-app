@@ -78,7 +78,7 @@ export function createPlantDetailsPageDriver(page) {
             const what = `showing the details of the plant ${friendlyName}`;
 
             await expectUrl(page, plantPageUrl('details'), what);
-            await expectText(main.locator('.page-title'), friendlyName, what);
+            await expectText(main.getByRole('heading', { level: 1 }), friendlyName, what);
             await expectVisible(main.getByText(`${categoryName} / ${subcategoryName}`, { exact: true }), what);
         },
 

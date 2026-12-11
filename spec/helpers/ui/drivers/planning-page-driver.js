@@ -29,7 +29,7 @@ export function createPlanningPageDriver(page) {
         ...createRoutedPageDriver(page, {
             name: 'the planning page',
             path: 'dashboard/planning',
-            marker: main => main.locator('.page-title', { hasText: /^Planting Plan - \d+$/ }),
+            marker: main => main.getByRole('heading', { level: 1, name: /^Planting Plan - \d+$/ }),
         }),
 
         /**
@@ -40,7 +40,7 @@ export function createPlanningPageDriver(page) {
         async showsPlantingDay({ plantingYear, targetPlantingDate }) {
             const what = `the plan for ${plantingYear}`;
 
-            await expectText(main.locator('.page-title'), `Planting Plan - ${plantingYear}`, what);
+            await expectText(main.getByRole('heading', { level: 1 }), `Planting Plan - ${plantingYear}`, what);
             await expectText(chips.nth(1), `Planting Day: ${monthAndDay(targetPlantingDate)}`, what);
             await expectText(chips.nth(2), `${daysUntil(targetPlantingDate)} days until planting!`, what);
         },

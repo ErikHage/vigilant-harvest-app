@@ -13,8 +13,8 @@ import { openPath, urlOf } from './urls';
  */
 export function createRoutedPageDriver(page, { name, path, marker }) {
     const shown = marker(page.getByRole('main'));
-    // PageTitle renders a plain span, with no heading role: found by its class
-    const title = page.getByRole('main').locator('.page-title');
+    // The page's title is its one level-1 heading
+    const title = page.getByRole('main').getByRole('heading', { level: 1 });
 
     // Every URL the browser has been at since the last reload. The router's own
     // changes count: Playwright reports those as navigations too

@@ -19,7 +19,7 @@ export function createActivityLogPageDriver(page) {
         ...createRoutedPageDriver(page, {
             name: 'the activity log',
             path: 'dashboard/activity-log',
-            marker: main => main.locator('.page-title', { hasText: /^Activity Log$/ }),
+            marker: main => main.getByRole('heading', { level: 1, name: 'Activity Log', exact: true }),
         }),
 
         /** Logs an activity through its dialog, on the day it offers, which it returns as `YYYY-MM-DD`. */

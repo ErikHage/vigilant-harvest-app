@@ -37,7 +37,7 @@ export function createHarvestsPageDriver(page, serviceCalls) {
         ...createRoutedPageDriver(page, {
             name: 'the harvests page',
             path: 'dashboard/harvests',
-            marker: main => main.locator('.page-title', { hasText: /^Review Harvests$/ }),
+            marker: main => main.getByRole('heading', { level: 1, name: 'Review Harvests', exact: true }),
         }),
 
         /**

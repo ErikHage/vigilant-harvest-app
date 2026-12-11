@@ -20,7 +20,7 @@ export function createStatsPageDriver(page) {
         ...createRoutedPageDriver(page, {
             name,
             path: 'dashboard/stats',
-            marker: main => main.locator('.page-title', { hasText: /^Harvest Stats$/ }),
+            marker: main => main.getByRole('heading', { level: 1, name: 'Harvest Stats', exact: true }),
         }),
 
         /**

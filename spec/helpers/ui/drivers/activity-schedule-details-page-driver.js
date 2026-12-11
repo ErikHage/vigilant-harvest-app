@@ -56,14 +56,14 @@ export function createActivityScheduleDetailsPageDriver(page, serviceCalls) {
             const what = `showing the schedule ${name}`;
 
             await expectUrl(page, detailsUrl, what);
-            await expectText(main.locator('.page-title'), name, what);
+            await expectText(main.getByRole('heading', { level: 1 }), name, what);
         },
 
         /** The schedule's name, description, and how many items it has. */
         async showsSchedule({ name, description }, items) {
             const what = `the details of the schedule ${name}`;
 
-            await expectText(main.locator('.page-title'), name, what);
+            await expectText(main.getByRole('heading', { level: 1 }), name, what);
             await expectText(scheduleCard.locator('.text-body-medium').first(), description, what);
             await expectText(itemCount, String(items), what);
         },

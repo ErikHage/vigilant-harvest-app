@@ -24,7 +24,7 @@ export function createAddPlantingYearPageDriver(page) {
         ...createRoutedPageDriver(page, {
             name: 'the add planting year page',
             path: 'dashboard/planting-years/add',
-            marker: main => main.locator('.page-title', { hasText: /^Add Planting Year$/ }),
+            marker: main => main.getByRole('heading', { level: 1, name: 'Add Planting Year', exact: true }),
         }),
 
         /** The year it carries forward from, and the year it will add; neither can be changed. */

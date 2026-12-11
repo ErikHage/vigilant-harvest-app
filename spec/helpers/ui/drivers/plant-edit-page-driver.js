@@ -35,7 +35,7 @@ export function createPlantEditPageDriver(page) {
             const what = `showing the edit page of the plant ${friendlyName}`;
 
             await expectUrl(page, editPageUrl, what);
-            await expectText(main.locator('.page-title'), friendlyName, what);
+            await expectText(main.getByRole('heading', { level: 1 }), friendlyName, what);
             await expectValue(field('Name'), friendlyName, what);
         },
 

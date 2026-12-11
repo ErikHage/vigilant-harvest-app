@@ -23,7 +23,7 @@ export function createPlantingsPageDriver(page) {
         ...createRoutedPageDriver(page, {
             name: 'the plantings page',
             path: 'dashboard/plantings',
-            marker: main => main.locator('.page-title', { hasText: /^Manage Plantings$/ }),
+            marker: main => main.getByRole('heading', { level: 1, name: 'Manage Plantings', exact: true }),
         }),
 
         async openAddDialog() {

@@ -3,10 +3,10 @@ import { mountWithPlugins } from '../../../helpers/mount';
 import PageTitle from '@/components/layout/PageTitle.vue';
 
 describe('PageTitle', () => {
-    it('shows the title', () => {
+    it('shows the title as the page\'s heading', () => {
         const wrapper = mountWithPlugins(PageTitle, { props: { title: 'Plants' } });
 
-        expect(wrapper.find('.page-title').text()).toBe('Plants');
+        expect(wrapper.find('h1').text()).toBe('Plants');
     });
 
     it('shows a page\'s actions after the title', () => {
@@ -17,7 +17,7 @@ describe('PageTitle', () => {
 
         const actions = wrapper.find('.page-actions');
         expect(actions.findAll('button').map(button => button.text())).toEqual(['Add Harvests', 'Show Retired']);
-        const title = wrapper.find('.page-title').element;
+        const title = wrapper.find('h1').element;
         expect(title.compareDocumentPosition(actions.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 

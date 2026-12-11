@@ -1,25 +1,20 @@
 import { DOMWrapper, flushPromises } from '@vue/test-utils';
 
-// The field labelled `label`: a v-text-field (or v-textarea), whose label is inside it, or an
-// Fr* field, whose label sits above it and names its input with `for`
+// The field labelled `label`, found as a reader finds it: by the <label>
+// whose `for` names its input. A v-text-field's label sits inside the field,
+// and an Fr* field's above it. A required field's label ends in a *.
+// Returns the Vuetify field around the input, where it listens for @input
 export function fieldLabelled(wrapper, label) {
-    const field = wrapper.findAll('.v-input')
-        .find(input => input.find('label').exists() && input.find('label').text() === label)
-        ?? frFieldLabelled(wrapper, label);
+    const input = wrapper.findAll('label[for]')
+        .filter(each => each.text().replace(/\s*\*$/, '') === label)
+        .map(each => wrapper.find(`[id="${each.attributes('for')}"]`))
+        .find(each => each.exists());
+    const field = input?.element.closest('.v-input');
 
     if (!field) {
         throw new Error(`no field labelled "${label}"`);
     }
-    return field;
-}
-
-// The Vuetify field under an Fr* field's label. A required field's label ends in a *
-function frFieldLabelled(wrapper, label) {
-    const labelElement = wrapper.findAll('.fr-field-group > label')
-        .find(each => each.text().replace(/\s*\*$/, '') === label);
-    const input = labelElement?.attributes('for') && wrapper.find(`[id="${labelElement.attributes('for')}"]`);
-    const field = input?.exists() && input.element.closest('.v-input');
-    return field ? new DOMWrapper(field) : undefined;
+    return new DOMWrapper(field);
 }
 
 // The input inside the field labelled `label`
@@ -27,8 +22,11 @@ export function inputLabelled(wrapper, label) {
     return fieldLabelled(wrapper, label).find('input, textarea');
 }
 
+// The button named `label`: by its text, or by its aria-label when it shows
+// only an icon
 export function buttonLabelled(wrapper, label) {
-    const button = wrapper.findAll('.v-btn').find(btn => btn.text() === label);
+    const button = wrapper.findAll('button, a[role="button"], [role="button"]')
+        .find(btn => btn.text() === label || btn.attributes('aria-label') === label);
 
     if (!button) {
         throw new Error(`no button labelled "${label}"`);

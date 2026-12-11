@@ -59,7 +59,7 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
             const what = `showing the details of the planting ${name}`;
 
             await expectUrl(page, detailsUrl, what);
-            await expectText(main.locator('.page-title'), name, what);
+            await expectText(main.getByRole('heading', { level: 1 }), name, what);
             await expectText(statusChip, status, what);
         },
 

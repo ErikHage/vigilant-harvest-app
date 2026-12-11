@@ -10,7 +10,7 @@ export function createJournalPageDriver(page) {
         ...createRoutedPageDriver(page, {
             name: 'the journal',
             path: 'dashboard/journal',
-            marker: main => main.locator('.page-title', { hasText: /^Garden Journal$/ }),
+            marker: main => main.getByRole('heading', { level: 1, name: 'Garden Journal', exact: true }),
         }),
 
         /** Records `text` through Record Entry, on the day it offers, which it returns as `YYYY-MM-DD`. */

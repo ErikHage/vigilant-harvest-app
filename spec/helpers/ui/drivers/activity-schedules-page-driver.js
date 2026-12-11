@@ -14,7 +14,7 @@ export function createActivitySchedulesPageDriver(page) {
         ...createRoutedPageDriver(page, {
             name: 'the activity schedules page',
             path: 'dashboard/activity-schedules',
-            marker: main => main.locator('.page-title', { hasText: /^Activity Schedules$/ }),
+            marker: main => main.getByRole('heading', { level: 1, name: 'Activity Schedules', exact: true }),
         }),
 
         /** Creates the schedule through Create Activity Schedule, and waits for the dialog to close. */

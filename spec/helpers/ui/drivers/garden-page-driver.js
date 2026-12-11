@@ -23,7 +23,7 @@ export function createGardenPageDriver(page, callControl) {
         ...createRoutedPageDriver(page, {
             name: 'the garden page',
             path: 'dashboard/garden',
-            marker: main => main.locator('.page-title', { hasText: /^Garden Overview$/ }),
+            marker: main => main.getByRole('heading', { level: 1, name: 'Garden Overview', exact: true }),
         }),
 
         /**
