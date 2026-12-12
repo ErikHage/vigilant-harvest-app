@@ -1,5 +1,5 @@
 <template>
-  <v-table>
+  <fr-table>
     <tbody>
     <tr>
       <th class="details-header shrink-column">Indoors</th>
@@ -22,14 +22,19 @@
       <td class="multiline-cell">{{ plant.sowing.sowingNotes }}</td>
     </tr>
     </tbody>
-  </v-table>
+  </fr-table>
 </template>
 
 <script>
+import { FrTable } from "@feral-auth/vue-components";
 import { yesOrNo } from '@/utils/display';
 
 export default {
   name: "PlantSowingTab",
+
+  components: {
+    FrTable,
+  },
 
   props: {
     plant: Object,

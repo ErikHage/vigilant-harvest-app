@@ -1,5 +1,5 @@
 <template>
-  <v-table>
+  <fr-table>
     <tbody>
     <tr>
       <th class="details-header shrink-column">Family</th>
@@ -18,12 +18,18 @@
       <td>{{ plant.taxonomy.cultivar }}</td>
     </tr>
     </tbody>
-  </v-table>
+  </fr-table>
 </template>
 
 <script>
+import { FrTable } from "@feral-auth/vue-components";
+
 export default {
   name: "PlantTaxonomyTab",
+
+  components: {
+    FrTable,
+  },
 
   props: {
     plant: Object,

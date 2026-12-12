@@ -1,5 +1,5 @@
 <template>
-  <v-table>
+  <fr-table>
     <tbody>
     <tr>
       <th class="details-header shrink-column">Sun</th>
@@ -26,14 +26,19 @@
       <td class="multiline-cell">{{ plant.growing.growingNotes }}</td>
     </tr>
     </tbody>
-  </v-table>
+  </fr-table>
 </template>
 
 <script>
+import { FrTable } from "@feral-auth/vue-components";
 import { yesOrNo } from '@/utils/display';
 
 export default {
   name: "PlantGrowingTab",
+
+  components: {
+    FrTable,
+  },
 
   props: {
     plant: Object,

@@ -1,5 +1,5 @@
 <template>
-  <v-table>
+  <fr-table>
     <tbody>
     <tr>
       <th class="details-header shrink-column">Default Harvest Type</th>
@@ -18,12 +18,18 @@
       <td class="multiline-cell">{{ plant.harvesting.harvestInstructions }}</td>
     </tr>
     </tbody>
-  </v-table>
+  </fr-table>
 </template>
 
 <script>
+import { FrTable } from "@feral-auth/vue-components";
+
 export default {
   name: "PlantHarvestingTab",
+
+  components: {
+    FrTable,
+  },
 
   props: {
     plant: Object,

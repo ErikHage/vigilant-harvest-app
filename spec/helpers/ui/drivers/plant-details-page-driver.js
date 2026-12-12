@@ -65,8 +65,8 @@ const tabRows = plant => ({
 /** A plant's details page, with its seven tabs, as Playwright sees it. */
 export function createPlantDetailsPageDriver(page) {
     const main = page.getByRole('main');
-    // Vuetify's tab windows have no tabpanel role; the shown one has this class
-    const shownTab = main.locator('.v-window-item--active');
+    // FrTabs shows the chosen tab alone, in its panel
+    const shownTab = main.getByRole('tabpanel');
 
     async function openTab(name) {
         await main.getByRole('tab', { name, exact: true }).click();
@@ -93,7 +93,7 @@ export function createPlantDetailsPageDriver(page) {
                 await expectText(shownTab.locator('th'), rows.map(([header]) => header), what);
                 await expectText(shownTab.locator('td'), rows.map(([, value]) => value), what);
                 if (tab === 'Details') {
-                    await expectText(shownTab.locator('.v-chip'), plant.tags, what);
+                    await expectText(shownTab.locator('.fr-chip'), plant.tags, what);
                 }
             }
         },

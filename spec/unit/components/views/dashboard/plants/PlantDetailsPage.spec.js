@@ -1,4 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
+import { FrSpinner } from '@feral-auth/vue-components';
 import { createTestingPinia } from '@pinia/testing';
 import PlantDetailsPage from '@/components/views/dashboard/plants/PlantDetailsPage.vue';
 import PlantDetailsTab from '@/components/plants/PlantDetailsTab.vue';
@@ -57,7 +58,7 @@ describe('PlantDetailsPage', () => {
     it('has the seven tabs, and opens on Details', async () => {
         const { wrapper } = await mountPage();
 
-        expect(wrapper.findAll('.v-tab').map(tab => tab.text())).toEqual(tabs.map(([label]) => label));
+        expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(tabs.map(([label]) => label));
         expect(wrapper.findComponent(PlantDetailsTab).exists()).toBe(true);
         expect(wrapper.findComponent(PlantTaxonomyTab).exists()).toBe(false);
     });
@@ -65,7 +66,7 @@ describe('PlantDetailsPage', () => {
     it.each(tabs.slice(1))('shows the %s tab when it is clicked, with the plant', async (label, component) => {
         const { wrapper } = await mountPage();
 
-        await wrapper.findAll('.v-tab').find(tab => tab.text() === label).trigger('click');
+        await wrapper.findAll('[role="tab"]').find(tab => tab.text() === label).trigger('click');
         await flushPromises();
 
         expect(wrapper.findComponent(component).props('plant')).toEqual(plant);
@@ -74,7 +75,7 @@ describe('PlantDetailsPage', () => {
     it('shows a spinner while loading', async () => {
         const { wrapper } = await mountPage({ state: { loading: true } });
 
-        expect(wrapper.find('.v-progress-circular').exists()).toBe(true);
+        expect(wrapper.findComponent(FrSpinner).exists()).toBe(true);
     });
 
     it("shows the plants store's load error", async () => {
@@ -90,6 +91,6 @@ describe('PlantDetailsPage', () => {
         });
 
         expect(loadErrorsShown(wrapper)).toEqual(['error fetching plant']);
-        expect(wrapper.find('.v-progress-circular').exists()).toBe(true);
+        expect(wrapper.findComponent(FrSpinner).exists()).toBe(true);
     });
 });

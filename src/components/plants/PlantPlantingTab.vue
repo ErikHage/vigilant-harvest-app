@@ -1,5 +1,5 @@
 <template>
-  <v-table>
+  <fr-table>
     <tbody>
     <tr>
       <th class="details-header shrink-column">Planting Depth (in)</th>
@@ -18,12 +18,18 @@
       <td class="multiline-cell">{{ plant.planting.instructions }}</td>
     </tr>
     </tbody>
-  </v-table>
+  </fr-table>
 </template>
 
 <script>
+import { FrTable } from "@feral-auth/vue-components";
+
 export default {
   name: "PlantPlantingTab",
+
+  components: {
+    FrTable,
+  },
 
   props: {
     plant: Object,

@@ -1,83 +1,36 @@
 <template>
-  <v-container fluid>
+  <fr-page :title="plant?.friendlyName">
     <!-- outside the v-if="plant", so a plant that fails to load says so -->
     <load-errors :messages="loadErrors"/>
 
-    <v-row v-if="loading" class="mt-10 d-flex justify-center">
-      <v-progress-circular size="100" width="10" color="green" indeterminate/>
-    </v-row>
+    <fr-inline v-if="loading" justify="center">
+      <fr-spinner size="x-large"/>
+    </fr-inline>
 
-    <v-row v-if="plant">
-      <v-col cols="12">
-
-        <v-row>
-          <v-col cols="12">
-            <fr-page-title :title="plant.friendlyName"/>
-            <v-spacer/>
-            <span>{{ plant.category }} / {{ plant.subcategory }}</span>
-          </v-col>
-        </v-row>
-
-        <v-row>
-          <v-col cols="12">
-            <v-card>
-              <v-tabs
-                  v-model="tab"
-                  align-tabs="center"
-                  fixed-tabs
-              >
-                <v-tab value="details">Details</v-tab>
-                <v-tab value="taxonomy">Taxonomy</v-tab>
-                <v-tab value="sowing">Sowing</v-tab>
-                <v-tab value="planting">Planting</v-tab>
-                <v-tab value="growing">Growing</v-tab>
-                <v-tab value="harvesting">Harvesting</v-tab>
-                <v-tab value="schedules">Schedules</v-tab>
-              </v-tabs>
-
-              <v-card-text class="mt-5">
-                <v-tabs-window v-model="tab">
-                  <v-tabs-window-item value="details">
-                    <plant-details-tab :plant="plant"/>
-                  </v-tabs-window-item>
-
-                  <v-tabs-window-item value="taxonomy">
-                    <plant-taxonomy-tab :plant="plant"/>
-                  </v-tabs-window-item>
-
-                  <v-tabs-window-item value="sowing">
-                    <plant-sowing-tab :plant="plant"/>
-                  </v-tabs-window-item>
-
-                  <v-tabs-window-item value="planting">
-                    <plant-planting-tab :plant="plant"/>
-                  </v-tabs-window-item>
-
-                  <v-tabs-window-item value="growing">
-                    <plant-growing-tab :plant="plant"/>
-                  </v-tabs-window-item>
-
-                  <v-tabs-window-item value="harvesting">
-                    <plant-harvesting-tab :plant="plant"/>
-                  </v-tabs-window-item>
-
-                  <v-tabs-window-item value="schedules">
-                    <plant-schedules-tab :plant="plant"/>
-                  </v-tabs-window-item>
-                </v-tabs-window>
-              </v-card-text>
-            </v-card>
-          </v-col>
-        </v-row>
-      </v-col>
-    </v-row>
-  </v-container>
+    <!-- The category as the card's subtitle: FrPage has no subtitle. On a phone FrPage lines its
+         title up with what is in the cards, so a line between the two would stand out of line -->
+    <fr-card v-if="plant" :subtitle="`${plant.category} / ${plant.subcategory}`">
+      <!-- small: the seven tabs fit side by side on a wide screen. v-if: only the chosen tab is
+           mounted -->
+      <fr-tabs v-model="tab" :options="tabs" size="small" grow>
+        <template #default="{ tab: shown }">
+          <plant-details-tab v-if="shown === 'details'" :plant="plant"/>
+          <plant-taxonomy-tab v-else-if="shown === 'taxonomy'" :plant="plant"/>
+          <plant-sowing-tab v-else-if="shown === 'sowing'" :plant="plant"/>
+          <plant-planting-tab v-else-if="shown === 'planting'" :plant="plant"/>
+          <plant-growing-tab v-else-if="shown === 'growing'" :plant="plant"/>
+          <plant-harvesting-tab v-else-if="shown === 'harvesting'" :plant="plant"/>
+          <plant-schedules-tab v-else-if="shown === 'schedules'" :plant="plant"/>
+        </template>
+      </fr-tabs>
+    </fr-card>
+  </fr-page>
 </template>
 
 <script>
 import { mapActions, mapState } from "pinia";
 import { usePlantsStore } from "@/store";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import { FrCard, FrInline, FrPage, FrSpinner, FrTabs } from "@feral-auth/vue-components";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import PlantDetailsTab from "@/components/plants/PlantDetailsTab.vue";
 import PlantTaxonomyTab from "@/components/plants/PlantTaxonomyTab.vue";
@@ -99,12 +52,25 @@ export default {
     PlantTaxonomyTab,
     PlantDetailsTab,
     LoadErrors,
-    FrPageTitle,
+    FrCard,
+    FrInline,
+    FrPage,
+    FrSpinner,
+    FrTabs,
   },
 
   data() {
     return {
-      tab: null,
+      tab: 'details',
+      tabs: [
+        { label: 'Details', value: 'details' },
+        { label: 'Taxonomy', value: 'taxonomy' },
+        { label: 'Sowing', value: 'sowing' },
+        { label: 'Planting', value: 'planting' },
+        { label: 'Growing', value: 'growing' },
+        { label: 'Harvesting', value: 'harvesting' },
+        { label: 'Schedules', value: 'schedules' },
+      ],
     };
   },
 
@@ -145,6 +111,3 @@ export default {
 }
 </script>
 
-<style scoped>
-
-</style>

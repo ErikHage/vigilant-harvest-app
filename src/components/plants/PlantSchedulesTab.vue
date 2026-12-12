@@ -1,5 +1,5 @@
 <template>
-  <v-table>
+  <fr-table>
     <thead>
     <tr>
       <th>Schedule</th>
@@ -12,15 +12,22 @@
       <td>{{ schedule.description }}</td>
     </tr>
     <tr v-if="!plant.activitySchedules?.length">
-      <td colspan="2" class="text-medium-emphasis">No schedules</td>
+      <td colspan="2"><fr-text variant="inherit" muted>No schedules</fr-text></td>
     </tr>
     </tbody>
-  </v-table>
+  </fr-table>
 </template>
 
 <script>
+import { FrTable, FrText } from "@feral-auth/vue-components";
+
 export default {
   name: "PlantSchedulesTab",
+
+  components: {
+    FrTable,
+    FrText,
+  },
 
   props: {
     plant: Object,

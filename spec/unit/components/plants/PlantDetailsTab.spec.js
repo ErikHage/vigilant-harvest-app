@@ -16,7 +16,7 @@ describe('PlantDetailsTab', () => {
             ['Tags', 'Cold TolerantContainer Friendly'],
             ['Description', 'A reliable bush bean.\nGood for cool soil.'],
         ]);
-        expect(wrapper.findAll('.v-chip').map(chip => chip.text())).toEqual(['Cold Tolerant', 'Container Friendly']);
+        expect(wrapper.findAll('.fr-chip').map(chip => chip.text())).toEqual(['Cold Tolerant', 'Container Friendly']);
     });
 
     it('keeps the line breaks in the description', () => {
@@ -28,7 +28,7 @@ describe('PlantDetailsTab', () => {
     it('shows no chips with no tags', () => {
         const wrapper = mountWithPlugins(PlantDetailsTab, { props: { plant: aPlant({ tags: [] }) } });
 
-        expect(wrapper.findAll('.v-chip')).toHaveLength(0);
+        expect(wrapper.findAll('.fr-chip')).toHaveLength(0);
     });
 
     // The page shows its tabs only once the plant has loaded, so the tab
