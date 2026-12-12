@@ -20,7 +20,7 @@
           :class="{ removed: isRemoved(harvest) }">
         <fr-grid :weights="[1, 4, 4, 3]" :min-item-width="40" align="center">
           <fr-icon-btn
-              :icon="isRemoved(harvest) ? 'mdi-undo' : 'mdi-delete-outline'"
+              :icon="isRemoved(harvest) ? 'mdi-undo' : 'mdi-delete'"
               :label="isRemoved(harvest) ? 'Keep' : 'Remove'"
               :color="isRemoved(harvest) ? undefined : 'danger'"
               size="small"
