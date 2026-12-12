@@ -13,9 +13,9 @@
       <fr-btn v-bind="props" icon="mdi-plus">Create Map</fr-btn>
     </template>
 
-    <fr-alert v-if="saveError" color="danger" :text="saveError" class="mb-4"/>
     <!-- 1.x fields keep no room for a message, so the stack spaces them -->
     <fr-stack>
+      <fr-alert v-if="saveError" color="danger" :text="saveError"/>
       <fr-text-field v-model="form.name" label="Name" :rules="[rules.name]"/>
       <fr-textarea v-model="form.description" label="Description" rows="2" auto-grow/>
       <fr-text-field

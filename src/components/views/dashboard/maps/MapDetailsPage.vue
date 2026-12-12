@@ -8,29 +8,31 @@
     <!-- outside the v-if="shownMap", so a map that fails to load says so -->
     <load-errors :messages="loadErrors"/>
 
-    <div v-if="loading && !shownMap" class="d-flex justify-center mt-10">
+    <fr-inline v-if="loading && !shownMap" justify="center">
       <fr-spinner/>
-    </div>
+    </fr-inline>
 
-    <template v-if="shownMap">
-      <div class="map-summary mb-4">
-        <p v-if="shownMap.description" class="map-description text-body-large mb-1">{{ shownMap.description }}</p>
-        <p class="map-size-summary text-medium-emphasis">{{ size }}</p>
-      </div>
+    <fr-stack v-if="shownMap">
+      <fr-stack gap="small" class="map-summary">
+        <fr-text v-if="shownMap.description" class="map-description">{{ shownMap.description }}</fr-text>
+        <fr-text class="map-size-summary" muted>{{ size }}</fr-text>
+      </fr-stack>
 
       <fr-card>
-        <garden-map-drawing :map="shownMap"/>
-        <p v-if="shownMap.plots.length === 0" class="map-empty text-medium-emphasis text-center mt-3 mb-0">
-          No plots on this map yet
-        </p>
+        <fr-stack>
+          <garden-map-drawing :map="shownMap"/>
+          <fr-text v-if="shownMap.plots.length === 0" class="map-empty" muted align="center">
+            No plots on this map yet
+          </fr-text>
+        </fr-stack>
       </fr-card>
-    </template>
+    </fr-stack>
   </fr-page>
 </template>
 
 <script>
 import { mapActions, mapState } from "pinia";
-import { FrBtn, FrCard, FrPage, FrSpinner } from "@feral-auth/vue-components";
+import { FrBtn, FrCard, FrInline, FrPage, FrSpinner, FrStack, FrText } from "@feral-auth/vue-components";
 import DeleteMapDialog from "@/components/maps/DeleteMapDialog.vue";
 import GardenMapDrawing from "@/components/maps/GardenMapDrawing.vue";
 import { useMapsStore } from "@/store";
@@ -42,7 +44,7 @@ export default {
   name: 'MapDetailsPage',
 
   components: {
-    DeleteMapDialog, FrBtn, FrCard, FrPage, FrSpinner, GardenMapDrawing, LoadErrors,
+    DeleteMapDialog, FrBtn, FrCard, FrInline, FrPage, FrSpinner, FrStack, FrText, GardenMapDrawing, LoadErrors,
   },
 
   computed: {

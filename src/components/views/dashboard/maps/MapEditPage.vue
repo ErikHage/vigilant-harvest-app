@@ -8,14 +8,14 @@
     <!-- outside the v-if="shownMap", so a map that fails to load says so -->
     <load-errors :messages="loadErrors"/>
 
-    <div v-if="loading && !shownMap" class="d-flex justify-center mt-10">
+    <fr-inline v-if="loading && !shownMap" justify="center">
       <fr-spinner/>
-    </div>
+    </fr-inline>
 
-    <template v-if="shownMap && form">
-      <fr-alert v-if="saveError" color="danger" :text="saveError" class="save-error mb-4"/>
+    <fr-stack v-if="shownMap && form">
+      <fr-alert v-if="saveError" color="danger" :text="saveError" class="save-error"/>
 
-      <fr-card title="Map" class="mb-4">
+      <fr-card title="Map">
         <!-- 1.x fields keep no room for a message, so the stack spaces them -->
         <fr-stack>
           <fr-text-field v-model="form.name" label="Name" :rules="[rules.name]"/>
@@ -41,7 +41,7 @@
         </fr-stack>
       </fr-card>
 
-      <fr-card title="Plots" padding="none" class="mb-4">
+      <fr-card title="Plots" padding="none">
         <fr-table class="map-layout">
           <thead>
           <tr>
@@ -87,11 +87,13 @@
             </td>
           </tr>
           <tr v-if="form.layout.length === 0">
-            <td colspan="5" class="text-center text-medium-emphasis py-4">No plots on this map yet</td>
+            <td colspan="5">
+              <fr-text muted align="center">No plots on this map yet</fr-text>
+            </td>
           </tr>
           </tbody>
         </fr-table>
-        <div class="pa-4">
+        <div class="add-plot">
           <fr-select
               :model-value="null"
               :options="unplacedPlots"
@@ -106,24 +108,27 @@
       </fr-card>
 
       <fr-card title="Preview">
-        <garden-map-drawing
-            :map="preview"
-            :problem-plot-ids="problemPlotIds"
-            editable
-            @move="moveTo"
-            @turn="turn"
-            @remove="remove"
-        />
-        <div v-if="problemsInWords" class="layout-problems text-error mt-3">{{ problemsInWords }}</div>
+        <fr-stack>
+          <garden-map-drawing
+              :map="preview"
+              :problem-plot-ids="problemPlotIds"
+              editable
+              @move="moveTo"
+              @turn="turn"
+              @remove="remove"
+          />
+          <fr-text v-if="problemsInWords" class="layout-problems" color="danger">{{ problemsInWords }}</fr-text>
+        </fr-stack>
       </fr-card>
-    </template>
+    </fr-stack>
   </fr-page>
 </template>
 
 <script>
 import { mapActions, mapState } from "pinia";
 import {
-  FrAlert, FrBtn, FrCard, FrIconBtn, FrPage, FrSelect, FrSpinner, FrStack, FrTable, FrTextarea, FrTextField, FrToggleSwitch,
+  FrAlert, FrBtn, FrCard, FrIconBtn, FrInline, FrPage, FrSelect, FrSpinner, FrStack, FrTable, FrText, FrTextarea, FrTextField,
+  FrToggleSwitch,
 } from "@feral-auth/vue-components";
 import GardenMapDrawing from "@/components/maps/GardenMapDrawing.vue";
 import { useMapsStore, usePlotsStore } from "@/store";
@@ -151,8 +156,8 @@ export default {
   name: 'MapEditPage',
 
   components: {
-    FrAlert, FrBtn, FrCard, FrIconBtn, FrPage, FrSelect, FrSpinner, FrStack, FrTable, FrTextarea, FrTextField,
-    FrToggleSwitch, GardenMapDrawing, LoadErrors,
+    FrAlert, FrBtn, FrCard, FrIconBtn, FrInline, FrPage, FrSelect, FrSpinner, FrStack, FrTable, FrText, FrTextarea,
+    FrTextField, FrToggleSwitch, GardenMapDrawing, LoadErrors,
   },
 
   data() {
@@ -391,3 +396,10 @@ export default {
   },
 }
 </script>
+
+<style scoped>
+/* the Plots card has no padding, for its table; the select under it keeps the card's inset */
+.add-plot {
+  padding: 16px;
+}
+</style>

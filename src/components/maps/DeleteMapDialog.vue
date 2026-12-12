@@ -12,15 +12,17 @@
       <fr-btn v-bind="props" color="danger" variant="tonal" icon="mdi-delete">Delete</fr-btn>
     </template>
 
-    <fr-alert v-if="deleteError" color="danger" :text="deleteError" class="mb-4"/>
-    <p class="delete-map-question mb-2">Delete the map "{{ map.name }}"?</p>
-    <p class="delete-map-plots mb-2">{{ plotsKept }}</p>
-    <p class="mb-0">This can't be undone.</p>
+    <fr-stack>
+      <fr-alert v-if="deleteError" color="danger" :text="deleteError"/>
+      <fr-text class="delete-map-question">Delete the map "{{ map.name }}"?</fr-text>
+      <fr-text class="delete-map-plots">{{ plotsKept }}</fr-text>
+      <fr-text>This can't be undone.</fr-text>
+    </fr-stack>
   </fr-dialog>
 </template>
 
 <script>
-import { FrAlert, FrBtn, FrDialog } from "@feral-auth/vue-components";
+import { FrAlert, FrBtn, FrDialog, FrStack, FrText } from "@feral-auth/vue-components";
 import { saveFailureMessage } from "@/utils/save-failures";
 
 /**
@@ -31,7 +33,7 @@ import { saveFailureMessage } from "@/utils/save-failures";
 export default {
   name: 'DeleteMapDialog',
 
-  components: { FrAlert, FrBtn, FrDialog },
+  components: { FrAlert, FrBtn, FrDialog, FrStack, FrText },
 
   props: {
     // The map, with its plots

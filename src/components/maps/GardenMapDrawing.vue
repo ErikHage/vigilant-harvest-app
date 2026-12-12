@@ -103,17 +103,17 @@
       >N ↑</text>
     </svg>
 
-    <div class="map-key d-flex flex-wrap align-center ga-4 mt-3">
-      <div v-if="legend.length > 0" class="map-legend d-flex flex-wrap ga-4">
-        <span v-for="entry in legend" :key="entry.type" class="map-legend__entry d-flex align-center ga-2">
+    <fr-inline class="map-key" wrap>
+      <fr-inline v-if="legend.length > 0" class="map-legend" wrap>
+        <fr-inline v-for="entry in legend" :key="entry.type" class="map-legend__entry" gap="small">
           <span class="map-legend__swatch" :style="{ backgroundColor: entry.colour, borderColor: colours.plotBorder }"/>
           {{ entry.type }}
-        </span>
-        <span v-if="hasInactive" class="map-legend__entry d-flex align-center ga-2">
+        </fr-inline>
+        <fr-inline v-if="hasInactive" class="map-legend__entry" gap="small">
           <span class="map-legend__swatch map-legend__swatch--inactive" :style="{ borderColor: colours.plotBorder }"/>
           Inactive
-        </span>
-      </div>
+        </fr-inline>
+      </fr-inline>
       <fr-spacer/>
       <span class="map-grid-key">{{ gridKey(gridSpacing) }}</span>
       <fr-select
@@ -123,7 +123,7 @@
           label="Grid"
           class="map-grid-select"
       />
-    </div>
+    </fr-inline>
 
     <fr-tooltip
         :model-value="activePlot != null"
@@ -135,7 +135,7 @@
     >
       <template #content>
         <div v-if="activePlot" class="map-plot-card">
-          <div class="map-plot-card__name font-weight-bold">{{ activePlot.friendlyName }}</div>
+          <fr-text class="map-plot-card__name" as="div" variant="inherit" weight="bold">{{ activePlot.friendlyName }}</fr-text>
           <div v-for="line in describePlot(activePlot)" :key="line" class="map-plot-card__line">{{ line }}</div>
         </div>
       </template>
@@ -160,7 +160,7 @@
 </template>
 
 <script>
-import { FrList, FrListItem, FrMenu, FrSelect, FrSpacer, FrTooltip } from "@feral-auth/vue-components";
+import { FrInline, FrList, FrListItem, FrMenu, FrSelect, FrSpacer, FrText, FrTooltip } from "@feral-auth/vue-components";
 import { formatInches } from "@/utils/display";
 import {
   autoGridSpacing, colourOf, describePlot, dragTo, drawingScale, gridKey, gridLines, gridSpacings, labelSize, legendOf, mapColours,
@@ -183,7 +183,7 @@ import {
 export default {
   name: 'GardenMapDrawing',
 
-  components: { FrList, FrListItem, FrMenu, FrSelect, FrSpacer, FrTooltip },
+  components: { FrInline, FrList, FrListItem, FrMenu, FrSelect, FrSpacer, FrText, FrTooltip },
 
   props: {
     // As GET /maps/:mapId sends it: its size, and its plots, each placed
@@ -531,6 +531,11 @@ export default {
 .map-size,
 .map-north {
   fill: currentColor;
+}
+
+/* the key sits under the drawing */
+.map-key {
+  margin-top: 12px;
 }
 
 .map-grid-select {

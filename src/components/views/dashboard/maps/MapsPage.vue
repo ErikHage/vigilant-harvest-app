@@ -1,9 +1,9 @@
 <template>
   <fr-page title="Maps">
     <template #actions>
-      <span class="map-count text-medium-emphasis text-body-medium">
+      <fr-text class="map-count" as="span" variant="body2" muted>
         {{ shownCount }} of {{ maps.length }} maps
-      </span>
+      </fr-text>
     </template>
 
     <load-errors :messages="loadErrors"/>
@@ -31,9 +31,9 @@
           />
         </template>
         <template #cell.name="{ item }">
-          <router-link :to="pathOf(item)" class="map-link font-weight-medium">
+          <fr-text :to="pathOf(item)" class="map-link" variant="inherit" weight="medium">
             {{ item.name }}
-          </router-link>
+          </fr-text>
         </template>
         <template #cell.size="{ item }">{{ sizeOf(item) }}</template>
       </fr-data-table>
@@ -44,7 +44,7 @@
 <script>
 import { mapActions, mapState } from "pinia";
 import {
-  FrCard, FrDataTable, FrPage, FrTextField,
+  FrCard, FrDataTable, FrPage, FrText, FrTextField,
 } from "@feral-auth/vue-components";
 import CreateMapDialog from "@/components/maps/CreateMapDialog.vue";
 import { useMapsStore } from "@/store";
@@ -57,7 +57,7 @@ export default {
   name: 'MapsPage',
 
   components: {
-    CreateMapDialog, FrCard, FrDataTable, FrPage, FrTextField, LoadErrors,
+    CreateMapDialog, FrCard, FrDataTable, FrPage, FrText, FrTextField, LoadErrors,
   },
 
   data() {
