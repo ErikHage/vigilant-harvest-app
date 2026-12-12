@@ -36,10 +36,10 @@ async function mountDialog(props) {
     return wrapper;
 }
 
-const shownHarvests = dialog => dialog.findAll('.v-card-text > div').map(row => [
-    row.find('.text-success').text(),
-    row.find('.smaller-text').text(),
-    row.find('.v-chip').text(),
+const shownHarvests = dialog => dialog.findAll('.confirm-row').map(row => [
+    row.find('.planting-name').text(),
+    row.find('.plant-name').text(),
+    row.find('.fr-chip').text(),
 ]);
 
 describe('ConfirmHarvestsDialog', () => {

@@ -15,9 +15,12 @@ export function createGardenPageDriver(page, callControl) {
     // The entry dialog may still be fading out as the confirm dialog opens
     const confirmDialog = dialog.filter({ has: page.getByText(/^Confirm Harvests \[/) });
     const confirm = confirmDialog.getByRole('button', { name: 'Confirm' });
-    const plotCard = plotName => main.locator('.v-card').filter({
-        has: page.locator('h4', { hasText: new RegExp(`^${plotName}$`) }),
+    const plotCard = plotName => main.locator('.fr-card').filter({
+        has: page.getByRole('heading', { level: 2, name: plotName, exact: true }),
     });
+    // The entry dialog's date: a group labelled Harvest date, under its title
+    const harvestDate = dialog.locator('.fr-field-group')
+        .filter({ has: page.locator('label', { hasText: /^\s*Harvest date\s*$/ }) }).locator('p');
 
     return {
         ...createRoutedPageDriver(page, {
@@ -38,11 +41,11 @@ export function createGardenPageDriver(page, callControl) {
             await expectText(card.locator('.planting-names'), [new RegExp(`${name}\\s*${plantName}`)], what);
             await expectText(card.locator('.leaf-chip'), [new RegExp(`^\\s*${numberTransplanted}\\s*\\S*\\s*$`)], what);
             if (harvested > 0) {
-                await expectText(card.locator('.harvest-chips .v-chip'),
+                await expectText(card.locator('.harvest-chips .fr-chip'),
                     [new RegExp(`^\\s*${harvestShown(harvested, harvestType)}\\s*\\S*\\s*$`)], what);
             } else {
                 // One empty basket, and no quantity
-                await expectCount(card.locator('.harvest-chips .v-chip'), 1, what);
+                await expectCount(card.locator('.harvest-chips .fr-chip'), 1, what);
                 await expectCount(card.locator('.harvest-chips .mdi-basket'), 1, what);
             }
         },
@@ -58,14 +61,14 @@ export function createGardenPageDriver(page, callControl) {
 
             await main.getByRole('button', { name: 'Add Harvests' }).click();
             await expectVisible(dialog.getByText('Add Harvests', { exact: true }), what);
-            const date = (await dialog.locator('.v-card-title .headline').last().textContent()).trim();
+            const date = (await harvestDate.textContent()).trim();
             await chooseOption(page, dialog.getByRole('combobox', { name: 'Select Plot' }), plotName);
             const row = dialog.locator('.harvest-row', { hasText: name });
-            await expectText(row.locator('.v-select__selection-text'), harvestType, what);
+            await expectText(row.getByRole('combobox', { name: 'Type', exact: true }).locator('xpath=..'), harvestType, what);
             await row.getByRole('spinbutton', { name: 'Quantity' }).fill(String(quantity));
             await dialog.getByRole('button', { name: 'Save' }).click();
-            await expectText(confirmDialog.locator('.headline'), `Confirm Harvests [${date}]`, what);
-            await expectText(confirmDialog.locator('.v-chip'), [`+${harvestShown(quantity, harvestType)}`], what);
+            await expectVisible(confirmDialog.getByText(`Confirm Harvests [${date}]`, { exact: true }), what);
+            await expectText(confirmDialog.locator('.fr-chip'), [`+${harvestShown(quantity, harvestType)}`], what);
             return date;
         },
 
@@ -99,7 +102,7 @@ export function createGardenPageDriver(page, callControl) {
 
         /** The planting's harvest shows what was entered, saved once. */
         async harvestFiledOnce({ plotName, harvested, harvestType }) {
-            await expectText(plotCard(plotName).locator('.harvest-chips .v-chip'),
+            await expectText(plotCard(plotName).locator('.harvest-chips .fr-chip'),
                 [new RegExp(`^\\s*${harvestShown(harvested, harvestType)}\\s*\\S*\\s*$`)],
                 'the harvest, after Confirm was pressed twice');
         },

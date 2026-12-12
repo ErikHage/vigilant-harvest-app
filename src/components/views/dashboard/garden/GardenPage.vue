@@ -1,103 +1,85 @@
 <template>
-  <v-container fluid>
-    <v-row>
-      <v-col cols="12">
-        <fr-page-title title="Garden Overview">
-          <template #actions>
-            <!-- the dialog offers the plots' plantings, so it waits for the first load -->
-            <v-btn color="primary" :disabled="!initialized" @click="openAddHarvestDialog">Add Harvests</v-btn>
-            <v-btn color="default" @click="toggleShowRetired">{{ showRetired ? "Hide Retired" : "Show Retired" }}</v-btn>
-          </template>
-        </fr-page-title>
-        <load-errors :messages="loadErrors"/>
-      </v-col>
-    </v-row>
+  <fr-page title="Garden Overview">
+    <template #actions>
+      <!-- the dialog offers the plots' plantings, so it waits for the first load -->
+      <fr-btn :disabled="!initialized" @click="openAddHarvestDialog">Add Harvests</fr-btn>
+      <fr-btn color="neutral" @click="toggleShowRetired">{{ showRetired ? "Hide Retired" : "Show Retired" }}</fr-btn>
+    </template>
 
-    <v-row>
-      <v-col cols="12">
-        <v-row>
-          <v-col cols="12" lg="4" md="6"
-                 v-for="hydratedPlot in hydratedPlots">
-            <harvest-summary :hydrated-plot="hydratedPlot" :show-retired="showRetired"/>
-          </v-col>
-        </v-row>
-      </v-col>
-    </v-row>
+    <load-errors :messages="loadErrors"/>
 
-    <v-dialog v-model="dialog" max-width="800px" persistent>
-      <v-card>
-        <v-card-title class="d-flex align-center justify-space-between">
-          <span class="headline mr-4">Add Harvests</span>
-          <div class="d-flex align-center justify-end">
+    <fr-grid :max-columns="3" :min-item-width="320" :stretch="false" align="start">
+      <harvest-summary
+          v-for="hydratedPlot in hydratedPlots"
+          :key="hydratedPlot.plotId"
+          :hydrated-plot="hydratedPlot"
+          :show-retired="showRetired"/>
+    </fr-grid>
+
+    <fr-dialog
+        :model-value="dialog"
+        @update:model-value="() => {}"
+        title="Add Harvests"
+        size="large"
+        persistent
+        confirm-text="Save"
+        :confirm-disabled="!canSave"
+        @confirm="confirmHarvests"
+        @cancel="closeDialog">
+      <fr-stack>
+        <fr-field-group label="Harvest date">
+          <fr-inline align="center">
             <date-picker-dialog-activator
                 :on-submit="confirmHarvestDateOverrideDialog"
                 title="Override Harvest Date"
                 :date="selectedHarvestDate"/>
-            <span class="headline ml-2">{{ selectedHarvestDate.toDateString() }}</span>
-          </div>
-        </v-card-title>
-        <v-card-text>
-          <v-alert v-if="saveErrorMessage"
-                   type="error"
-                   density="compact"
-                   class="mb-4">{{ saveErrorMessage }}
-          </v-alert>
+            <fr-text variant="subtitle1">{{ selectedHarvestDate.toDateString() }}</fr-text>
+          </fr-inline>
+        </fr-field-group>
 
-          <v-form ref="addHarvestsForm">
-            <v-select
-                :items="filteredPlots"
-                :item-title="(plot) => plot.friendlyName"
-                :item-value="(plot) => plot.plotId"
-                label="Select Plot"
-                variant="solo"
-                return-object
-                @update:model-value="onDialogSelectPlotChange"
-            ></v-select>
-            <div v-if="selectedPlot && filteredHarvestFormRecords.length === 0">
-              <span>There are no plantings to harvest in {{ selectedPlot.friendlyName }}</span>
-            </div>
-            <div v-if="selectedPlot"
-                 v-for="harvestFormRecord in filteredHarvestFormRecords"
-                 :key="harvestFormRecord.plantingId">
-              <v-row no-gutters class="harvest-row">
-                <v-col cols="5">
-                  <div class="d-flex flex-column align-start justify-center">
-                    <span class="text-success">{{ harvestFormRecord.plantingName }}</span>
-                    <span class="smaller-text">{{ harvestFormRecord.plantName }}</span>
-                  </div>
-                </v-col>
-                <v-col cols="4">
-                  <v-select v-model="harvestsForm[harvestFormRecord.plantingId].harvestTypeId"
-                            :items="harvestTypes"
-                            item-title="harvestTypeName"
-                            item-value="harvestTypeId"
-                            label="Type"
-                            density="compact"
-                            variant="solo"
-                  ></v-select>
-                </v-col>
-                <v-col cols="3">
-                  <v-text-field v-model.number="harvestsForm[harvestFormRecord.plantingId].quantity"
-                                type="number"
-                                step="1"
-                                label="Quantity"
-                                required
-                                density="compact"
-                                :error-messages="quantityError(harvestsForm[harvestFormRecord.plantingId].quantity)"
-                  ></v-text-field>
-                </v-col>
-              </v-row>
-            </div>
-          </v-form>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn color="error" @click="closeDialog">Cancel</v-btn>
-          <v-btn color="primary" @click="confirmHarvests" :disabled="!canSave">Save
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+        <fr-alert v-if="saveErrorMessage" color="danger" :text="saveErrorMessage"/>
+
+        <fr-select
+            :model-value="selectedPlot"
+            :options="filteredPlots"
+            option-label="friendlyName"
+            option-value="plotId"
+            label="Select Plot"
+            return-object
+            @update:model-value="onDialogSelectPlotChange"/>
+
+        <fr-text v-if="selectedPlot && filteredHarvestFormRecords.length === 0">
+          There are no plantings to harvest in {{ selectedPlot.friendlyName }}
+        </fr-text>
+
+        <template v-if="selectedPlot">
+          <fr-grid
+              v-for="harvestFormRecord in filteredHarvestFormRecords"
+              :key="harvestFormRecord.plantingId"
+              class="harvest-row"
+              :weights="[5, 4, 3]"
+              :min-item-width="100"
+              align="center">
+            <fr-stack gap="small" align="start">
+              <fr-text color="success" class="planting-name">{{ harvestFormRecord.plantingName }}</fr-text>
+              <fr-text variant="caption" muted class="plant-name">{{ harvestFormRecord.plantName }}</fr-text>
+            </fr-stack>
+            <fr-select
+                v-model="harvestsForm[harvestFormRecord.plantingId].harvestTypeId"
+                :options="harvestTypes"
+                option-label="harvestTypeName"
+                option-value="harvestTypeId"
+                label="Type"/>
+            <fr-text-field
+                v-model.number="harvestsForm[harvestFormRecord.plantingId].quantity"
+                type="number"
+                step="1"
+                label="Quantity"
+                :error="quantityError(harvestsForm[harvestFormRecord.plantingId].quantity)"/>
+          </fr-grid>
+        </template>
+      </fr-stack>
+    </fr-dialog>
 
     <ConfirmHarvestsDialog
         :show="harvestsConfirmDialog"
@@ -108,8 +90,7 @@
         :on-back="goBackToHarvestDialog"
         :saving="saving"
         :on-confirm="saveHarvests"/>
-
-  </v-container>
+  </fr-page>
 </template>
 
 <script>
@@ -117,7 +98,9 @@
 import {mapActions, mapState} from "pinia";
 import {useCommonStore, useHarvestsStore, usePlantingsStore, usePlantsStore, usePlotsStore} from "@/store";
 import sorting from "@/utils/sorting";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import {
+  FrAlert, FrBtn, FrDialog, FrFieldGroup, FrGrid, FrInline, FrPage, FrSelect, FrStack, FrText, FrTextField,
+} from "@feral-auth/vue-components";
 import HarvestSummary from "@/components/harvests/HarvestSummary.vue";
 import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
 import ConfirmHarvestsDialog from "@/components/garden/ConfirmHarvestsDialog.vue";
@@ -133,7 +116,17 @@ export default {
     DatePickerDialogActivator,
     LoadErrors,
     HarvestSummary,
-    FrPageTitle,
+    FrAlert,
+    FrBtn,
+    FrDialog,
+    FrFieldGroup,
+    FrGrid,
+    FrInline,
+    FrPage,
+    FrSelect,
+    FrStack,
+    FrText,
+    FrTextField,
   },
 
   data: () => ({
@@ -290,7 +283,7 @@ export default {
     // a fraction is the one case worth saying why: the box takes it, and
     // Save waits
     quantityError(quantity) {
-      return typeof quantity === 'number' && quantity > 0 && !Number.isInteger(quantity) ? 'A whole number' : [];
+      return typeof quantity === 'number' && quantity > 0 && !Number.isInteger(quantity) ? 'A whole number' : undefined;
     },
 
     onDialogSelectPlotChange(plot) {
@@ -386,13 +379,4 @@ export default {
 }
 </script>
 
-<style scoped>
-.harvest-row {
-  align-items: center;
-}
 
-.smaller-text {
-  font-size: 0.8rem;
-  color: gray;
-}
-</style>

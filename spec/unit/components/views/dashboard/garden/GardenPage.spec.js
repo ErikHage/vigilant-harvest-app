@@ -1,6 +1,6 @@
-import { DOMWrapper, flushPromises } from '@vue/test-utils';
+import { flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
-import { VSelect } from 'vuetify/components';
+import { FrSelect, FrTextField } from '@feral-auth/vue-components';
 import GardenPage from '@/components/views/dashboard/garden/GardenPage.vue';
 import HarvestSummary from '@/components/harvests/HarvestSummary.vue';
 import DatePickerDialogActivator from '@/components/utils/DatePickerDialogActivator.vue';
@@ -80,13 +80,9 @@ async function mountPage({ now = '2026-07-04T10:00:00', state = {}, errorHandler
 
 const summaries = wrapper => wrapper.findAllComponents(HarvestSummary);
 
-// The Add Harvests dialog's title also holds the date and its picker, so it's
-// found by its headline
-function entryDialog() {
-    const content = [...document.querySelectorAll('.v-overlay--active .v-overlay__content')]
-        .find(dialog => dialog.querySelector('.headline')?.textContent === 'Add Harvests');
-    return content ? new DOMWrapper(content) : undefined;
-}
+// The Add Harvests dialog, and its date: the first field group, beside its picker
+const entryDialog = () => findDialog('Add Harvests');
+const shownDate = dialog => dialog.find('.fr-field-group').text();
 
 async function openEntry(wrapper) {
     await buttonLabelled(wrapper, 'Add Harvests').trigger('click');
@@ -94,27 +90,34 @@ async function openEntry(wrapper) {
     return entryDialog();
 }
 
-const plotSelect = wrapper => wrapper.findAllComponents(VSelect).find(s => s.props('label') === 'Select Plot');
-const typeSelects = wrapper => wrapper.findAllComponents(VSelect).filter(s => s.props('label') === 'Type');
+const plotSelect = wrapper => wrapper.findAllComponents(FrSelect).find(s => s.props('label') === 'Select Plot');
+const typeSelects = wrapper => wrapper.findAllComponents(FrSelect).filter(s => s.props('label') === 'Type');
 
 async function choosePlot(wrapper, plot) {
     await plotSelect(wrapper).setValue(plot);
     await flushPromises();
 }
 
+// Under a planting's quantity: its field's error, or none
+function quantityMessage(wrapper, plantingName) {
+    const index = entryDialog().findAll('.harvest-row').findIndex(r => r.find('.planting-name').text() === plantingName);
+    const quantities = wrapper.findAllComponents(FrTextField).filter(field => field.props('label') === 'Quantity');
+    return quantities[index].props('error') ?? '';
+}
+
 // The plantings listed for the chosen plot, with each one's type and quantity
 function entryRows(wrapper) {
     const types = typeSelects(wrapper);
     return entryDialog().findAll('.harvest-row').map((row, i) => [
-        row.find('.text-success').text(),
-        row.find('.smaller-text').text(),
+        row.find('.planting-name').text(),
+        row.find('.plant-name').text(),
         types[i].props('modelValue'),
         row.find('input[type=number]').element.value,
     ]);
 }
 
 async function enterQuantity(dialog, plantingName, quantity) {
-    const row = dialog.findAll('.harvest-row').find(r => r.find('.text-success').text() === plantingName);
+    const row = dialog.findAll('.harvest-row').find(r => r.find('.planting-name').text() === plantingName);
     await row.find('input[type=number]').setValue(quantity);
     await flushPromises();
 }
@@ -186,7 +189,7 @@ describe('GardenPage', () => {
         it('offers no Journal or Activity Log button', async () => {
             const { wrapper } = await mountPage();
 
-            const labels = wrapper.findAll('.v-btn').map(button => button.text());
+            const labels = wrapper.findAll('button').map(button => button.text());
             expect(labels).not.toContain('Journal');
             expect(labels).not.toContain('Activity Log');
         });
@@ -242,7 +245,7 @@ describe('GardenPage', () => {
 
             await openEntry(wrapper);
 
-            expect(plotSelect(wrapper).props('items').map(p => p.friendlyName)).toEqual(['Herb box', 'North bed', 'South bed']);
+            expect(plotSelect(wrapper).props('options').map(p => p.friendlyName)).toEqual(['Herb box', 'North bed', 'South bed']);
             expect(pinia.state.value.plots.plots.map(p => p.friendlyName)).toEqual(['South bed', 'North bed', 'Herb box']);
         });
     });
@@ -253,7 +256,7 @@ describe('GardenPage', () => {
 
             await openEntry(wrapper);
 
-            expect(plotSelect(wrapper).props('items').map(p => p.friendlyName)).toEqual(['Herb box', 'North bed', 'South bed']);
+            expect(plotSelect(wrapper).props('options').map(p => p.friendlyName)).toEqual(['Herb box', 'North bed', 'South bed']);
         });
 
         it("lists a chosen plot's plantings that aren't retired, with the plant's default type, and none harvested", async () => {
@@ -323,7 +326,7 @@ describe('GardenPage', () => {
             const confirm = await enterHarvests(wrapper);
 
             expect(entryDialog()).toBeUndefined();
-            expect(confirm.findAll('.v-chip').map(chip => chip.text())).toEqual(['+2 pounds', '+5']);
+            expect(confirm.findAll('.fr-chip').map(chip => chip.text())).toEqual(['+2 pounds', '+5']);
         });
 
         it('goes back to the entry, with the quantities kept, on Back', async () => {
@@ -378,7 +381,7 @@ describe('GardenPage', () => {
 
             const dialog = await openEntry(wrapper);
 
-            expect(dialog.find('.v-card-title').text()).toContain('Sat Jul 04 2026');
+            expect(shownDate(dialog)).toContain('Sat Jul 04 2026');
         });
 
         it('can be overridden', async () => {
@@ -388,7 +391,7 @@ describe('GardenPage', () => {
             wrapper.findComponent(DatePickerDialogActivator).props('onSubmit')(new Date(2026, 6, 1));
             await flushPromises();
 
-            expect(dialog.find('.v-card-title').text()).toContain('Wed Jul 01 2026');
+            expect(shownDate(dialog)).toContain('Wed Jul 01 2026');
         });
 
         // (backlog A13)
@@ -397,12 +400,12 @@ describe('GardenPage', () => {
             let dialog = await openEntry(wrapper);
             wrapper.findComponent(DatePickerDialogActivator).props('onSubmit')(new Date(2026, 6, 1));
             await flushPromises();
-            expect(dialog.find('.v-card-title').text()).toContain('Wed Jul 01 2026');
+            expect(shownDate(dialog)).toContain('Wed Jul 01 2026');
             await press(dialog, 'Cancel');
 
             dialog = await openEntry(wrapper);
 
-            expect(dialog.find('.v-card-title').text()).toContain('Sat Jul 04 2026');
+            expect(shownDate(dialog)).toContain('Sat Jul 04 2026');
         });
 
         it('goes back to today after a save', async () => {
@@ -417,7 +420,7 @@ describe('GardenPage', () => {
 
             const reopened = await openEntry(wrapper);
 
-            expect(reopened.find('.v-card-title').text()).toContain('Sat Jul 04 2026');
+            expect(shownDate(reopened)).toContain('Sat Jul 04 2026');
         });
 
         // Not the day the page was opened (backlog A22)
@@ -427,7 +430,7 @@ describe('GardenPage', () => {
 
             const dialog = await openEntry(wrapper);
 
-            expect(dialog.find('.v-card-title').text()).toContain('Sun Jul 05 2026');
+            expect(shownDate(dialog)).toContain('Sun Jul 05 2026');
         });
     });
 
@@ -477,13 +480,12 @@ describe('GardenPage', () => {
             await enterQuantity(dialog, 'Early beans', '1.5');
 
             expect(buttonLabelled(dialog, 'Save').attributes('disabled')).toBeDefined();
-            const row = dialog.findAll('.harvest-row').find(r => r.find('.text-success').text() === 'Early beans');
-            expect(row.findAll('.v-messages').at(-1).text()).toBe('A whole number');
+            expect(quantityMessage(wrapper, 'Early beans')).toBe('A whole number');
 
             await enterQuantity(dialog, 'Early beans', '2');
 
             expect(buttonLabelled(dialog, 'Save').attributes('disabled')).toBeUndefined();
-            expect(row.findAll('.v-messages').at(-1).text()).toBe('');
+            expect(quantityMessage(wrapper, 'Early beans')).toBe('');
         });
 
         it.each([
@@ -498,7 +500,7 @@ describe('GardenPage', () => {
             await press(confirm, 'Confirm');
 
             expect(findDialog(confirmTitle('Sat Jul 04 2026'))).toBeUndefined();
-            expect(entryDialog().find('.v-alert').text()).toBe(message);
+            expect(entryDialog().find('.fr-alert').text()).toBe(message);
             expect(entryRows(wrapper)).toEqual([['Sungold', 'Sungold tomato', 1, '5']]);
             expect(plots.fetchPlots).toHaveBeenCalledTimes(1);
             expect(harvests.upsertHarvests).toHaveBeenCalledTimes(1);
@@ -513,7 +515,7 @@ describe('GardenPage', () => {
 
             const dialog = await openEntry(wrapper);
 
-            expect(dialog.find('.v-alert').exists()).toBe(false);
+            expect(dialog.find('.fr-alert').exists()).toBe(false);
         });
 
         // A harvest date is the user's own day, as YYYY-MM-DD, so harvests

@@ -1,61 +1,68 @@
 <template>
-  <v-card>
-    <v-card-title class="d-flex justify-start mb-2">
-      <h4>{{ hydratedPlot.friendlyName }}</h4>
-    </v-card-title>
-    <v-card-text>
-      <div v-if="displayedPlantings.length === 0" class="text-center">
-        <p>No active plantings</p>
-      </div>
+  <fr-card :title="hydratedPlot.friendlyName" :heading-level="2">
+    <fr-text v-if="displayedPlantings.length === 0" align="center">No active plantings</fr-text>
 
-      <div v-else class="plantings-grid">
-        <template v-for="(planting, index) in displayedPlantings" :key="planting.plantingId">
-          <v-chip class="leaf-chip" color="green">
-            {{ planting.numberTransplanted }}
-            <v-icon class="ml-1">mdi-leaf</v-icon>
-          </v-chip>
+    <div v-else class="plantings-grid">
+      <template v-for="(planting, index) in displayedPlantings" :key="planting.plantingId">
+        <!-- a retired planting keeps the library's paler green -->
+        <fr-chip class="leaf-chip" :class="{ vivid: !isRetired(planting) }" color="green">
+          {{ planting.numberTransplanted }}
+          <fr-icon icon="mdi-leaf" class="ml-1"/>
+        </fr-chip>
 
-          <div class="planting-names">
-            <span class="clickable text-primary font-weight-medium name-line"
-                  :title="planting.name"
-                  @click="onClickPlanting(planting.plantingId)">{{ planting.name }}</span>
-            <!-- a plant that didn't load: the planting shows without it -->
-            <span v-if="planting.plant"
-                  class="clickable smaller-text name-line"
-                  :title="planting.plant.friendlyName"
-                  @click="onClickPlant(planting.plant.plantId)">{{ planting.plant.friendlyName }}</span>
-          </div>
+        <div class="planting-names">
+          <fr-text
+              class="clickable"
+              variant="body2"
+              color="primary"
+              weight="medium"
+              truncate
+              :title="planting.name"
+              @click="onClickPlanting(planting.plantingId)">{{ planting.name }}</fr-text>
+          <!-- a plant that didn't load: the planting shows without it -->
+          <fr-text
+              v-if="planting.plant"
+              as="p"
+              variant="caption"
+              class="clickable"
+              muted
+              truncate
+              :title="planting.plant.friendlyName"
+              @click="onClickPlant(planting.plant.plantId)">{{ planting.plant.friendlyName }}</fr-text>
+        </div>
 
-          <div class="harvest-chips">
-            <template v-if="planting.harvestQuantities.length > 0">
-              <v-chip v-for="harvestQuantity in planting.harvestQuantities"
-                      :key="harvestQuantity.harvestTypeId"
-                      size="small"
-                      :color="planting.currentStatus === 'RETIRED' ? '#8B0000' : 'yellow'">
-                {{ formatQuantity(harvestQuantity.quantity, harvestQuantity.harvestType) }}
-                <v-icon class="ml-1">mdi-basket-fill</v-icon>
-              </v-chip>
-            </template>
+        <div class="harvest-chips">
+          <template v-if="planting.harvestQuantities.length > 0">
+            <fr-chip
+                v-for="harvestQuantity in planting.harvestQuantities"
+                :key="harvestQuantity.harvestTypeId"
+                class="vivid"
+                size="small"
+                :color="isRetired(planting) ? 'red' : 'amber'">
+              {{ formatQuantity(harvestQuantity.quantity, harvestQuantity.harvestType) }}
+              <fr-icon icon="mdi-basket-fill" class="ml-1"/>
+            </fr-chip>
+          </template>
 
-            <v-chip v-else
-                    size="small"
-                    color="grey">
-              <v-icon>mdi-basket</v-icon>
-            </v-chip>
-          </div>
+          <fr-chip v-else :class="{ vivid: isRetired(planting) }" size="small" :color="isRetired(planting) ? 'red' : 'grey'">
+            <fr-icon icon="mdi-basket"/>
+          </fr-chip>
+        </div>
 
-          <v-divider v-if="index < displayedPlantings.length - 1" class="planting-divider"/>
-        </template>
-      </div>
-    </v-card-text>
-  </v-card>
+        <fr-divider v-if="index < displayedPlantings.length - 1" class="planting-divider"/>
+      </template>
+    </div>
+  </fr-card>
 </template>
 
 <script>
+import { FrCard, FrChip, FrDivider, FrIcon, FrText } from "@feral-auth/vue-components";
 import harvestUtils from "@/utils/harvest-utils";
 
 export default {
   name: 'HarvestSummary',
+
+  components: { FrCard, FrChip, FrDivider, FrIcon, FrText },
 
   props: {
     hydratedPlot: {
@@ -73,11 +80,15 @@ export default {
       if (this.showRetired) {
         return this.hydratedPlot.plantings;
       }
-      return this.hydratedPlot.plantings.filter(planting => planting.currentStatus !== 'RETIRED');
+      return this.hydratedPlot.plantings.filter(planting => !this.isRetired(planting));
     }
   },
 
   methods: {
+    isRetired(planting) {
+      return planting.currentStatus === 'RETIRED';
+    },
+
     formatQuantity(quantity, harvestType) {
       return harvestUtils.formatQuantity(quantity, harvestType);
     },
@@ -118,13 +129,6 @@ export default {
   min-width: 0;
 }
 
-.name-line {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .harvest-chips {
   display: flex;
   flex-direction: column;
@@ -134,9 +138,15 @@ export default {
 
 /* stretching the chips to fill their auto-sized track lines the icons up in a column */
 .leaf-chip,
-.harvest-chips .v-chip {
+.harvest-chips .fr-chip {
   justify-content: flex-end;
   font-variant-numeric: tabular-nums;
+}
+
+/* The library pales a hue chip's text, and the tint drawn from it, toward the theme's text
+   colour. These keep the hue itself, as the Vuetify chips were */
+.fr-chip.vivid:is(.text-red, .text-amber, .text-green) {
+  color: var(--fr-hue);
 }
 
 .planting-divider {
@@ -151,10 +161,5 @@ export default {
 .clickable:hover {
   color: #1976D2; /* Vuetify primary color */
   text-decoration: underline;
-}
-
-.smaller-text {
-  font-size: 0.8rem;
-  color: gray;
 }
 </style>
