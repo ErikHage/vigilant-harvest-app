@@ -1,167 +1,124 @@
 <template>
-  <v-container fluid>
-    <v-row>
-      <v-col cols="12">
-        <fr-page-title title="Add Planting Year"/>
-        <v-spacer></v-spacer>
-        <load-errors :messages="loadErrors"/>
-      </v-col>
+  <fr-page title="Add Planting Year">
+    <load-errors :messages="loadErrors"/>
 
-      <v-col cols="12" md="3">
-        <v-card class="fill-height">
-          <v-card-title>New year</v-card-title>
-          <v-card-text>
-            <v-row density="compact">
-              <v-col cols="12">
-                <v-text-field
-                    :model-value="newPlantingYear.previousPlantingYear ?? ''"
-                    label="Previous Planting Year"
-                    variant="solo"
-                    density="compact"
-                    hide-details
-                    readonly/>
-              </v-col>
-              <v-col cols="12">
-                <v-text-field
-                    :model-value="newPlantingYear.plantingYear ?? ''"
-                    label="New Planting Year"
-                    variant="solo"
-                    density="compact"
-                    hide-details
-                    readonly/>
-              </v-col>
-              <v-col cols="12">
-                <date-picker-dialog-activator
-                    :on-submit="setLastFrostDateValue"
-                    :date="newPlantingYear.lastFrostDate"
-                    title="Set Last Frost Date"
-                >
-                  <!-- on a click in the field's control: under a frozen test clock, Vue drops an outer listener's events -->
-                  <template v-slot:activator="{ open }">
-                    <v-text-field
-                        @click:control="open"
-                        @keydown.enter="open"
-                        :model-value="formattedLastFrostDate"
-                        class="date-field"
-                        label="Last Frost Date"
-                        prepend-inner-icon="mdi-calendar"
-                        placeholder="Not set"
-                        persistent-placeholder
-                        variant="solo"
-                        density="compact"
-                        hide-details
-                        readonly/>
-                  </template>
-                </date-picker-dialog-activator>
-              </v-col>
-              <v-col cols="12">
-                <date-picker-dialog-activator
-                    :on-submit="setTargetPlantingDateValue"
-                    :date="newPlantingYear.targetPlantingDate"
-                    title="Set Target Planting Date"
-                >
-                  <!-- on a click in the field's control: under a frozen test clock, Vue drops an outer listener's events -->
-                  <template v-slot:activator="{ open }">
-                    <v-text-field
-                        @click:control="open"
-                        @keydown.enter="open"
-                        :model-value="formattedTargetPlantingDate"
-                        class="date-field"
-                        label="Target Planting Date"
-                        prepend-inner-icon="mdi-calendar"
-                        placeholder="Not set"
-                        persistent-placeholder
-                        variant="solo"
-                        density="compact"
-                        hide-details
-                        readonly/>
-                  </template>
-                </date-picker-dialog-activator>
-              </v-col>
-            </v-row>
-          </v-card-text>
-        </v-card>
-      </v-col>
-
-      <v-col cols="12" md="9">
-        <v-card class="fill-height">
-          <v-card-title class="text-wrap">Plantings to carry forward (planted)</v-card-title>
-          <v-card-text>
-            <div class="d-flex align-center ga-3 mb-2">
-              <v-btn
-                  size="small"
-                  variant="outlined"
-                  :disabled="plantingsToCarryForward.length === 0"
-                  @click="toggleSelectAll"
-              >
-                {{ allSelected ? 'Deselect all' : 'Select all' }}
-              </v-btn>
-              <span class="smaller-text">
-                {{ selectedPlantingIds.length }} of {{ plantingsToCarryForward.length }} selected
-              </span>
-            </div>
-            <v-table density="compact">
-              <thead>
-              <tr>
-                <th></th>
-                <th>Planting</th>
-                <th>Plant</th>
-                <th>Lifespan</th>
-                <th>Status</th>
-              </tr>
-              </thead>
-              <tbody>
-              <tr v-if="plantingsToCarryForward.length === 0">
-                <td colspan="5" class="smaller-text">{{ nothingToCarryForward }}</td>
-              </tr>
-              <template v-for="planting in plantingsToCarryForward" :key="planting.plantingId">
-                <tr>
-                  <td>
-                    <v-checkbox-btn
-                        v-model="selectedPlantingIds"
-                        :value="planting.plantingId"
-                        :aria-label="'Carry forward ' + planting.name"
-                        density="compact"/>
-                  </td>
-                  <td>
-                    <span class="clickable text-primary font-weight-medium"
-                          @click="onClickPlanting(planting.plantingId)">
-                      {{ planting.name }}
-                    </span>
-                  </td>
-                  <td>
-                    <span class="smaller-text">
-                      {{ planting.plantName }}
-                    </span>
-                  </td>
-                  <td>
-                    <span class="smaller-text">
-                      {{ planting.plantLifespanType }}
-                    </span>
-                  </td>
-                  <td>
-                    <v-chip size="small" :color="getStatusColor(planting.currentStatus)">{{ planting.currentStatus }}</v-chip>
-                  </td>
-                </tr>
-              </template>
-              </tbody>
-            </v-table>
-          </v-card-text>
-        </v-card>
-      </v-col>
-
-      <v-col cols="12">
-        <div class="d-flex justify-end">
-          <v-btn
-            color="success"
-            :disabled="!canCreate"
-            @click="onCreate"
+    <!-- a quarter and three quarters, as before, stacking on a narrow screen -->
+    <fr-grid :weights="[1, 3]" :min-item-width="240">
+      <fr-card title="New year">
+        <fr-stack>
+          <fr-text-field
+              :model-value="newPlantingYear.previousPlantingYear ?? ''"
+              label="Previous Planting Year"
+              readonly/>
+          <fr-text-field
+              :model-value="newPlantingYear.plantingYear ?? ''"
+              label="New Planting Year"
+              readonly/>
+          <date-picker-dialog-activator
+              :on-submit="setLastFrostDateValue"
+              :date="newPlantingYear.lastFrostDate"
+              title="Set Last Frost Date"
           >
-            Create New Planting Year
-          </v-btn>
-        </div>
-      </v-col>
-    </v-row>
+            <!-- on a click in the field's control: under a frozen test clock, Vue drops an outer
+                 listener's events. A v-text-field still: FrTextField has no click (gap list) -->
+            <template v-slot:activator="{ open }">
+              <v-text-field
+                  @click:control="open"
+                  @keydown.enter="open"
+                  :model-value="formattedLastFrostDate"
+                  class="date-field"
+                  label="Last Frost Date"
+                  prepend-inner-icon="mdi-calendar"
+                  placeholder="Not set"
+                  persistent-placeholder
+                  variant="solo"
+                  density="compact"
+                  hide-details
+                  readonly/>
+            </template>
+          </date-picker-dialog-activator>
+          <date-picker-dialog-activator
+              :on-submit="setTargetPlantingDateValue"
+              :date="newPlantingYear.targetPlantingDate"
+              title="Set Target Planting Date"
+          >
+            <!-- on a click in the field's control: under a frozen test clock, Vue drops an outer
+                 listener's events. A v-text-field still: FrTextField has no click (gap list) -->
+            <template v-slot:activator="{ open }">
+              <v-text-field
+                  @click:control="open"
+                  @keydown.enter="open"
+                  :model-value="formattedTargetPlantingDate"
+                  class="date-field"
+                  label="Target Planting Date"
+                  prepend-inner-icon="mdi-calendar"
+                  placeholder="Not set"
+                  persistent-placeholder
+                  variant="solo"
+                  density="compact"
+                  hide-details
+                  readonly/>
+            </template>
+          </date-picker-dialog-activator>
+        </fr-stack>
+      </fr-card>
+
+      <fr-card title="Plantings to carry forward (planted)" class="carry-card">
+        <fr-stack>
+          <fr-inline>
+            <fr-btn
+                size="small"
+                variant="tonal"
+                :disabled="plantingsToCarryForward.length === 0"
+                @click="toggleSelectAll"
+            >
+              {{ allSelected ? 'Deselect all' : 'Select all' }}
+            </fr-btn>
+            <fr-text variant="body2" muted>
+              {{ selectedPlantingIds.length }} of {{ plantingsToCarryForward.length }} selected
+            </fr-text>
+          </fr-inline>
+          <fr-table>
+            <thead>
+            <tr>
+              <th></th>
+              <th>Planting</th>
+              <th>Plant</th>
+              <th>Lifespan</th>
+              <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr v-if="plantingsToCarryForward.length === 0">
+              <td colspan="5"><fr-text variant="inherit" muted>{{ nothingToCarryForward }}</fr-text></td>
+            </tr>
+            <tr v-for="planting in plantingsToCarryForward" :key="planting.plantingId">
+              <td>
+                <fr-checkbox
+                    v-model="selectedPlantingIds"
+                    :value="planting.plantingId"
+                    :aria-label="'Carry forward ' + planting.name"/>
+              </td>
+              <td>
+                <fr-btn variant="text" @click="onClickPlanting(planting.plantingId)">
+                  {{ planting.name }}
+                </fr-btn>
+              </td>
+              <td><fr-text variant="inherit" muted>{{ planting.plantName }}</fr-text></td>
+              <td><fr-text variant="inherit" muted>{{ planting.plantLifespanType }}</fr-text></td>
+              <td>
+                <fr-chip size="small" :color="statusTone(planting.currentStatus)" :label="planting.currentStatus"/>
+              </td>
+            </tr>
+            </tbody>
+          </fr-table>
+        </fr-stack>
+      </fr-card>
+    </fr-grid>
+
+    <fr-inline justify="end" class="create-row">
+      <fr-btn color="success" :disabled="!canCreate" @click="onCreate">Create New Planting Year</fr-btn>
+    </fr-inline>
 
     <no-carry-forward-dialog
         :show="showNoCarryForwardDialog"
@@ -169,13 +126,15 @@
         :on-cancel="onCancelNoCarryForward"
         :on-confirm="onConfirmNoCarryForward"
     />
-  </v-container>
+  </fr-page>
 </template>
 
 <script>
 import {mapActions, mapState} from "pinia";
 import {usePlantingsStore, usePlantingYearsStore, usePlantsStore} from "@/store";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import {
+  FrBtn, FrCard, FrCheckbox, FrChip, FrGrid, FrInline, FrPage, FrStack, FrTable, FrText, FrTextField,
+} from "@feral-auth/vue-components";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
 import NoCarryForwardDialog from "@/components/years/NoCarryForwardDialog.vue";
@@ -186,7 +145,10 @@ import { isChosen } from '@/utils/form-rules';
 
 export default {
   name: "AddPlantingYearPage",
-  components: {DatePickerDialogActivator, LoadErrors, NoCarryForwardDialog, FrPageTitle},
+  components: {
+    DatePickerDialogActivator, LoadErrors, NoCarryForwardDialog,
+    FrBtn, FrCard, FrCheckbox, FrChip, FrGrid, FrInline, FrPage, FrStack, FrTable, FrText, FrTextField,
+  },
 
   data() {
     return {
@@ -300,8 +262,8 @@ export default {
       this.newPlantingYear.plantingYear = latest + 1;
     },
 
-    getStatusColor(value) {
-      return plantingUtils.mapPlantingStatusToColor(value);
+    statusTone(value) {
+      return plantingUtils.plantingStatusTone(value);
     },
 
     setLastFrostDateValue(date) {
@@ -384,22 +346,16 @@ export default {
 </script>
 
 <style scoped>
-.clickable {
-  cursor: pointer;
-  transition: color 0.2s;
-}
-
-.clickable:hover {
-  color: #1976D2; /* Vuetify primary color */
-  text-decoration: underline;
-}
-
 .date-field :deep(input) {
   cursor: pointer;
 }
 
-.smaller-text {
-  font-size: 0.8rem;
-  color: gray;
+.create-row {
+  margin-top: 16px;
+}
+
+/* the long title wraps on a phone, as before: FrCard's would end in an ellipsis */
+.carry-card :deep(.v-card-title) {
+  white-space: normal;
 }
 </style>

@@ -315,7 +315,7 @@ describe('AddPlantingYearPage', () => {
     it('goes to a planting from its name', async () => {
         const { wrapper, $router } = mounted = await mountPage();
 
-        await wrapper.find('tbody .clickable').trigger('click');
+        await buttonLabelled(wrapper, 'Asparagus bed').trigger('click');
 
         expect($router.push).toHaveBeenCalledWith({ name: 'PlantingDetailsPage', params: { plantingId: 'planting-1' } });
     });

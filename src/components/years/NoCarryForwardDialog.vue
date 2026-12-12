@@ -1,36 +1,38 @@
 <template>
-  <v-dialog v-model="showDialog" max-width="600px" persistent>
-    <v-card>
-      <v-card-title>
-        <span class="headline">Carry nothing forward?</span>
-      </v-card-title>
-      <v-card-text>
-        <v-alert type="warning" variant="tonal" class="mb-4">
-          No plantings will be carried into {{ plantingYear }}. Perennials planted in earlier years won't appear in it.
-        </v-alert>
-        <p class="mb-4">Type <strong>{{ phrase }}</strong> to create the year anyway.</p>
-        <v-text-field
-            v-model="typed"
-            label="Confirmation"
-            variant="solo"
-            density="compact"
-            autocomplete="off"/>
-      </v-card-text>
-      <v-card-actions>
-        <v-spacer></v-spacer>
-        <v-btn color="error" @click="onCancel">Cancel</v-btn>
-        <v-btn color="warning" :disabled="!confirmed" @click="onConfirm">Create without plantings</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+  <!-- Open while show is: the page closes it, on a confirm or onCancel. The listener makes show
+       the one source, so Cancel alone doesn't close it -->
+  <fr-dialog
+      :model-value="showDialog"
+      @update:model-value="() => {}"
+      title="Carry nothing forward?"
+      size="medium"
+      persistent
+      confirm-text="Create without plantings"
+      confirm-color="warning"
+      :confirm-disabled="!confirmed"
+      @confirm="onConfirm"
+      @cancel="onCancel"
+  >
+    <fr-stack>
+      <fr-alert color="warning">
+        No plantings will be carried into {{ plantingYear }}. Perennials planted in earlier years won't appear in it.
+      </fr-alert>
+      <fr-text>Type <strong>{{ phrase }}</strong> to create the year anyway.</fr-text>
+      <fr-text-field v-model="typed" label="Confirmation" autocomplete="off"/>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrAlert, FrDialog, FrStack, FrText, FrTextField } from "@feral-auth/vue-components";
+
 // Typed exactly: case and spaces count, so it can't be confirmed in passing
 export const NO_CARRY_FORWARD_PHRASE = 'carry nothing forward';
 
 export default {
   name: "NoCarryForwardDialog",
+
+  components: { FrAlert, FrDialog, FrStack, FrText, FrTextField },
 
   props: {
     show: {
