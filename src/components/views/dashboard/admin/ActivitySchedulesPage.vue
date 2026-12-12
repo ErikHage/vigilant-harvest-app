@@ -1,69 +1,47 @@
 <template>
-  <v-container fluid v-if="schedules != null">
-    <v-row>
-      <v-col cols="12">
+  <fr-page v-if="schedules != null" title="Activity Schedules">
+    <load-errors :messages="[schedulesLoadError]"/>
 
-        <load-errors :messages="[schedulesLoadError]"/>
+    <fr-card>
+      <fr-stack>
+        <fr-inline>
+          <fr-text-field v-model="filter" icon="mdi-magnify" label="Filter schedules" clearable/>
+          <create-schedule-dialog :on-submit="createActivitySchedule"/>
+        </fr-inline>
 
-        <v-row class="mb-4 align-center">
-          <v-col>
-            <fr-page-title title="Activity Schedules"/>
-            <v-spacer></v-spacer>
-            <span class="text-medium-emphasis text-body-medium">
-               {{ filteredSchedules.length }} of {{ schedules.length }} activity schedules
-            </span>
-          </v-col>
-        </v-row>
+        <fr-table>
+          <thead>
+          <tr>
+            <th>Schedule Name</th>
+            <th>Description</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr v-for="schedule in filteredSchedules" :key="schedule.activityScheduleId">
+            <td>
+              <fr-btn variant="text" class="schedule-name" @click="onClickScheduleDetails(schedule.activityScheduleId)">{{ schedule.name }}</fr-btn>
+            </td>
+            <td>{{ schedule.description }}</td>
+          </tr>
 
-        <v-card>
-          <v-card-text>
-            <div class="d-flex justify-space-between align-center mb-4">
-              <v-text-field
-                  v-model="filter"
-                  prepend-inner-icon="mdi-magnify"
-                  label="Filter schedules"
-                  density="compact"
-                  variant="solo"
-                  clearable
-                  hide-details
-              />
-              <v-spacer></v-spacer>
-              <CreateScheduleDialog :on-submit="createActivitySchedule"/>
-            </div>
-
-            <v-table density="compact">
-              <thead>
-              <tr>
-                <th>Schedule Name</th>
-                <th>Description</th>
-              </tr>
-              </thead>
-              <tbody>
-              <tr v-for="schedule in filteredSchedules" :key="schedule.activityScheduleId">
-                <td class="font-weight-medium">
-                  <span
-                      class="clickable text-primary"
-                      @click="onClickScheduleDetails(schedule.activityScheduleId)">{{ schedule.name }}</span>
-                </td>
-                <td>{{ schedule.description }}</td>
-              </tr>
-
-              <tr v-if="filteredSchedules.length === 0">
-                <td colspan="3" class="text-center text-medium-emphasis py-6">No schedules found</td>
-              </tr>
-              </tbody>
-            </v-table>
-          </v-card-text>
-        </v-card>
-
-      </v-col>
-    </v-row>
-  </v-container>
+          <tr v-if="filteredSchedules.length === 0">
+            <td colspan="3"><fr-text variant="inherit" align="center" muted>No schedules found</fr-text></td>
+          </tr>
+          </tbody>
+        </fr-table>
+        <fr-text variant="body2" muted class="count">
+          {{ filteredSchedules.length }} of {{ schedules.length }} activity schedules
+        </fr-text>
+      </fr-stack>
+    </fr-card>
+  </fr-page>
 </template>
 
 <script>
 import LoadErrors from "@/components/utils/LoadErrors.vue";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import {
+  FrBtn, FrCard, FrInline, FrPage, FrStack, FrTable, FrText, FrTextField,
+} from "@feral-auth/vue-components";
 import {mapActions, mapState} from "pinia";
 import {useActivitySchedulesStore} from "@/store";
 import CreateScheduleDialog from "@/components/admin/schedules/CreateScheduleDialog.vue";
@@ -74,7 +52,7 @@ export default {
 
   components: {
     CreateScheduleDialog,
-    FrPageTitle,
+    FrBtn, FrCard, FrInline, FrPage, FrStack, FrTable, FrText, FrTextField,
     LoadErrors,
   },
 
@@ -132,13 +110,15 @@ export default {
 </script>
 
 <style scoped>
-.clickable {
-  cursor: pointer;
-  transition: color 0.2s;
+/* a long name wraps, as the link it replaced did, rather than squeezing the description:
+   FrBtn keeps its label on one line */
+.schedule-name {
+  height: auto;
+  min-height: 36px;
 }
 
-.clickable:hover {
-  color: #1976D2; /* Vuetify primary color */
-  text-decoration: underline;
+.schedule-name :deep(.v-btn__content) {
+  white-space: normal;
+  text-align: start;
 }
 </style>

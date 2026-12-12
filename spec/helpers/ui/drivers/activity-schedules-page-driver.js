@@ -2,13 +2,13 @@ import { expectHidden, expectText, expectVisible } from './assertions';
 import { createRoutedPageDriver } from './routed-page-driver';
 import { escaped } from './urls';
 
-const exactly = text => new RegExp(`^\\s*${escaped(text)}\\s*$`);
-
 /** The activity schedules page: every schedule, a filter, and the dialog that creates one. */
 export function createActivitySchedulesPageDriver(page) {
     const main = page.getByRole('main');
     const dialog = page.getByRole('dialog');
     const rows = main.locator('tbody tr');
+    // Under the table: "<shown> of <all> activity schedules"
+    const count = main.getByText(/^\s*\d+ of \d+ activity schedules\s*$/);
 
     return {
         ...createRoutedPageDriver(page, {
@@ -41,7 +41,7 @@ export function createActivitySchedulesPageDriver(page) {
             for (const [index, { name, description }] of schedules.entries()) {
                 await expectText(rows.nth(index).locator('td'), [name, description], what);
             }
-            await expectText(main.locator('.text-body-medium', { hasText: 'activity schedules' }),
+            await expectText(count,
                 new RegExp(`^\\s*${schedules.length} of \\d+ activity schedules\\s*$`), what);
         },
 
@@ -50,13 +50,13 @@ export function createActivitySchedulesPageDriver(page) {
             const what = 'the activity schedules listed';
 
             await expectText(rows, [/No schedules found/], what);
-            await expectText(main.locator('.text-body-medium', { hasText: 'activity schedules' }),
+            await expectText(count,
                 /^\s*0 of \d+ activity schedules\s*$/, what);
         },
 
         /** Opens the schedule from its name in the table. */
         async openSchedule({ name }) {
-            await rows.locator('.clickable', { hasText: exactly(name) }).click();
+            await rows.getByRole('button', { name, exact: true }).click();
         },
     };
 }

@@ -4,7 +4,8 @@ import ActivitySchedulesPage from '@/components/views/dashboard/admin/ActivitySc
 import { useActivitySchedulesStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
-import { inputLabelled } from '../../../../../helpers/fields';
+import { buttonLabelled, inputLabelled } from '../../../../../helpers/fields';
+import { dialogTitled } from '../../../../../helpers/dialogs';
 import { isOpen, openAction, press } from '../../../../../helpers/action-dialogs';
 import { aSchedule } from '../../../../../helpers/schedules';
 import { loadErrorsShown } from '../../../../../helpers/load-errors';
@@ -30,7 +31,7 @@ async function mountPage({ state = {}, errorHandler } = {}) {
 
 const rows = wrapper => wrapper.findAll('tbody tr').filter(row => row.findAll('td').length === 2)
     .map(row => row.findAll('td').map(cell => cell.text()));
-const count = wrapper => wrapper.find('.text-body-medium').text();
+const count = wrapper => wrapper.find('.count').text();
 
 async function filterBy(wrapper, text) {
     await inputLabelled(wrapper, 'Filter schedules').setValue(text);
@@ -101,7 +102,7 @@ describe('ActivitySchedulesPage', () => {
     it("goes to a schedule's details from its name", async () => {
         const { wrapper, $router } = await mountPage();
 
-        await wrapper.findAll('.clickable')[1].trigger('click');
+        await buttonLabelled(wrapper, 'Peppers').trigger('click');
 
         expect($router.push).toHaveBeenCalledWith({ name: 'ActivityScheduleDetailsPage', params: { activityScheduleId: 'schedule-2' } });
     });
@@ -133,7 +134,7 @@ describe('ActivitySchedulesPage', () => {
         await createSchedule(wrapper);
 
         expect(isOpen()).toBe(true);
-        expect(document.querySelector('.v-overlay--active').textContent).toContain('name is required');
+        expect(dialogTitled('Create Activity Schedule').text()).toContain('name is required');
         expect(store.fetchSchedules).toHaveBeenCalledTimes(1);
     });
 });
