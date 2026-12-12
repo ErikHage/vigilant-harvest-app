@@ -4,6 +4,7 @@ import { createApp } from 'vue'
 import vuetify from './plugins/vuetify'
 import App from './App.vue'
 import { pinia } from "@/plugins/pinia";
+import { FeralComponents } from '@feral-auth/vue-components'
 
 import { loadFonts } from './plugins/webfontloader'
 import router from "@/router";
@@ -13,6 +14,9 @@ const app = createApp(App);
 loadFonts();
 app.use(router);
 app.use(vuetify);
+// Field labels sit inside the fields, as Vuetify's own did, to keep forms
+// short. The fields that can't (date groups, sliders) keep theirs above
+app.use(FeralComponents, { labelPosition: 'inside' });
 app.use(pinia);
 
 app.mount('#app');

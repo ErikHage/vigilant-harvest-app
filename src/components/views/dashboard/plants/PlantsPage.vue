@@ -4,8 +4,7 @@
 
     <fr-card>
       <fr-stack>
-        <!-- end: the button lines up with the field, under its label -->
-        <fr-inline align="end">
+        <fr-inline>
           <fr-text-field v-model="searchFilter" label="Search..." clearable/>
           <fr-btn @click="openDialog()">Add</fr-btn>
         </fr-inline>

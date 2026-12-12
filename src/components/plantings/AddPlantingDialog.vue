@@ -59,7 +59,7 @@ export default {
       saveError: '',
       planting: {
         name: '',
-        plantId: '',
+        plantId: null,
         leadTimeWeeks: null,
         seedSource: null,
         lotNumber: null,
@@ -82,7 +82,7 @@ export default {
     resetForm() {
       this.planting = {
         name: '',
-        plantId: '',
+        plantId: null,
         leadTimeWeeks: null,
         seedSource: null,
         lotNumber: null,

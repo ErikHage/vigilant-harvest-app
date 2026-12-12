@@ -50,7 +50,7 @@ export default {
         friendlyName: '',
         lengthInInches: 0,
         widthInInches: 0,
-        plotType: '',
+        plotType: null,
       },
       plotTypes: [
         'Bed',
@@ -96,7 +96,7 @@ export default {
         friendlyName: '',
         lengthInInches: 0,
         widthInInches: 0,
-        plotType: '',
+        plotType: null,
       };
     },
 

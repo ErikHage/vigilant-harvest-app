@@ -44,8 +44,7 @@
 
       <fr-divider>Add a schedule</fr-divider>
 
-      <!-- end: the button lines up with the field, under its label -->
-      <fr-inline align="end">
+      <fr-inline>
         <fr-select
             v-model="selectedToAdd"
             :options="addableSchedules"

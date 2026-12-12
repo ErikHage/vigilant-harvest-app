@@ -74,7 +74,7 @@ describe('AddPlantingDialog', () => {
             lotNumber: 'L-2026-14',
         });
         expect(inputLabelled(dialog(), 'Name').element.value).toBe('');
-        expect(plantSelect(wrapper).props('modelValue')).toBe('');
+        expect(plantSelect(wrapper).props('modelValue')).toBeNull();
     });
 
     it('empties the form, and calls onCancel, on Cancel', async () => {
