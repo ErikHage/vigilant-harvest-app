@@ -1,156 +1,117 @@
 <template>
-  <v-dialog max-width="800px" min-height="600px" persistent>
-    <template #activator="{ props }">
-      <v-btn v-bind="props" color="black" size="small">
-        <v-icon>mdi-pencil</v-icon>
-      </v-btn>
+  <fr-dialog
+      v-model="show"
+      title="Manage Schedules"
+      :subtitle="plantName"
+      size="large"
+      persistent
+      confirm-text="Save"
+      :confirm-disabled="schedulesToAdd.length === 0 && schedulesToRemove.length === 0"
+      @confirm="handleSubmit"
+      @cancel="handleCancel"
+  >
+    <template #activator="{ props: activatorProps }">
+      <fr-icon-btn v-bind="activatorProps" icon="mdi-pencil" label="Manage Schedules" @click="show = true"/>
     </template>
 
-    <template #default="{ isActive }">
-      <v-card>
-        <v-card-title>
-          <span class="headline">Manage Schedules</span>
-          <div class="text-body-medium text-medium-emphasis mt-1">{{ plantName }}</div>
-        </v-card-title>
+    <fr-stack>
+      <fr-alert v-if="saveError" color="danger" :text="saveError"/>
 
-        <v-card-text>
-          <v-alert v-if="saveError" type="error" density="compact" class="mb-4">{{ saveError }}</v-alert>
-          <!-- Current schedules -->
-          <div class="text-body-small text-disabled text-uppercase mb-2" style="letter-spacing:.05em">
-            Assigned schedules
-          </div>
-
-          <div v-if="workingSchedules.length === 0" class="text-body-medium text-disabled py-2">
-            No schedules currently assigned
-          </div>
-
-          <v-list density="compact" lines="two" class="mb-4 pa-0">
-            <v-list-item
-                v-for="item in workingSchedules"
-                :key="item.activityScheduleId"
-                rounded="lg"
-            >
-              <template #title>
-                <span :class="item.pendingRemove ? 'text-error text-decoration-line-through' : 'text-white'">
-                  {{ item.name }}
-                </span>
-              </template>
-              <template #subtitle>
-                <span :class="item.pendingRemove ? 'text-error text-decoration-line-through' : ''">
-                  {{ item.description }}
-                </span>
-              </template>
-              <template #append>
-                <v-btn
-                    v-if="!item.pendingRemove"
-                    icon
-                    variant="text"
-                    size="small"
-                    color="error"
-                    @click="markForRemoval(item)"
-                >
-                  <v-icon>mdi-delete</v-icon>
-                </v-btn>
-                <v-btn
-                    v-else
-                    icon
-                    variant="text"
-                    size="small"
-                    @click="cancelRemoval(item)"
-                >
-                  <v-icon>mdi-close</v-icon>
-                </v-btn>
-              </template>
-            </v-list-item>
-          </v-list>
-
-          <v-divider class="mb-4" />
-
-          <!-- Add a schedule -->
-          <div class="text-body-small text-disabled text-uppercase mb-2" style="letter-spacing:.05em">
-            Add a schedule
-          </div>
-
-          <div class="d-flex align-center ga-2">
-            <v-select
-                v-model="selectedToAdd"
-                :items="addableSchedules"
-                item-title="name"
-                item-value="activitySchedule"
-                label="Select schedule"
-                density="compact"
-                variant="solo"
-                clearable
-                return-object
-                hide-details
+      <fr-list class="assigned-schedules" padding="none">
+        <fr-list-header title="Assigned schedules"/>
+        <fr-list-item v-if="workingSchedules.length === 0" title="No schedules currently assigned" dimmed/>
+        <fr-list-item v-for="item in workingSchedules" :key="item.activityScheduleId">
+          <template #title>
+            <fr-text variant="inherit" :color="item.pendingRemove ? 'danger' : undefined"
+                     :class="{ 'pending-remove': item.pendingRemove }">{{ item.name }}</fr-text>
+          </template>
+          <template #subtitle>
+            <fr-text variant="inherit" :color="item.pendingRemove ? 'danger' : undefined"
+                     :class="{ 'pending-remove': item.pendingRemove }">{{ item.description }}</fr-text>
+          </template>
+          <template #append>
+            <fr-icon-btn
+                v-if="!item.pendingRemove"
+                icon="mdi-delete"
+                :label="`Remove ${item.name}`"
+                color="danger"
+                @click="markForRemoval(item)"
             />
-            <v-btn
-                color="primary"
-                size="small"
-                :disabled="!selectedToAdd"
-                @click="addSchedule"
-            >
-              Add
-            </v-btn>
-          </div>
+            <fr-icon-btn v-else icon="mdi-close" :label="`Keep ${item.name}`" @click="cancelRemoval(item)"/>
+          </template>
+        </fr-list-item>
+      </fr-list>
 
-          <!-- Schedules pending add -->
-          <div v-if="schedulesToAdd.length > 0">
-            <div class="text-body-small text-disabled text-uppercase mt-3 mb-1" style="letter-spacing:.05em">
-              Pending addition
-            </div>
-            <v-list density="compact" lines="two" class="pa-0">
-              <v-list-item
-                  v-for="item in schedulesToAdd"
-                  :key="item.activityScheduleId"
-                  rounded="lg"
-              >
-                <template #title>
-                  <span class="text-primary">{{ item.name }}</span>
-                </template>
-                <template #subtitle>
-                  <span class="text-primary">{{ item.description }}</span>
-                </template>
-                <template #append>
-                  <v-btn
-                      icon
-                      variant="text"
-                      size="small"
-                      @click="cancelAdd(item)"
-                  >
-                    <v-icon>mdi-close</v-icon>
-                  </v-btn>
-                </template>
-              </v-list-item>
-            </v-list>
-          </div>
+      <fr-divider>Add a schedule</fr-divider>
 
-        </v-card-text>
+      <!-- end: the button lines up with the field, under its label -->
+      <fr-inline align="end">
+        <fr-select
+            v-model="selectedToAdd"
+            :options="addableSchedules"
+            option-label="name"
+            option-value="activitySchedule"
+            label="Select schedule"
+            clearable
+            return-object
+        />
+        <fr-btn :disabled="!selectedToAdd" @click="addSchedule">Add</fr-btn>
+      </fr-inline>
 
-        <v-card-actions>
-          <v-spacer />
-          <v-btn text @click="handleCancel(isActive)">Cancel</v-btn>
-          <v-btn
-              color="primary"
-              text
-              :disabled="schedulesToAdd.length === 0 && schedulesToRemove.length === 0"
-              @click="handleSubmit(isActive)"
-          >
-            Save
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </template>
-  </v-dialog>
+      <fr-list v-if="schedulesToAdd.length > 0" class="pending-schedules" padding="none">
+        <fr-list-header title="Pending addition"/>
+        <fr-list-item v-for="item in schedulesToAdd" :key="item.activityScheduleId">
+          <template #title>
+            <fr-text variant="inherit" color="primary">{{ item.name }}</fr-text>
+          </template>
+          <template #subtitle>
+            <fr-text variant="inherit" color="primary">{{ item.description }}</fr-text>
+          </template>
+          <template #append>
+            <fr-icon-btn icon="mdi-close" :label="`Don't add ${item.name}`" @click="cancelAdd(item)"/>
+          </template>
+        </fr-list-item>
+      </fr-list>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import {
+  FrAlert,
+  FrBtn,
+  FrDialog,
+  FrDivider,
+  FrIconBtn,
+  FrInline,
+  FrList,
+  FrListHeader,
+  FrListItem,
+  FrSelect,
+  FrStack,
+  FrText,
+} from '@feral-auth/vue-components';
 import { saveFailureMessage } from '@/utils/save-failures';
 import {mapActions, mapState} from "pinia";
 import {useActivitySchedulesStore} from "@/store";
 
 export default {
   name: 'ManagePlantSchedulesDialog',
+
+  components: {
+    FrAlert,
+    FrBtn,
+    FrDialog,
+    FrDivider,
+    FrIconBtn,
+    FrInline,
+    FrList,
+    FrListHeader,
+    FrListItem,
+    FrSelect,
+    FrStack,
+    FrText,
+  },
 
   props: {
     plantName: {
@@ -169,6 +130,7 @@ export default {
 
   data() {
     return {
+      show: false,
       saveError: '',
       workingSchedules: [],
       schedulesToAdd: [],
@@ -225,7 +187,7 @@ export default {
       this.schedulesToAdd = this.schedulesToAdd.filter(s => s.activityScheduleId !== item.activityScheduleId);
     },
 
-    async handleSubmit(isActive) {
+    async handleSubmit() {
       this.saveError = '';
       try {
         await this.onSubmit(
@@ -236,13 +198,13 @@ export default {
         this.saveError = saveFailureMessage(err);
         return;
       }
-      isActive.value = false;
+      this.show = false;
     },
 
-    handleCancel(isActive) {
+    // FrDialog closes itself on Cancel
+    handleCancel() {
       this.saveError = '';
       this.initState();
-      isActive.value = false;
     },
   },
 
@@ -260,3 +222,9 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.pending-remove {
+  text-decoration: line-through;
+}
+</style>

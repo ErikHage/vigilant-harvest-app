@@ -1,4 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
+import { FrDialog, FrIconBtn } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { buttonLabelled } from '../../../helpers/fields';
 import { dialogTitled, findDialog } from '../../../helpers/dialogs';
@@ -12,30 +13,31 @@ function mountDialog(props) {
 }
 
 async function open(wrapper) {
-    await wrapper.find('.v-btn').trigger('click');
+    await buttonLabelled(wrapper, 'Edit Tags').trigger('click');
     await flushPromises();
     return dialogTitled('Plant Tags');
 }
 
 // Each chip's tag, and whether it's selected
 function chips(dialog) {
-    return dialog.findAll('.v-chip').map(chip => [chip.text(), chip.classes('v-chip--selected')]);
+    return dialog.findAll('.fr-chip').map(chip => [chip.text(), chip.attributes('aria-pressed') === 'true']);
 }
 
 async function toggle(dialog, tag) {
-    await dialog.findAll('.v-chip').find(chip => chip.text() === tag).trigger('click');
+    await buttonLabelled(dialog, tag).trigger('click');
     await flushPromises();
 }
 
 describe('PlantTagsDialog', () => {
     it('opens from a pencil button', async () => {
         const wrapper = mountDialog();
-        expect(wrapper.find('.v-btn .mdi-pencil').exists()).toBe(true);
+        expect(wrapper.findComponent(FrIconBtn).props('icon')).toBe('mdi-pencil');
         expect(findDialog('Plant Tags')).toBeUndefined();
 
         await open(wrapper);
 
-        expect(findDialog('Plant Tags').find('.v-card-subtitle').text()).toBe('select plant tags');
+        expect(findDialog('Plant Tags')).toBeDefined();
+        expect(wrapper.findComponent(FrDialog).props('subtitle')).toBe('select plant tags');
     });
 
     it("offers the four tags, with the plant's selected", async () => {

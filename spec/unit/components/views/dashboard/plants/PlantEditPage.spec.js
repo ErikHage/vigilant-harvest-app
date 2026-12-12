@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
-import { VSelect } from 'vuetify/components';
+import { FrCheckbox, FrSelect, FrSpinner } from '@feral-auth/vue-components';
 import PlantEditPage from '@/components/views/dashboard/plants/PlantEditPage.vue';
 import TextBoxDialog from '@/components/utils/TextBoxDialog.vue';
 import PlantTagsDialog from '@/components/plants/PlantTagsDialog.vue';
@@ -55,7 +55,7 @@ async function mountPage({ plantsById = { 'plant-1': aPlant() }, state = {}, bef
     return { wrapper, store: usePlantsStore(pinia), $router };
 }
 
-const select = (wrapper, label) => wrapper.findAllComponents(VSelect).find(s => s.props('label') === label);
+const select = (wrapper, label) => wrapper.findAllComponents(FrSelect).find(s => s.props('label') === label);
 const button = (wrapper, label) => buttonLabelled(wrapper, label);
 const enabled = (wrapper, label) => button(wrapper, label).attributes('disabled') === undefined;
 const textBox = (wrapper, title) => wrapper.findAllComponents(TextBoxDialog).find(box => box.props('title') === title);
@@ -103,7 +103,7 @@ describe('PlantEditPage', () => {
 
             expect(select(wrapper, 'Category').props('modelValue')).toEqual(categories[0]);
             expect(select(wrapper, 'Subcategory').props('modelValue')).toBe('subcategory-1');
-            expect(select(wrapper, 'Subcategory').props('items')).toEqual(categories[0].subcategories);
+            expect(select(wrapper, 'Subcategory').props('options')).toEqual(categories[0].subcategories);
             expect(select(wrapper, 'Lifespan Type').props('modelValue')).toBe('Annual');
             expect(select(wrapper, 'Default Harvest Type').props('modelValue')).toBe(2);
         });
@@ -118,9 +118,8 @@ describe('PlantEditPage', () => {
         it("lists the plant's schedules, and goes to one from its name", async () => {
             const { wrapper, $router } = await mountPage();
 
-            await wrapper.find('h4.clickable').trigger('click');
+            await buttonLabelled(wrapper, 'Beans').trigger('click');
 
-            expect(wrapper.find('h4.clickable').text()).toBe('Beans');
             expect($router.push).toHaveBeenCalledWith({
                 name: 'ActivityScheduleDetailsPage',
                 params: { activityScheduleId: 'schedule-1' },
@@ -131,7 +130,7 @@ describe('PlantEditPage', () => {
             const { wrapper } = await mountPage();
             expect(wrapper.text()).not.toContain('Climbing Height (ft.)');
 
-            await wrapper.find('.v-checkbox input').setValue(true);
+            await wrapper.findComponent(FrCheckbox).find('input').setValue(true);
 
             expect(wrapper.text()).toContain('Climbing Height (ft.)');
         });
@@ -142,7 +141,7 @@ describe('PlantEditPage', () => {
             });
 
             expect(loadErrorsShown(wrapper)).toEqual(['error fetching plant']);
-            expect(wrapper.find('.v-progress-circular').exists()).toBe(true);
+            expect(wrapper.findComponent(FrSpinner).exists()).toBe(true);
         });
 
         // (backlog A10) The mount's own refresh isn't awaited, so a throw there
@@ -200,7 +199,7 @@ describe('PlantEditPage', () => {
             await select(wrapper, 'Category').setValue(categories[1]);
 
             expect(select(wrapper, 'Subcategory').props('modelValue')).toBeNull();
-            expect(select(wrapper, 'Subcategory').props('items')).toEqual(categories[1].subcategories);
+            expect(select(wrapper, 'Subcategory').props('options')).toEqual(categories[1].subcategories);
         });
 
         it('sends the whole plant, trimmed, then reloads and says so', async () => {
@@ -307,7 +306,7 @@ describe('PlantEditPage', () => {
             const { wrapper, store } = await mountPage();
             store.upsertPlant.mockResolvedValue();
 
-            await wrapper.find('.v-checkbox input').setValue(true);
+            await wrapper.findComponent(FrCheckbox).find('input').setValue(true);
             await type(wrapper, 'Climbing Height (ft.)', '7');
             await update(wrapper);
 

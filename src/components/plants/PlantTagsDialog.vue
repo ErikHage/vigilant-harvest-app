@@ -1,41 +1,24 @@
 <template>
-  <v-dialog v-model="show" max-width="50vw" persistent>
-    <template v-slot:activator="{ props: activatorProps }">
-      <v-btn
-          v-bind="activatorProps"
-          class="py-1 px-2"
-          size="xs"
-          color="black"
-          @click="show = true"
-      ><v-icon>mdi-pencil</v-icon></v-btn>
+  <fr-dialog
+      v-model="show"
+      title="Plant Tags"
+      subtitle="select plant tags"
+      persistent
+      confirm-text="Confirm"
+      @confirm="handleSubmit"
+  >
+    <template #activator="{ props: activatorProps }">
+      <fr-icon-btn v-bind="activatorProps" icon="mdi-pencil" label="Edit Tags" @click="show = true"/>
     </template>
 
-    <v-card>
-      <v-card-title>Plant Tags</v-card-title>
-      <v-card-subtitle>select plant tags</v-card-subtitle>
-
-      <v-card-text>
-        <v-chip-group v-model="selectedTags" multiple column>
-          <v-chip
-              v-for="tag in offeredTags"
-              color="green"
-              :key="tag"
-              :value="tag">
-            {{ tag }}
-          </v-chip>
-        </v-chip-group>
-      </v-card-text>
-
-      <v-card-actions>
-        <v-spacer></v-spacer>
-        <v-btn color="error" @click="handleCancel">Cancel</v-btn>
-        <v-btn color="primary" @click="handleSubmit">Confirm</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+    <!-- clearable: every tag can be toggled off -->
+    <fr-chip-group v-model="selectedTags" :options="offeredTags" multiple clearable wrap/>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrChipGroup, FrDialog, FrIconBtn } from "@feral-auth/vue-components";
+
 // The tags every plant is offered
 const commonTags = [
   'Container Friendly',
@@ -46,6 +29,12 @@ const commonTags = [
 
 export default {
   name: "PlantTagsDialog",
+
+  components: {
+    FrChipGroup,
+    FrDialog,
+    FrIconBtn,
+  },
 
   props: {
     onSubmit: {
@@ -79,10 +68,6 @@ export default {
       this.onSubmit(this.selectedTags);
       this.show = false;
     },
-
-    handleCancel() {
-      this.show = false;
-    },
   },
 
   mounted() {
@@ -106,7 +91,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-
-</style>

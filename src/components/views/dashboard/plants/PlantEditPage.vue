@@ -1,224 +1,205 @@
 <template>
-  <v-container fluid>
+  <fr-page :title="plant?.friendlyName">
+    <template v-if="plant" #actions>
+      <fr-btn :disabled="!updateButtonEnabled" @click="updatePlant">Update</fr-btn>
+      <fr-btn color="warning" :disabled="!updateButtonEnabled" @click="refreshData">Reset</fr-btn>
+    </template>
+
     <!-- outside the v-if="plant", so a plant that fails to load says so -->
     <load-errors :messages="loadErrors"/>
 
-    <v-row v-if="loading" class="mt-10 d-flex justify-center">
-      <v-progress-circular size="100" width="10" color="green" indeterminate/>
-    </v-row>
+    <fr-inline v-if="loading" justify="center">
+      <fr-spinner size="x-large"/>
+    </fr-inline>
 
-    <v-row v-if="plant">
-      <v-col cols="12">
-
-        <v-row>
-          <v-col cols="12">
-            <fr-page-title :title="plant.friendlyName"/>
-            <v-spacer/>
-            <span>{{ plant.category }}</span>
-          </v-col>
-
-          <v-col cols="12" class="text-center">
-            <v-btn
-                class="mr-4"
-                size="small"
-                color="primary"
-                :disabled="!updateButtonEnabled"
-                @click="updatePlant"
-            >Update
-            </v-btn>
-            <v-btn
-                size="small"
-                color="warning"
-                :disabled="!updateButtonEnabled"
-                @click="refreshData"
-            >Reset
-            </v-btn>
-          </v-col>
-
-          <v-col cols="12">
-            <v-card>
-              <v-card-text>
-                <v-text-field v-model="plantId" label="Id" variant="solo" density="compact" disabled/>
-                <v-text-field v-model="createdAt" label="Created At" variant="solo" density="compact" disabled/>
-                <v-text-field v-model="lastModifiedAt" label="Last Updated" variant="solo" density="compact" disabled/>
-                <v-label class="mx-2" >Description</v-label>
+    <fr-stack v-if="plant">
+      <!-- The category as the card's subtitle: FrPage has no subtitle (see the details page) -->
+      <fr-card :subtitle="plant.category">
+        <fr-stack>
+          <fr-text-field :model-value="plantId" label="Id" disabled/>
+          <fr-text-field :model-value="createdAt" label="Created At" disabled/>
+          <fr-text-field :model-value="lastModifiedAt" label="Last Updated" disabled/>
+            <fr-field-group label="Description">
+              <fr-inline align="start">
                 <text-box-dialog title="Description"
                                  subtitle="describe the plant"
                                  :on-submit="updateDescription"
                                  :value="plantCopy.description"/>
-                <p class="mx-5 mt-2 respect-formatting">{{ plantCopy.description }}</p>
-              </v-card-text>
-            </v-card>
-          </v-col>
-        </v-row>
+                <fr-text class="respect-formatting">{{ plantCopy.description }}</fr-text>
+              </fr-inline>
+            </fr-field-group>
+        </fr-stack>
+      </fr-card>
 
-        <v-row>
-          <v-col cols="6">
-            <v-card>
-              <v-card-title>Details</v-card-title>
-              <v-card-text>
-                <v-text-field v-model="plantCopy.friendlyName" label="Name" variant="solo" density="compact"/>
-                <v-select
-                    v-model="selectedCategory"
-                    :items="categories"
-                    item-title="categoryName"
-                    item-value="categoryId"
-                    label="Category"
-                    density="compact"
-                    variant="solo"
-                    return-object
-                    @update:model-value="clearSubcategory"
-                ></v-select>
-                <v-select
-                    v-model="selectedSubcategoryId"
-                    :items="subcategories"
-                    item-title="subcategoryName"
-                    item-value="subcategoryId"
-                    label="Subcategory"
-                    density="compact"
-                    variant="solo"
-                    :disabled="selectedCategory == null"
-                ></v-select>
-                <v-select
-                    v-model="plantCopy.lifespanType"
-                    :items="lifespanTypes"
-                    :item-title="(lifespanType) => lifespanType"
-                    :item-value="(lifespanType) => lifespanType"
-                    label="Lifespan Type"
-                    density="compact"
-                    variant="solo"
-                ></v-select>
-                <v-label class="mx-2">Tags</v-label>
+      <fr-grid :max-columns="2" align="start">
+        <fr-card title="Details" :heading-level="2">
+          <fr-stack>
+            <fr-text-field v-model="plantCopy.friendlyName" label="Name"/>
+            <fr-select
+                v-model="selectedCategory"
+                :options="categories"
+                option-label="categoryName"
+                option-value="categoryId"
+                label="Category"
+                return-object
+                @update:model-value="clearSubcategory"
+            />
+            <fr-select
+                v-model="selectedSubcategoryId"
+                :options="subcategories"
+                option-label="subcategoryName"
+                option-value="subcategoryId"
+                label="Subcategory"
+                :disabled="selectedCategory == null"
+            />
+            <fr-select v-model="plantCopy.lifespanType" :options="lifespanTypes" label="Lifespan Type"/>
+            <fr-field-group label="Tags">
+              <fr-inline wrap>
                 <plant-tags-dialog :on-submit="updateTags" :tags="plantCopy.tags"/>
-                <v-chip-group column>
-                  <v-chip v-for="tag in plantCopy.tags" disabled>{{ tag }}</v-chip>
-                </v-chip-group>
-              </v-card-text>
-            </v-card>
-          </v-col>
-          <v-col cols="6">
-            <v-card>
-              <v-card-title class="d-flex justify-space-between align-center">
-                <span>Schedules</span>
-                <ManagePlantSchedulesDialog
-                    :assigned-schedules="plant.activitySchedules"
-                    :plant-name="plant.friendlyName"
-                    :on-submit="onUpdatePlantScheduleAssignment"/>
-              </v-card-title>
-              <v-card-text>
-                <v-sheet class="pa-2" height="30vh" elevation="2">
-                  <h4 v-for="schedule in plant.activitySchedules"
-                        class="pb-2 clickable text-primary font-weight-medium"
-                        @click="onClickSchedule(schedule.activityScheduleId)">
-                    {{ schedule.name }}
-                  </h4>
-                </v-sheet>
-              </v-card-text>
-            </v-card>
-          </v-col>
-          <v-col cols="6">
-            <v-card>
-              <v-card-title>Sowing</v-card-title>
-              <v-card-text>
-                <v-text-field v-model="plantCopy.sowing.indoor" label="Indoor Sow" variant="solo" density="compact"/>
-                <v-text-field v-model="plantCopy.sowing.direct" label="Direct Sow" variant="solo" density="compact"/>
-                <v-text-field v-model="plantCopy.sowing.germinationDaysRange" label="Germination Days" variant="solo" density="compact"/>
-                <v-text-field v-model="plantCopy.sowing.germinationTempRange" label="Germination Temp" variant="solo" density="compact"/>
-                <v-label class="mx-2" >Notes</v-label>
+                <fr-chip v-for="tag in plantCopy.tags" :key="tag" :label="tag"/>
+              </fr-inline>
+            </fr-field-group>
+          </fr-stack>
+        </fr-card>
+
+        <fr-card title="Schedules" :heading-level="2">
+          <template #header-end>
+            <manage-plant-schedules-dialog
+                :assigned-schedules="plant.activitySchedules"
+                :plant-name="plant.friendlyName"
+                :on-submit="onUpdatePlantScheduleAssignment"/>
+          </template>
+          <fr-surface class="schedule-list" padding="small" bordered>
+            <fr-stack gap="small" align="start">
+              <fr-btn
+                  v-for="schedule in plant.activitySchedules"
+                  :key="schedule.activityScheduleId"
+                  variant="text"
+                  @click="onClickSchedule(schedule.activityScheduleId)"
+              >{{ schedule.name }}</fr-btn>
+            </fr-stack>
+          </fr-surface>
+        </fr-card>
+
+        <fr-card title="Sowing" :heading-level="2">
+          <fr-stack>
+            <fr-text-field v-model="plantCopy.sowing.indoor" label="Indoor Sow"/>
+            <fr-text-field v-model="plantCopy.sowing.direct" label="Direct Sow"/>
+            <fr-text-field v-model="plantCopy.sowing.germinationDaysRange" label="Germination Days"/>
+            <fr-text-field v-model="plantCopy.sowing.germinationTempRange" label="Germination Temp"/>
+            <fr-field-group label="Notes">
+              <fr-inline align="start">
                 <text-box-dialog title="Sowing Notes"
                                  subtitle="Notes about sowing seeds"
                                  :on-submit="updateSowingNotes"
                                  :value="plantCopy.sowing.sowingNotes"/>
-                <p class="mx-5 mt-2 respect-formatting">{{ plantCopy.sowing.sowingNotes }}</p>
-              </v-card-text>
-            </v-card>
-          </v-col>
-          <v-col cols="6">
-            <v-card>
-              <v-card-title>Planting</v-card-title>
-              <v-card-text>
-                <v-text-field v-model.number="plantCopy.planting.depthInInches" type="number" label="Planting Depth (in.)" variant="solo" density="compact"/>
-                <v-text-field v-model.number="plantCopy.planting.plantSpacingInches" type="number" label="Plant Spacing (in.)" variant="solo" density="compact"/>
-                <v-text-field v-model.number="plantCopy.planting.rowSpacingInches" type="number" label="Row Spacing (in.)" variant="solo" density="compact"/>
-                <v-label class="mx-2" >Instructions</v-label>
+                <fr-text class="respect-formatting">{{ plantCopy.sowing.sowingNotes }}</fr-text>
+              </fr-inline>
+            </fr-field-group>
+          </fr-stack>
+        </fr-card>
+
+        <fr-card title="Planting" :heading-level="2">
+          <fr-stack>
+            <fr-text-field v-model.number="plantCopy.planting.depthInInches" type="number" label="Planting Depth (in.)"/>
+            <fr-text-field v-model.number="plantCopy.planting.plantSpacingInches" type="number" label="Plant Spacing (in.)"/>
+            <fr-text-field v-model.number="plantCopy.planting.rowSpacingInches" type="number" label="Row Spacing (in.)"/>
+            <fr-field-group label="Instructions">
+              <fr-inline align="start">
                 <text-box-dialog title="Planting Instructions"
                                  subtitle="describe the planting procedure"
                                  :on-submit="updatePlantingInstructions"
                                  :value="plantCopy.planting.instructions"/>
-                <p class="mx-5 mt-2 respect-formatting">{{ plantCopy.planting.instructions }}</p>
-              </v-card-text>
-            </v-card>
-          </v-col>
-          <v-col cols="6">
-            <v-card>
-              <v-card-title>Growing</v-card-title>
-              <v-card-text>
-                <v-select v-model="plantCopy.growing.requiredSun" label="Required Sun" variant="solo" density="compact" :items="sunOptions"/>
-                <v-text-field v-model.number="plantCopy.growing.daysToMaturity" type="number" label="Days to Maturity" variant="solo" density="compact"/>
-                <div class="d-flex">
-                  <v-checkbox class="pr-5" v-model.number="plantCopy.growing.isClimbing" label="Is Climbing" variant="solo" density="compact"/>
-                  <v-text-field v-if="plantCopy.growing.isClimbing" v-model.number="plantCopy.growing.climbingHeightFeet" type="number" label="Climbing Height (ft.)" variant="solo" density="compact"/>
-                </div>
-                <v-text-field v-model="plantCopy.growing.plantSize" label="Plant Size" variant="solo" density="compact"/>
-                <v-label class="mx-2" >Notes</v-label>
+                <fr-text class="respect-formatting">{{ plantCopy.planting.instructions }}</fr-text>
+              </fr-inline>
+            </fr-field-group>
+          </fr-stack>
+        </fr-card>
+
+        <fr-card title="Growing" :heading-level="2">
+          <fr-stack>
+            <fr-select v-model="plantCopy.growing.requiredSun" :options="sunOptions" label="Required Sun"/>
+            <fr-text-field v-model.number="plantCopy.growing.daysToMaturity" type="number" label="Days to Maturity"/>
+            <fr-inline>
+              <fr-checkbox v-model="plantCopy.growing.isClimbing" label="Is Climbing"/>
+              <fr-text-field
+                  v-if="plantCopy.growing.isClimbing"
+                  v-model.number="plantCopy.growing.climbingHeightFeet"
+                  type="number"
+                  label="Climbing Height (ft.)"
+              />
+            </fr-inline>
+            <fr-text-field v-model="plantCopy.growing.plantSize" label="Plant Size"/>
+            <fr-field-group label="Notes">
+              <fr-inline align="start">
                 <text-box-dialog title="Growing Notes"
                                  subtitle="Notes about growing the plant"
                                  :on-submit="updateGrowingNotes"
                                  :value="plantCopy.growing.growingNotes"/>
-                <p class="mx-5 mt-2 respect-formatting">{{ plantCopy.growing.growingNotes }}</p>
-              </v-card-text>
-            </v-card>
-          </v-col>
-          <v-col cols="6">
-            <v-card>
-              <v-card-title>Harvesting</v-card-title>
-              <v-card-text>
-                <v-select
-                    v-model="selectedHarvestTypeId"
-                    :items="harvestTypes"
-                    item-title="harvestTypeName"
-                    item-value="harvestTypeId"
-                    label="Default Harvest Type"
-                    density="compact"
-                    variant="solo"
-                ></v-select>
-                <div class="text-body-small text-medium-emphasis mx-2 mb-4">
-                  Applies to future harvests. Existing harvests keep the type they were recorded with.
-                </div>
-                <v-text-field v-model="plantCopy.harvesting.fruitSize" label="Fruit Size" variant="solo" density="compact"/>
-                <v-text-field v-model="plantCopy.harvesting.shelfStability" label="Shelf Stability" variant="solo" density="compact"/>
-                <v-label class="mx-2" >Instructions</v-label>
+                <fr-text class="respect-formatting">{{ plantCopy.growing.growingNotes }}</fr-text>
+              </fr-inline>
+            </fr-field-group>
+          </fr-stack>
+        </fr-card>
+
+        <fr-card title="Harvesting" :heading-level="2">
+          <fr-stack>
+            <fr-select
+                v-model="selectedHarvestTypeId"
+                :options="harvestTypes"
+                option-label="harvestTypeName"
+                option-value="harvestTypeId"
+                label="Default Harvest Type"
+                hint="Applies to future harvests. Existing harvests keep the type they were recorded with."
+                persistent-hint
+            />
+            <fr-text-field v-model="plantCopy.harvesting.fruitSize" label="Fruit Size"/>
+            <fr-text-field v-model="plantCopy.harvesting.shelfStability" label="Shelf Stability"/>
+            <fr-field-group label="Instructions">
+              <fr-inline align="start">
                 <text-box-dialog title="Harvesting Instructions"
                                  subtitle="describe the harvesting"
                                  :on-submit="updateHarvestingInstructions"
                                  :value="plantCopy.harvesting.harvestInstructions"/>
-                <p class="mx-5 mt-2 respect-formatting">{{ plantCopy.harvesting.harvestInstructions }}</p>
-              </v-card-text>
-            </v-card>
-          </v-col>
-          <v-col cols="6">
-            <v-card>
-              <v-card-title>Taxonomy</v-card-title>
-              <v-card-text>
-                <v-text-field v-model="plantCopy.taxonomy.family" label="Family" variant="solo" density="compact"/>
-                <v-text-field v-model="plantCopy.taxonomy.genus" label="Genus" variant="solo" density="compact"/>
-                <v-text-field v-model="plantCopy.taxonomy.species" label="Species" variant="solo" density="compact"/>
-                <v-text-field v-model="plantCopy.taxonomy.cultivar" label="Cultivar" variant="solo" density="compact"/>
-              </v-card-text>
-            </v-card>
-          </v-col>
-        </v-row>
+                <fr-text class="respect-formatting">{{ plantCopy.harvesting.harvestInstructions }}</fr-text>
+              </fr-inline>
+            </fr-field-group>
+          </fr-stack>
+        </fr-card>
 
-      </v-col>
-    </v-row>
-  </v-container>
+        <fr-card title="Taxonomy" :heading-level="2">
+          <fr-stack>
+            <fr-text-field v-model="plantCopy.taxonomy.family" label="Family"/>
+            <fr-text-field v-model="plantCopy.taxonomy.genus" label="Genus"/>
+            <fr-text-field v-model="plantCopy.taxonomy.species" label="Species"/>
+            <fr-text-field v-model="plantCopy.taxonomy.cultivar" label="Cultivar"/>
+          </fr-stack>
+        </fr-card>
+      </fr-grid>
+    </fr-stack>
+  </fr-page>
 </template>
 
 <script>
 import {mapActions, mapState} from "pinia";
 import {useActivitySchedulesStore, usePlantsStore} from "@/store";
 import { notify } from "@/store/notifications";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import {
+  FrBtn,
+  FrCard,
+  FrCheckbox,
+  FrChip,
+  FrFieldGroup,
+  FrGrid,
+  FrInline,
+  FrPage,
+  FrSelect,
+  FrSpinner,
+  FrStack,
+  FrSurface,
+  FrText,
+  FrTextField,
+} from "@feral-auth/vue-components";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import TextBoxDialog from "@/components/utils/TextBoxDialog.vue";
 import PlantTagsDialog from "@/components/plants/PlantTagsDialog.vue";
@@ -233,7 +214,20 @@ export default {
     PlantTagsDialog,
     TextBoxDialog,
     LoadErrors,
-    FrPageTitle,
+    FrBtn,
+    FrCard,
+    FrCheckbox,
+    FrChip,
+    FrFieldGroup,
+    FrGrid,
+    FrInline,
+    FrPage,
+    FrSelect,
+    FrSpinner,
+    FrStack,
+    FrSurface,
+    FrText,
+    FrTextField,
   },
 
   data() {
@@ -488,13 +482,7 @@ export default {
   white-space: pre-wrap;
 }
 
-.clickable {
-  cursor: pointer;
-  transition: color 0.2s;
-}
-
-.clickable:hover {
-  color: #1976D2; /* Vuetify primary color */
-  text-decoration: underline;
+.schedule-list {
+  height: 30vh;
 }
 </style>

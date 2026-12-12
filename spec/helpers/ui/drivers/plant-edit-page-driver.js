@@ -9,25 +9,22 @@ export function createPlantEditPageDriver(page) {
     const main = page.getByRole('main');
     const dialog = page.getByRole('dialog');
     const field = name => main.getByRole('textbox', { name, exact: true });
-    const card = title => main.locator('.v-card').filter({
-        has: page.locator('.v-card-title', { hasText: new RegExp(`^${title}`) }),
+    // Each section is a card headed by its name
+    const card = title => main.locator('.fr-card').filter({
+        has: page.getByRole('heading', { level: 2, name: title, exact: true }),
     });
-    // A select's chosen option is shown beside its input, not in it
-    const chosenIn = name => main.getByRole('combobox', { name, exact: true }).locator('xpath=..')
-        .locator('.v-select__selection-text');
+    // A select's chosen option is shown beside its input, not in it: the
+    // input's parent holds the two
+    const chosenIn = name => main.getByRole('combobox', { name, exact: true }).locator('xpath=..');
     const update = main.getByRole('button', { name: 'Update' });
     const reset = main.getByRole('button', { name: 'Reset' });
     const snackbar = page.getByText('Updated successfully!', { exact: true });
 
-    // Each dialog opens from a pencil with no name, just after its label: the
-    // tags, the description, and each section's notes
-    const pencilAfter = label => main.locator('label', { hasText: new RegExp(`^${label}$`) })
-        .locator('xpath=following-sibling::button[1]');
     // The plant's tags, as chips under the Tags label, in the Details card
-    const tagChips = card('Details').locator('.v-chip');
-    // The description is shown under its label in the first card, as the first
-    // of the page's formatted paragraphs
-    const description = main.locator('p.respect-formatting').first();
+    const tagChips = card('Details').locator('.fr-chip');
+    // The description is shown beside its pencil in the first card, as the
+    // first of the page's formatted texts
+    const description = main.locator('.respect-formatting').first();
 
     return {
         /** On the edit page, titled with the plant's name, its form filled in from the service. */
@@ -68,7 +65,7 @@ export function createPlantEditPageDriver(page) {
             await field('Name').fill(friendlyName);
             await field('Family').fill(taxonomy.family);
             await field('Cultivar').fill(taxonomy.cultivar);
-            await pencilAfter('Description').click();
+            await main.getByRole('button', { name: 'Edit Description', exact: true }).click();
             await expectVisible(dialog.getByText('describe the plant', { exact: true }), 'opening the description');
             await dialog.getByRole('textbox').fill(description);
             await dialog.getByRole('button', { name: 'Confirm' }).click();
@@ -97,10 +94,9 @@ export function createPlantEditPageDriver(page) {
         async toggleTag(tag) {
             const what = `toggling the tag ${tag}`;
 
-            await pencilAfter('Tags').click();
+            await main.getByRole('button', { name: 'Edit Tags', exact: true }).click();
             await expectVisible(dialog.getByText('Plant Tags', { exact: true }), what);
-            // The chips have no role, and show their state only by a class
-            await dialog.locator('.v-chip', { hasText: new RegExp(`^\\s*${escaped(tag)}\\s*$`) }).click();
+            await dialog.getByRole('button', { name: tag, exact: true }).click();
             await dialog.getByRole('button', { name: 'Confirm' }).click();
             await expectHidden(dialog, what);
         },
@@ -127,7 +123,7 @@ export function createPlantEditPageDriver(page) {
         async assignSchedule({ name }) {
             const what = `assigning the schedule ${name}`;
 
-            await card('Schedules').getByRole('button').click();
+            await card('Schedules').getByRole('button', { name: 'Manage Schedules', exact: true }).click();
             await expectVisible(dialog.getByText('Manage Schedules', { exact: true }), what);
             await chooseOption(page, dialog.getByRole('combobox', { name: 'Select schedule' }), name);
             await dialog.getByRole('button', { name: 'Add' }).click();
@@ -137,7 +133,8 @@ export function createPlantEditPageDriver(page) {
 
         /** The Schedules card lists these schedules, by name, in order, and no others. */
         async listsSchedules(names) {
-            await expectText(card('Schedules').getByRole('heading'), names, 'the schedules on the edit page');
+            await expectText(card('Schedules').locator('.fr-surface').getByRole('button'), names,
+                'the schedules on the edit page');
         },
 
     };
