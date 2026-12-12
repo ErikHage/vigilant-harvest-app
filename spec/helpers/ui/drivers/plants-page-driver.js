@@ -15,13 +15,12 @@ export function createPlantsPageDriver(page) {
     // Under the table: "<shown> of <all> plants"
     const count = main.getByText(/^\d+ of \d+ plants$/);
 
-    // The row's view and edit icons are buttons named only by their glyph, so
-    // they're found by their icon's class
-    async function clickIcon(name, icon, what) {
+    // The row's view and edit buttons are named "Open <plant>" and "Edit <plant>"
+    async function clickButton(name, verb, what) {
         await search.fill(name);
         const row = rowOf(name);
         await expectVisible(row, what);
-        await row.locator(`.${icon}`).click();
+        await row.getByRole('button', { name: `${verb} ${name}`, exact: true }).click();
     }
 
     return {
@@ -86,12 +85,12 @@ export function createPlantsPageDriver(page) {
 
         /** Opens the plant's details page, by its row's magnifier. */
         async viewPlant({ friendlyName }) {
-            await clickIcon(friendlyName, 'mdi-magnify', `viewing the plant ${friendlyName}`);
+            await clickButton(friendlyName, 'Open', `viewing the plant ${friendlyName}`);
         },
 
         /** Opens the plant's edit page, by its row's pencil. */
         async editPlant({ friendlyName }) {
-            await clickIcon(friendlyName, 'mdi-pencil', `editing the plant ${friendlyName}`);
+            await clickButton(friendlyName, 'Edit', `editing the plant ${friendlyName}`);
         },
 
         /** The dialog stays open, saying why the service refused the save, as does a toast. */

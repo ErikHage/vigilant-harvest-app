@@ -1,38 +1,23 @@
 <template>
-  <v-container fluid>
-    <v-row>
+  <fr-page title="Manage Plants">
+    <load-errors :messages="loadErrors"/>
 
-      <v-col cols="12">
-        <fr-page-title title="Manage Plants"/>
-        <v-spacer></v-spacer>
-        <load-errors :messages="loadErrors"/>
-      </v-col>
+    <fr-card>
+      <fr-stack>
+        <!-- end: the button lines up with the field, under its label -->
+        <fr-inline align="end">
+          <fr-text-field v-model="searchFilter" label="Search..." clearable/>
+          <fr-btn @click="openDialog()">Add</fr-btn>
+        </fr-inline>
 
-      <v-col cols="12">
-        <v-sheet class="pa-4">
-          <div class="d-flex justify-space-between">
-            <v-text-field
-                v-model="searchFilter"
-                label="Search..."
-                class="search-bar"
-                variant="solo"
-                density="compact"
-                clearable
-            />
-
-            <v-btn class="mx-4" color="primary" @click="openDialog()">Add</v-btn>
-            <!--                <v-btn color="warning" @click="refreshData">Refresh</v-btn>-->
-          </div>
-
-          <plants-table
-              :plants="plants"
-              :filter="searchFilter"
-              :on-view-clicked="navigateToPlantDetails"
-              :on-edit-clicked="navigateToPlantEdit"
-          />
-        </v-sheet>
-      </v-col>
-    </v-row>
+        <plants-table
+            :plants="plants"
+            :filter="searchFilter"
+            :on-view-clicked="navigateToPlantDetails"
+            :on-edit-clicked="navigateToPlantEdit"
+        />
+      </fr-stack>
+    </fr-card>
 
     <add-plant-dialog
         :show="dialog"
@@ -41,15 +26,14 @@
         :on-submit="savePlant"
         :on-cancel="closeDialog"
     />
-
-  </v-container>
+  </fr-page>
 </template>
 
 <script>
 
 import {mapActions, mapState} from "pinia";
 import {usePlantsStore} from "@/store";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import { FrBtn, FrCard, FrInline, FrPage, FrStack, FrTextField } from "@feral-auth/vue-components";
 import PlantsTable from "@/components/plants/PlantsTable.vue";
 import AddPlantDialog from "@/components/plants/AddPlantDialog.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
@@ -60,7 +44,12 @@ export default {
   components: {
     LoadErrors,
     AddPlantDialog,
-    FrPageTitle,
+    FrBtn,
+    FrCard,
+    FrInline,
+    FrPage,
+    FrStack,
+    FrTextField,
     PlantsTable,
   },
 
@@ -137,10 +126,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-.search-bar {
-  flex: 1;
-  margin-right: 16px;
-}
-</style>

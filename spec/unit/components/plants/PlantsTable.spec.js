@@ -1,4 +1,6 @@
 import { mountWithPlugins } from '../../../helpers/mount';
+import { FrIconBtn } from '@feral-auth/vue-components';
+import { buttonLabelled } from '../../../helpers/fields';
 import { tableRows } from '../../../helpers/tables';
 import PlantsTable from '@/components/plants/PlantsTable.vue';
 
@@ -25,17 +27,14 @@ function mountTable(props) {
 
 const names = wrapper => tableRows(wrapper).map(([name]) => name);
 
-// Each header's sort icon and its colour
+// Each header's sort button: its icon and its colour
 function sortIcons(wrapper) {
-    return wrapper.findAll('thead th .v-icon').map(icon => [
-        ['mdi-sort-ascending', 'mdi-sort-descending', 'mdi-sort'].find(name => icon.classes(name)),
-        icon.classes('text-primary') ? 'primary' : 'default',
-    ]);
+    return wrapper.find('thead').findAllComponents(FrIconBtn).map(button => [button.props('icon'), button.props('color')]);
 }
 
 async function clickSort(wrapper, column) {
-    const index = { name: 0, category: 1, subcategory: 2, 'harvest type': 3 }[column];
-    await wrapper.findAll('thead th .v-icon')[index].trigger('click');
+    const label = { name: 'Name', category: 'Category', subcategory: 'Subcategory', 'harvest type': 'Default Harvest Type' }[column];
+    await buttonLabelled(wrapper, `Sort by ${label}`).trigger('click');
 }
 
 describe('PlantsTable', () => {
@@ -56,9 +55,9 @@ describe('PlantsTable', () => {
 
         expect(sortIcons(wrapper)).toEqual([
             ['mdi-sort-ascending', 'primary'],
-            ['mdi-sort', 'default'],
-            ['mdi-sort', 'default'],
-            ['mdi-sort', 'default'],
+            ['mdi-sort', 'neutral'],
+            ['mdi-sort', 'neutral'],
+            ['mdi-sort', 'neutral'],
         ]);
     });
 
@@ -87,7 +86,7 @@ describe('PlantsTable', () => {
         expect(names(wrapper)).toEqual(expected);
         expect(sortIcons(wrapper)[{ category: 1, subcategory: 2, 'harvest type': 3 }[column]])
             .toEqual(['mdi-sort-ascending', 'primary']);
-        expect(sortIcons(wrapper)[0]).toEqual(['mdi-sort', 'default']);
+        expect(sortIcons(wrapper)[0]).toEqual(['mdi-sort', 'neutral']);
     });
 
     it.each([
@@ -165,8 +164,8 @@ describe('PlantsTable', () => {
         const wrapper = mountTable();
         const firstRow = wrapper.findAll('tbody tr')[0];
 
-        await firstRow.find('.mdi-magnify').trigger('click');
-        await firstRow.find('.mdi-pencil').trigger('click');
+        await buttonLabelled(firstRow, `Open ${firstRow.find('td').text()}`).trigger('click');
+        await buttonLabelled(firstRow, `Edit ${firstRow.find('td').text()}`).trigger('click');
 
         expect(wrapper.props('onViewClicked')).toHaveBeenCalledWith(expect.objectContaining({ plantId: 'plant-3' }));
         expect(wrapper.props('onEditClicked')).toHaveBeenCalledWith(expect.objectContaining({ plantId: 'plant-3' }));

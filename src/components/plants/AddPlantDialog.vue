@@ -1,71 +1,61 @@
 <template>
-  <v-dialog v-model="showDialog" max-width="800px" persistent>
-    <v-card>
-      <v-card-title>
-        <span class="headline">Add Plant</span>
-      </v-card-title>
-      <v-card-text>
-        <v-alert v-if="saveError" type="error" density="compact" class="mb-4">{{ saveError }}</v-alert>
-        <v-form ref="applicationForm">
-          <v-text-field v-model="form.friendlyName" label="Name" density="compact" required></v-text-field>
-          <v-select
-              v-model="form.category"
-              :items="categories"
-              item-title="categoryName"
-              item-value="categoryId"
-              label="Category"
-              density="compact"
-              variant="solo"
-              return-object
-              @update:model-value="clearSubcategory"
-          ></v-select>
-          <v-select
-              v-model="form.subcategoryId"
-              :items="subcategories"
-              item-title="subcategoryName"
-              item-value="subcategoryId"
-              label="Subcategory"
-              density="compact"
-              variant="solo"
-              :disabled="form.category == null"
-          ></v-select>
-          <v-select
-              v-model="form.lifespanType"
-              :items="lifespanTypes"
-              :item-title="(lifespanType) => lifespanType"
-              :item-value="(lifespanType) => lifespanType"
-              label="Lifespan Type"
-              density="compact"
-              variant="solo"
-          ></v-select>
-          <v-select
-              v-model="form.defaultHarvestTypeId"
-              :items="harvestTypes"
-              item-title="harvestTypeName"
-              item-value="harvestTypeId"
-              label="Default Harvest Type"
-              density="compact"
-              variant="solo"
-          ></v-select>
-          <v-textarea v-model="form.description" label="Description" density="compact" rows="8" required></v-textarea>
-        </v-form>
-      </v-card-text>
-      <v-card-actions>
-        <v-spacer></v-spacer>
-        <v-btn color="error" text @click="handleOnCancel">Cancel</v-btn>
-        <v-btn color="primary" text :disabled="!canCreate" @click="handleSavePlant">Create</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+  <!-- Open while show is: the page closes it, on a save or onCancel. The
+       listener makes show the one source, so Cancel alone doesn't close it -->
+  <fr-dialog
+      :model-value="show"
+      @update:model-value="() => {}"
+      title="Add Plant"
+      size="large"
+      persistent
+      confirm-text="Create"
+      :confirm-disabled="!canCreate"
+      @cancel="handleOnCancel"
+      @confirm="handleSavePlant"
+  >
+    <fr-alert v-if="saveError" color="danger" :text="saveError" class="mb-4"/>
+    <!-- 1.x fields keep no room for a message, so the stack spaces them -->
+    <fr-stack>
+      <fr-text-field v-model="form.friendlyName" label="Name"/>
+      <fr-select
+          v-model="form.category"
+          :options="categories"
+          option-label="categoryName"
+          option-value="categoryId"
+          label="Category"
+          return-object
+          @update:model-value="clearSubcategory"
+      />
+      <fr-select
+          v-model="form.subcategoryId"
+          :options="subcategories"
+          option-label="subcategoryName"
+          option-value="subcategoryId"
+          label="Subcategory"
+          :disabled="form.category == null"
+      />
+      <fr-select v-model="form.lifespanType" :options="lifespanTypes" label="Lifespan Type"/>
+      <fr-select
+          v-model="form.defaultHarvestTypeId"
+          :options="harvestTypes"
+          option-label="harvestTypeName"
+          option-value="harvestTypeId"
+          label="Default Harvest Type"
+      />
+      <fr-textarea v-model="form.description" label="Description" rows="8"/>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrAlert, FrDialog, FrSelect, FrStack, FrTextarea, FrTextField } from '@feral-auth/vue-components';
 import { saveFailureMessage } from '@/utils/save-failures';
 import harvestUtils from "@/utils/harvest-utils";
 import { hasText, isChosen } from '@/utils/form-rules';
 
 export default {
   name: 'AddPlantDialog',
+
+  components: { FrAlert, FrDialog, FrSelect, FrStack, FrTextarea, FrTextField },
 
   props: {
     show: {
@@ -112,10 +102,6 @@ export default {
     // what the service requires: a name and a subcategory
     canCreate() {
       return hasText(this.form.friendlyName) && isChosen(this.form.subcategoryId);
-    },
-
-    showDialog() {
-      return this.show;
     },
 
     subcategories() {

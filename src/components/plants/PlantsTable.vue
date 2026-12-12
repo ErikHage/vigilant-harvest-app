@@ -1,66 +1,83 @@
 <template>
-  <v-card>
-    <v-card-text>
-      <v-table density="compact" height="50vh">
-        <thead>
-        <tr>
-          <th>
-            Name&nbsp;
-            <v-icon
+  <fr-stack>
+    <fr-table height="50vh">
+      <thead>
+      <tr>
+        <th>
+          <fr-inline gap="small">
+            Name
+            <fr-icon-btn
+                :icon="nameSortIcon"
+                label="Sort by Name"
                 :color="getSortIconColor('friendlyName')"
-                @click="sortByProperty('friendlyName')">{{ nameSortIcon }}
-            </v-icon>
-          </th>
-          <th>
-            Category&nbsp;
-            <v-icon
+                @click="sortByProperty('friendlyName')"
+            />
+          </fr-inline>
+        </th>
+        <th>
+          <fr-inline gap="small">
+            Category
+            <fr-icon-btn
+                :icon="categorySortIcon"
+                label="Sort by Category"
                 :color="getSortIconColor('category')"
-                @click="sortByProperty('category')">{{ categorySortIcon }}
-            </v-icon>
-          </th>
-          <th>
-            Subcategory&nbsp;
-            <v-icon
+                @click="sortByProperty('category')"
+            />
+          </fr-inline>
+        </th>
+        <th>
+          <fr-inline gap="small">
+            Subcategory
+            <fr-icon-btn
+                :icon="subcategorySortIcon"
+                label="Sort by Subcategory"
                 :color="getSortIconColor('subcategory')"
-                @click="sortByProperty('subcategory')">{{ subcategorySortIcon }}
-            </v-icon>
-          </th>
-          <th>
-            Default Harvest Type&nbsp;
-            <v-icon
+                @click="sortByProperty('subcategory')"
+            />
+          </fr-inline>
+        </th>
+        <th>
+          <fr-inline gap="small">
+            Default Harvest Type
+            <fr-icon-btn
+                :icon="harvestTypeSortIcon"
+                label="Sort by Default Harvest Type"
                 :color="getSortIconColor('harvesting.defaultHarvestType')"
-                @click="sortByProperty('harvesting.defaultHarvestType')">{{ harvestTypeSortIcon }}
-            </v-icon>
-          </th>
-          <th></th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr v-for="item in filteredPlants">
-          <td>{{ item.friendlyName }}</td>
-          <td>{{ item.category }}</td>
-          <td>{{ item.subcategory }}</td>
-          <td>{{ item.harvesting?.defaultHarvestType }}</td>
-          <td>
-            <v-icon small @click="onViewClicked(item)">mdi-magnify</v-icon>
-            <v-icon class="pl-2" small @click="onEditClicked(item)">mdi-pencil</v-icon>
-          </td>
-        </tr>
-        </tbody>
-      </v-table>
-    </v-card-text>
-  </v-card>
-  <div class="mt-4">
-    <span> {{ filteredPlants.length }} of {{ plants.length }} plants</span>
-  </div>
+                @click="sortByProperty('harvesting.defaultHarvestType')"
+            />
+          </fr-inline>
+        </th>
+        <th></th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr v-for="item in filteredPlants" :key="item.plantId">
+        <td>{{ item.friendlyName }}</td>
+        <td>{{ item.category }}</td>
+        <td>{{ item.subcategory }}</td>
+        <td>{{ item.harvesting?.defaultHarvestType }}</td>
+        <td>
+          <fr-inline gap="small">
+            <fr-icon-btn icon="mdi-magnify" :label="`Open ${item.friendlyName}`" @click="onViewClicked(item)"/>
+            <fr-icon-btn icon="mdi-pencil" :label="`Edit ${item.friendlyName}`" @click="onEditClicked(item)"/>
+          </fr-inline>
+        </td>
+      </tr>
+      </tbody>
+    </fr-table>
+    <fr-text>{{ filteredPlants.length }} of {{ plants.length }} plants</fr-text>
+  </fr-stack>
 </template>
 
 <script>
+import { FrIconBtn, FrInline, FrStack, FrTable, FrText } from '@feral-auth/vue-components';
 import sorting from '@/utils/sorting';
 import { matchesAny } from '@/utils/filtering';
 
 export default {
   name: 'PlantsTable',
+
+  components: { FrIconBtn, FrInline, FrStack, FrTable, FrText },
 
   props: {
     plants: {
@@ -147,12 +164,8 @@ export default {
 
     getSortIconColor(property) {
       const activeField = this.sortingField.replace(/^-/, '');
-      return activeField === property ? 'primary' : 'default';
+      return activeField === property ? 'primary' : 'neutral';
     }
   },
 }
 </script>
-
-<style scoped>
-
-</style>

@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
-import { VSelect } from 'vuetify/components';
+import { FrSelect } from '@feral-auth/vue-components';
 import PlantsPage from '@/components/views/dashboard/plants/PlantsPage.vue';
 import PlantsTable from '@/components/plants/PlantsTable.vue';
 import AddPlantDialog from '@/components/plants/AddPlantDialog.vue';
@@ -35,7 +35,7 @@ async function mountPage(state = {}) {
 
 // What Create needs: a name and a subcategory
 async function fillInAPlant(wrapper, dialog, name) {
-    const select = label => wrapper.findComponent(AddPlantDialog).findAllComponents(VSelect).find(s => s.props('label') === label);
+    const select = label => wrapper.findComponent(AddPlantDialog).findAllComponents(FrSelect).find(s => s.props('label') === label);
     await inputLabelled(dialog, 'Name').setValue(name);
     await select('Category').setValue(categories[0]);
     await select('Subcategory').setValue('subcategory-2');
@@ -71,12 +71,13 @@ describe('PlantsPage', () => {
     });
 
     it.each([
-        ['.mdi-magnify', 'PlantDetailsPage'],
-        ['.mdi-pencil', 'PlantEditPage'],
-    ])("goes from a row's %s to its %s", async (icon, name) => {
+        ['Open', 'PlantDetailsPage'],
+        ['Edit', 'PlantEditPage'],
+    ])("goes from a row's %s button to its %s", async (verb, name) => {
         const { wrapper, $router } = await mountPage();
+        const row = wrapper.findAll('tbody tr')[0];
 
-        await wrapper.findAll('tbody tr')[0].find(icon).trigger('click');
+        await buttonLabelled(row, `${verb} ${row.find('td').text()}`).trigger('click');
 
         expect($router.push).toHaveBeenCalledWith({ name, params: { plantId: 'plant-2' } });
     });

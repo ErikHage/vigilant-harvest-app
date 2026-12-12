@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import { VSelect } from 'vuetify/components';
+import { FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { buttonLabelled, inputLabelled } from '../../../helpers/fields';
 import { dialogTitled, findDialog } from '../../../helpers/dialogs';
@@ -35,7 +35,7 @@ async function mountDialog(props) {
     return wrapper;
 }
 
-const select = (wrapper, label) => wrapper.findAllComponents(VSelect).find(s => s.props('label') === label);
+const select = (wrapper, label) => wrapper.findAllComponents(FrSelect).find(s => s.props('label') === label);
 
 // Fills in the form as a user would, with the fields' own events
 async function fillIn(wrapper) {
@@ -63,17 +63,17 @@ describe('AddPlantDialog', () => {
     it('offers the categories, the four lifespan types and the harvest types', async () => {
         const wrapper = await mountDialog();
 
-        expect(select(wrapper, 'Category').props('items')).toEqual(categories);
-        expect(select(wrapper, 'Lifespan Type').props('items')).toEqual(['Annual', 'Perennial', 'Biennial', 'Unknown']);
-        expect(select(wrapper, 'Default Harvest Type').props('items')).toEqual(harvestTypes);
+        expect(select(wrapper, 'Category').props('options')).toEqual(categories);
+        expect(select(wrapper, 'Lifespan Type').props('options')).toEqual(['Annual', 'Perennial', 'Biennial', 'Unknown']);
+        expect(select(wrapper, 'Default Harvest Type').props('options')).toEqual(harvestTypes);
     });
 
     it('offers no categories or harvest types when given none', async () => {
         const wrapper = mountWithPlugins(AddPlantDialog, { props: { show: true }, attachTo: document.body });
         await flushPromises();
 
-        expect(select(wrapper, 'Category').props('items')).toEqual([]);
-        expect(select(wrapper, 'Default Harvest Type').props('items')).toEqual([]);
+        expect(select(wrapper, 'Category').props('options')).toEqual([]);
+        expect(select(wrapper, 'Default Harvest Type').props('options')).toEqual([]);
     });
 
     it('starts on the unspecified harvest type', async () => {
@@ -85,12 +85,12 @@ describe('AddPlantDialog', () => {
     it("disables the subcategory until a category is chosen, then offers that category's", async () => {
         const wrapper = await mountDialog();
         expect(select(wrapper, 'Subcategory').props('disabled')).toBe(true);
-        expect(select(wrapper, 'Subcategory').props('items')).toEqual([]);
+        expect(select(wrapper, 'Subcategory').props('options')).toEqual([]);
 
         await select(wrapper, 'Category').setValue(categories[0]);
 
         expect(select(wrapper, 'Subcategory').props('disabled')).toBe(false);
-        expect(select(wrapper, 'Subcategory').props('items')).toEqual(categories[0].subcategories);
+        expect(select(wrapper, 'Subcategory').props('options')).toEqual(categories[0].subcategories);
     });
 
     it('clears the subcategory when the category changes', async () => {
