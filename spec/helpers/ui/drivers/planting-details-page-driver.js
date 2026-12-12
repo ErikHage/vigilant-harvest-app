@@ -18,20 +18,22 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
     const main = page.getByRole('main');
     const dialog = page.getByRole('dialog');
     const confirm = dialog.getByRole('button', { name: 'Confirm' });
-    const statusChip = main.locator('.v-chip--size-large');
-    // The card of actions: a button each, then the edit lock and Update
-    const actionsCard = main.locator('.v-card').filter({ has: page.getByRole('button', { name: 'Update' }) });
+    // The card of actions: the id and status chip in its header, then a button each, the edit
+    // lock and Update
+    const actionsCard = main.locator('.fr-card').filter({ has: page.getByRole('button', { name: 'Update' }) });
+    const statusChip = actionsCard.locator('.fr-chip');
     const field = name => main.getByRole('textbox', { name, exact: true });
     const numberField = name => main.getByRole('spinbutton', { name, exact: true });
-    // A select's or autocomplete's chosen option is shown beside its input
-    const chosenIn = name => main.getByRole('combobox', { name, exact: true }).locator('xpath=ancestor::div[contains(@class, "v-field")][1]')
-        .locator('[class*="__selection-text"]');
-    // Each date is an <h3> after its label and its calendar button
-    const dateAfter = label => main.locator('p', { hasText: new RegExp(`^${label}$`) }).locator('xpath=..').locator('h3');
-    const calendarAfter = label => main.locator('p', { hasText: new RegExp(`^${label}$`) }).locator('xpath=..')
-        .getByRole('button');
+    // A select's or autocomplete's chosen option is shown in its input's parent
+    const chosenIn = (scope, name) => scope.getByRole('combobox', { name, exact: true }).locator('xpath=..');
+    // Each date is a group: its label, its calendar button, and the date beside it
+    const dateGroup = (scope, label) => scope.locator('.fr-field-group')
+        .filter({ has: page.locator('label', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) });
+    const dateAfter = label => dateGroup(main, label).locator('p');
+    const calendarAfter = label => dateGroup(main, label).getByRole('button');
 
-    const harvestsTab = main.locator('.v-window-item--active');
+    const shownTab = main.getByRole('tabpanel');
+    const harvestsTab = shownTab;
 
     async function openHarvestsTab() {
         await main.getByRole('tab', { name: 'Harvests', exact: true }).click();
@@ -78,12 +80,12 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
             const years = planting.plantingYears;
             await expectValue(field('Planting Years'),
                 years.length > 1 ? `${years[0]} - ${years[years.length - 1]}` : String(years[0]), what);
-            await expectText(chosenIn('Select Plant'), planting.plantName, what);
+            await expectText(chosenIn(main, 'Select Plant'), planting.plantName, what);
             await expectValue(numberField('Transplant Lead Time (weeks)'), shown(planting.leadTimeWeeks), what);
             await expectText(dateAfter('Target Planting Date'), planting.targetPlantingDate ?? '--', what);
             await expectValue(numberField('Number Sown'), shown(planting.numberSown), what);
             await expectText(dateAfter('Date sown'), planting.sowDate ?? '--', what);
-            await expectText(chosenIn('Plot'), planting.plotName === null ? [] : [planting.plotName], what);
+            await expectText(chosenIn(main, 'Plot'), planting.plotName ?? '', what);
             await expectValue(numberField('Number Planted'), shown(planting.numberTransplanted), what);
             await expectText(dateAfter('Date planted'), planting.transplantDate ?? '--', what);
         },
@@ -98,7 +100,7 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
         async start(numberSown) {
             await openAction('Start', 'Start Planting');
             await dialog.getByRole('spinbutton', { name: 'Number Sown' }).fill(String(numberSown));
-            const day = asDay(await dialog.locator('h3').textContent());
+            const day = asDay(await dateGroup(dialog, 'Date sown').locator('p').textContent());
             await confirmAndClose('starting the planting');
             return day;
         },
@@ -114,7 +116,7 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
                 await chooseOption(page, dialog.getByRole('combobox', { name: 'Select Plot' }), plotName);
             }
             await dialog.getByRole('spinbutton', { name: 'Number Transplanted' }).fill(String(numberTransplanted));
-            return asDay(await dialog.locator('h3').textContent());
+            return asDay(await dateGroup(dialog, 'Date planted').locator('p').textContent());
         },
 
         /** With no plot chosen, the Plant dialog withholds Confirm. */
@@ -124,12 +126,12 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
 
         /**
          * Opens the Split dialog, and adds a split for each of `splits`, a name
-         * and a count, by the "+", which has no name. Doesn't confirm.
+         * and a count, by its Add Split button. Doesn't confirm.
          */
         async openSplitDialog(splits) {
             await openAction('Split', 'Split Planting');
             for (const [index, { name, count }] of splits.entries()) {
-                await dialog.locator('.mdi-plus').click();
+                await dialog.getByRole('button', { name: 'Add Split', exact: true }).click();
                 await dialog.getByRole('textbox', { name: 'Name', exact: true }).nth(index).fill(name);
                 await dialog.getByRole('spinbutton', { name: 'Count', exact: true }).nth(index).fill(String(count));
             }
@@ -189,7 +191,7 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
             const quantityOf = (quantity, type) => (type && type !== 'unspecified' ? `${quantity} ${type}` : `${quantity}`);
 
             await openHarvestsTab();
-            await expectText(harvestsTab.locator('[class*="__selection-text"]'), String(plantingYear), what);
+            await expectText(chosenIn(harvestsTab, 'Planting Year'), String(plantingYear), what);
             if (harvests.length === 0) {
                 // the message shows only once the year's search is back
                 await expectVisible(harvestsTab.getByText(`No harvests in ${plantingYear}.`, { exact: true }), what);
@@ -208,7 +210,7 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
                 return [day, quantityOf(quantity, type)];
             });
             await expectText(harvestsTab.locator('tbody td'), rows, what);
-            await expectText(harvestsTab.locator('.v-chip'), Object.entries(totals)
+            await expectText(harvestsTab.locator('.fr-chip'), Object.entries(totals)
                 .sort(([, a], [, b]) => b - a)
                 .map(([type, total]) => quantityOf(total, type)), what);
         },
@@ -219,7 +221,7 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
          */
         async historyShowsRename({ name }) {
             const what = "the planting's History tab, after a rename";
-            const entries = main.locator('.v-window-item--active .v-card');
+            const entries = shownTab.locator('.fr-card');
 
             await main.getByRole('tab', { name: 'History', exact: true }).click();
             await expectVisible(entries.locator('p.multiline', {
@@ -235,12 +237,12 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
          */
         async historyShows({ name, status }, comments) {
             const what = 'the planting\'s History tab';
-            const entries = main.locator('.v-window-item--active .v-card');
+            const entries = shownTab.locator('.fr-card');
 
             await main.getByRole('tab', { name: 'History', exact: true }).click();
             await expectText(entries.filter({ hasText: 'CREATED' }).first().locator('p.multiline'),
                 `Created as "${name}"`, what);
-            await expectVisible(entries.locator('.v-chip', { hasText: new RegExp(`^\\s*${status}\\s*$`) }).first(), what);
+            await expectVisible(entries.locator('.fr-chip', { hasText: new RegExp(`^\\s*${status}\\s*$`) }).first(), what);
             for (const comment of comments) {
                 await expectVisible(entries.locator('p.multiline', { hasText: comment }), what);
             }

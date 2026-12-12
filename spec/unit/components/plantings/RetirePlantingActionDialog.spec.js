@@ -18,7 +18,7 @@ describe('RetirePlantingActionDialog', () => {
     it('asks before retiring the planting, by name', async () => {
         const dialog = await open(mountDialog());
 
-        expect(dialog.find('h3').text()).toBe('Do you really want to retire Early beans?');
+        expect(dialog.find('.fr-text').text()).toBe('Do you really want to retire Early beans?');
     });
 
     it('submits a RETIRE action with the comment, and closes', async () => {

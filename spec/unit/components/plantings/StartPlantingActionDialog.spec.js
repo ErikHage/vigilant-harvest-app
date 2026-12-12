@@ -19,6 +19,9 @@ function mountDialog({ now = '2026-03-15T10:00:00', ...props } = {}) {
 
 const open = wrapper => openAction(wrapper, 'Start', 'Start Planting');
 
+// The date, as the dialog shows it beside its calendar button
+const shownDate = dialog => dialog.find('.fr-inline .fr-text');
+
 async function overrideDate(wrapper, date) {
     wrapper.findComponent(DatePickerDialogActivator).props('onSubmit')(date);
     await flushPromises();
@@ -32,7 +35,7 @@ describe('StartPlantingActionDialog', () => {
     it('starts on today, none sown, and no comment', async () => {
         const dialog = await open(mountDialog());
 
-        expect(dialog.find('h3').text()).toBe('Sun Mar 15 2026');
+        expect(shownDate(dialog).text()).toBe('Sun Mar 15 2026');
         expect(inputLabelled(dialog, 'Number Sown').element.value).toBe('0');
     });
 
@@ -60,7 +63,7 @@ describe('StartPlantingActionDialog', () => {
 
         const dialog = await open(wrapper);
 
-        expect(dialog.find('h3').text()).toBe('Mon Mar 16 2026');
+        expect(shownDate(dialog).text()).toBe('Mon Mar 16 2026');
     });
 
     it('shows an overridden date', async () => {
@@ -69,7 +72,7 @@ describe('StartPlantingActionDialog', () => {
 
         await overrideDate(wrapper, new Date(2026, 2, 12));
 
-        expect(dialog.find('h3').text()).toBe('Thu Mar 12 2026');
+        expect(shownDate(dialog).text()).toBe('Thu Mar 12 2026');
     });
 
     // The sow date is the user's own day, as YYYY-MM-DD, so a New York

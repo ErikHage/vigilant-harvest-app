@@ -1,126 +1,88 @@
 <template>
-  <v-container fluid>
-    <v-row>
-      <v-col cols="12">
-        <v-row>
-          <v-col cols="12">
-            <fr-page-title :title="title"/>
-            <div class="mb-2">
-              <span>{{ planting?.plantingId }}</span>
-            </div>
-            <v-spacer></v-spacer>
-            <v-chip size="large" :color="statusColor">{{ planting?.currentStatus }}</v-chip>
-            <v-spacer></v-spacer>
-            <load-errors :messages="loadErrors"/>
-          </v-col>
-        </v-row>
+  <fr-page :title="title">
+    <load-errors :messages="loadErrors"/>
 
-        <v-row>
-          <v-col cols="12">
+    <!-- The id and status in the actions card's header: outside a card, FrPage lines them up
+         with the title, not the cards, on a phone -->
+    <fr-card :subtitle="planting?.plantingId" padding="small">
+      <template #header-end>
+        <fr-chip size="large" :color="statusColor" :label="planting?.currentStatus"/>
+      </template>
 
-            <v-card density="compact">
-              <v-card-text class="d-flex justify-space-between pa-2">
-                <div class="d-flex align-center">
-                  <comment-planting-action-dialog
-                      v-if="planting"
-                      :planting="planting"
-                      :on-submit="performAction"/>
+      <fr-inline justify="space-between" align="center" wrap>
+        <fr-inline gap="small" align="center" wrap>
+          <comment-planting-action-dialog
+              v-if="planting"
+              :planting="planting"
+              :on-submit="performAction"/>
 
-                  <start-planting-action-dialog
-                      v-if="planting && showAction('Start')"
-                      :planting="planting"
-                      :on-submit="performAction"/>
+          <start-planting-action-dialog
+              v-if="planting && showAction('Start')"
+              :planting="planting"
+              :on-submit="performAction"/>
 
-                  <split-planting-action-dialog
-                      v-if="planting && showAction('Split') && planting.numberSown > 1"
-                      :planting="planting"
-                      :on-submit="performAction"/>
+          <split-planting-action-dialog
+              v-if="planting && showAction('Split') && planting.numberSown > 1"
+              :planting="planting"
+              :on-submit="performAction"/>
 
-                  <plant-planting-action-dialog
-                      v-if="planting && showAction('Plant')"
-                      :planting="planting"
-                      :plots="plots"
-                      :on-submit="performAction"/>
+          <plant-planting-action-dialog
+              v-if="planting && showAction('Plant')"
+              :planting="planting"
+              :plots="plots"
+              :on-submit="performAction"/>
 
-                  <delete-planting-action-dialog
-                      v-if="planting && showAction('Delete')"
-                      :planting="planting"
-                      :on-submit="performAction"/>
+          <delete-planting-action-dialog
+              v-if="planting && showAction('Delete')"
+              :planting="planting"
+              :on-submit="performAction"/>
 
-                  <retire-planting-action-dialog
-                      v-if="planting && showAction('Retire')"
-                      :planting="planting"
-                      :on-submit="performAction"/>
-                </div>
+          <retire-planting-action-dialog
+              v-if="planting && showAction('Retire')"
+              :planting="planting"
+              :on-submit="performAction"/>
+        </fr-inline>
 
-                <div class="d-flex align-center">
-                  <v-switch
-                      class="d-flex align-center"
-                      v-model="enableEdit"
-                      color="#00C000"
-                      density="compact"
-                      base-color="#C00000">
-                    <template v-slot:label>
-                      <v-icon>{{ enableEdit ? 'mdi-lock-open' : 'mdi-lock' }}</v-icon>
-                    </template>
-                  </v-switch>
+        <fr-inline gap="small" align="center">
+          <fr-toggle-switch v-model="enableEdit">
+            <template #label>
+              <fr-icon :icon="enableEdit ? 'mdi-lock-open' : 'mdi-lock'"/>
+            </template>
+          </fr-toggle-switch>
 
-                  <v-btn
-                      class="mx-1"
-                      text="Update"
-                      color="warning"
-                      :disabled="!enableEdit || !isEdited"
-                      @click="handleUpdatePlanting"
-                  ></v-btn>
-                </div>
-              </v-card-text>
-            </v-card>
+          <fr-btn
+              color="warning"
+              :disabled="!enableEdit || !isEdited"
+              @click="handleUpdatePlanting">Update</fr-btn>
+        </fr-inline>
+      </fr-inline>
+    </fr-card>
 
-            <v-card class="mt-4">
-              <v-tabs
-                  v-model="tab"
-                  bg-color="surface-light"
-                  align-tabs="start"
-                  fixed-tabs>
-                <v-tab value="details">Details</v-tab>
-                <v-tab value="history">History</v-tab>
-                <v-tab value="harvests">Harvests</v-tab>
-              </v-tabs>
+    <fr-card>
+      <fr-tabs v-model="tab" :options="tabs" size="small" grow>
+        <template #default="{ tab: shown }">
+          <planting-details-tab
+              v-if="shown === 'details'"
+              :planting="plantingCopy"
+              :plants="plants"
+              :plots="plots"
+              :enable-edit="enableEdit"/>
 
-              <v-card-text>
-                <v-tabs-window v-model="tab">
+          <planting-history-tab
+              v-else-if="shown === 'history'"
+              :history="sortedHistory"/>
 
-                  <v-tabs-window-item value="details">
-                    <planting-details-tab
-                        :planting="plantingCopy"
-                        :plants="plants"
-                        :plots="plots"
-                        :enable-edit="enableEdit"/>
-                  </v-tabs-window-item>
-
-                  <v-tabs-window-item value="history">
-                    <planting-history-tab
-                        :history="sortedHistory"/>
-                  </v-tabs-window-item>
-
-                  <v-tabs-window-item value="harvests">
-                    <planting-harvests-tab
-                        :harvests="harvestsLoaded ? harvests : []"
-                        :years="harvestYears"
-                        :year="harvestYear"
-                        :loaded="harvestsLoaded"
-                        @update:year="chooseHarvestYear"/>
-                  </v-tabs-window-item>
-
-                </v-tabs-window>
-              </v-card-text>
-            </v-card>
-
-          </v-col>
-        </v-row>
-      </v-col>
-    </v-row>
-  </v-container>
+          <planting-harvests-tab
+              v-else-if="shown === 'harvests'"
+              :harvests="harvestsLoaded ? harvests : []"
+              :years="harvestYears"
+              :year="harvestYear"
+              :loaded="harvestsLoaded"
+              @update:year="chooseHarvestYear"/>
+        </template>
+      </fr-tabs>
+    </fr-card>
+  </fr-page>
 </template>
 
 <script>
@@ -130,7 +92,9 @@ import plantingUtils from '@/utils/plantings';
 import sorting from '@/utils/sorting';
 import { toLocalDate } from '@/utils/dates';
 
-import { FrPageTitle } from "@feral-auth/vue-components";
+import {
+  FrBtn, FrCard, FrChip, FrIcon, FrInline, FrPage, FrTabs, FrToggleSwitch,
+} from "@feral-auth/vue-components";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import StartPlantingActionDialog from "@/components/plantings/StartPlantingActionDialog.vue";
 import SplitPlantingActionDialog from "@/components/plantings/SplitPlantingActionDialog.vue";
@@ -168,12 +132,24 @@ export default {
     StartPlantingActionDialog,
     SplitPlantingActionDialog,
     LoadErrors,
-    FrPageTitle,
+    FrBtn,
+    FrCard,
+    FrChip,
+    FrIcon,
+    FrInline,
+    FrPage,
+    FrTabs,
+    FrToggleSwitch,
   },
 
   data() {
     return {
-      tab: null,
+      tab: 'details',
+      tabs: [
+        { label: 'Details', value: 'details' },
+        { label: 'History', value: 'history' },
+        { label: 'Harvests', value: 'harvests' },
+      ],
       enableEdit: false,
       harvestYear: null,
       harvestsLoaded: false,
@@ -241,7 +217,7 @@ export default {
 
 
     statusColor() {
-      return plantingUtils.mapPlantingStatusToColor(this.plantingCopy?.currentStatus);
+      return plantingUtils.plantingStatusTone(this.plantingCopy?.currentStatus);
     },
 
     // the service can send plantingYears empty, so the current year is one too

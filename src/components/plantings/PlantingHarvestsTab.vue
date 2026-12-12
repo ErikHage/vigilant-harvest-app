@@ -1,37 +1,30 @@
 <template>
-  <div>
-    <div class="d-flex align-center flex-wrap ga-2 mb-2">
-      <v-select
+  <fr-stack>
+    <fr-inline align="center" wrap>
+      <fr-select
           :model-value="year"
           @update:model-value="year => $emit('update:year', year)"
-          :items="years"
+          :options="years"
           label="Planting Year"
-          variant="solo"
-          density="compact"
-          hide-details
-          class="year-select"
-      />
+          class="year-select"/>
 
-      <v-card
+      <fr-surface
           v-if="sortedHarvests.length > 0"
-          variant="tonal"
-          density="compact"
           class="ml-auto totals"
-      >
-        <v-card-text class="d-flex flex-wrap align-center ga-1 pa-2">
-          <span class="mr-1 totals-label">Totals</span>
-          <v-chip
+          padding="small"
+          tonal>
+        <fr-inline gap="small" align="center" wrap>
+          <fr-text weight="medium">Totals</fr-text>
+          <fr-chip
               v-for="total in totalsByType"
               :key="total.harvestTypeId"
               size="small"
-          >
-            {{ formatQuantity(total.quantity, total.harvestType) }}
-          </v-chip>
-        </v-card-text>
-      </v-card>
-    </div>
+              :label="formatQuantity(total.quantity, total.harvestType)"/>
+        </fr-inline>
+      </fr-surface>
+    </fr-inline>
 
-    <v-table v-if="sortedHarvests.length > 0" density="compact">
+    <fr-table v-if="sortedHarvests.length > 0">
       <thead>
         <tr>
           <th>Date</th>
@@ -47,13 +40,14 @@
           <td>{{ formatQuantity(harvest.quantity, harvest.harvestType) }}</td>
         </tr>
       </tbody>
-    </v-table>
+    </fr-table>
 
-    <div v-else-if="loaded" class="pa-4">No harvests in {{ year }}.</div>
-  </div>
+    <fr-text v-else-if="loaded" muted>No harvests in {{ year }}.</fr-text>
+  </fr-stack>
 </template>
 
 <script>
+import { FrChip, FrInline, FrSelect, FrStack, FrSurface, FrTable, FrText } from "@feral-auth/vue-components";
 import harvestUtils from "@/utils/harvest-utils";
 
 // A planting's harvests in one of its years, newest first, with a total for
@@ -61,6 +55,8 @@ import harvestUtils from "@/utils/harvest-utils";
 // and the search
 export default {
   name: "PlantingHarvestsTab",
+
+  components: { FrChip, FrInline, FrSelect, FrStack, FrSurface, FrTable, FrText },
 
   props: {
     harvests: { type: Array, required: true },
@@ -106,7 +102,4 @@ export default {
   max-width: 200px;
 }
 
-.totals-label {
-  font-weight: 500;
-}
 </style>

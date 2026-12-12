@@ -75,6 +75,6 @@ describe('CommentPlantingActionDialog', () => {
 
         expect(isOpen()).toBe(true);
         expect(document.body.textContent).toContain('comment must be at most 1000 characters');
-        expect(document.querySelector('.v-overlay--active textarea').value).toBe('First true leaves');
+        expect(dialog.find('textarea').element.value).toBe('First true leaves');
     });
 });

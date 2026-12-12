@@ -1,59 +1,42 @@
 <template>
-  <v-dialog v-model="show"  max-width="500px" persistent>
-    <template v-slot:activator="{ props: activatorProps }">
-      <v-btn v-bind="activatorProps" class="mx-1" text="Plant" color="green" @click="show = true"/>
+  <fr-dialog
+      v-model="show"
+      title="Plant Planting"
+      persistent
+      confirm-text="Confirm"
+      :confirm-disabled="!canConfirm"
+      @confirm="handleSubmit"
+      @cancel="handleCancel">
+    <template #activator>
+      <fr-btn color="success" @click="show = true">Plant</fr-btn>
     </template>
 
-    <v-card>
-      <v-card-title>
-        <span class="headline">Plant Planting</span>
-      </v-card-title>
-      <v-card-text>
-        <v-alert v-if="saveError" type="error" density="compact" class="mb-4">{{ saveError }}</v-alert>
-        <v-select
-            v-model="form.plotId"
-            :items="sortedPlots"
-            :item-title="(plot) => plot.friendlyName"
-            :item-value="(plot) => plot.plotId"
-            label="Select Plot"
-            variant="solo"
-            density="compact"
-            clearable
-        ></v-select>
-
-        <v-text-field
-            v-model.number="form.numberTransplanted"
-            type="number"
-            label="Number Transplanted"
-            variant="solo"
-            density="compact"/>
-
-        <p>Date planted</p>
-        <div class="d-flex align-center">
+    <fr-stack>
+      <fr-alert v-if="saveError" color="danger" :text="saveError"/>
+      <fr-select
+          v-model="form.plotId"
+          :options="sortedPlots"
+          option-label="friendlyName"
+          option-value="plotId"
+          label="Select Plot"
+          clearable/>
+      <fr-text-field v-model.number="form.numberTransplanted" type="number" label="Number Transplanted"/>
+      <fr-field-group label="Date planted">
+        <fr-inline align="center">
           <date-picker-dialog-activator
               :on-submit="setDateValue"
               title="Override Transplanted Date"
               :date="form.transplantDate"/>
-          <h3 class="ml-2">{{ formattedTransplantDate }}</h3>
-        </div>
-
-        <v-textarea
-            v-model="form.comment"
-            class="mt-4"
-            label="Comment (optional)"
-            rows="4"></v-textarea>
-      </v-card-text>
-
-      <v-card-actions>
-        <v-spacer></v-spacer>
-        <v-btn color="error" @click="handleCancel">Cancel</v-btn>
-        <v-btn color="primary" :disabled="!canConfirm" @click="handleSubmit">Confirm</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+          <fr-text variant="subtitle1">{{ formattedTransplantDate }}</fr-text>
+        </fr-inline>
+      </fr-field-group>
+      <fr-textarea v-model="form.comment" label="Comment (optional)" rows="4"/>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrAlert, FrBtn, FrDialog, FrFieldGroup, FrInline, FrSelect, FrStack, FrText, FrTextarea, FrTextField } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 
 import plantingUtils from '../../utils/plantings';
@@ -77,6 +60,16 @@ export default {
   name: "PlantPlantingActionDialog",
 
   components: {
+    FrAlert,
+    FrBtn,
+    FrDialog,
+    FrFieldGroup,
+    FrInline,
+    FrSelect,
+    FrStack,
+    FrText,
+    FrTextarea,
+    FrTextField,
     DatePickerDialogActivator
   },
 

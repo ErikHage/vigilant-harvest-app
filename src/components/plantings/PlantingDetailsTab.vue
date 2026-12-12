@@ -1,160 +1,121 @@
 <template>
-  <div v-if="planting">
-    <div class="d-flex">
-      <v-text-field
+  <fr-stack v-if="planting">
+    <fr-grid :max-columns="2" align="center">
+      <fr-text-field
           v-model="planting.name"
           label="Name"
-          variant="solo"
-          density="compact"
           :disabled="isFieldEditDisabled()"/>
-      <div :class="getDateFieldClasses(['CREATED', 'STARTED'])">
-        <p class="mr-2">Target Planting Date</p>
-        <date-picker-dialog-activator
-            :on-submit="setTargetPlantingDateValue"
-            title="Set Target Planting Date"
-            :date="fromLocalDate(planting.targetPlantingDate)"
-            :disabled="isFieldEditDisabled(['CREATED', 'STARTED'])"
-        />
-        <h3 class="ml-2">{{ formattedTargetPlantingDate }}</h3>
-      </div>
-    </div>
+      <fr-field-group label="Target Planting Date">
+        <fr-inline align="center">
+          <date-picker-dialog-activator
+              :on-submit="setTargetPlantingDateValue"
+              title="Set Target Planting Date"
+              :date="fromLocalDate(planting.targetPlantingDate)"
+              :disabled="isFieldEditDisabled(['CREATED', 'STARTED'])"/>
+          <fr-text variant="subtitle1" :muted="isFieldEditDisabled(['CREATED', 'STARTED'])">{{ formattedTargetPlantingDate }}</fr-text>
+        </fr-inline>
+      </fr-field-group>
+    </fr-grid>
 
-    <div class="d-flex">
-      <v-text-field
-          v-model="createdAt"
-          label="Created At"
-          variant="solo"
-          density="compact"
-          disabled/>
-      <v-text-field
-          v-model="lastModifiedAt"
-          label="Last Updated"
-          variant="solo"
-          density="compact"
-          disabled/>
-    </div>
+    <fr-grid :max-columns="2">
+      <fr-text-field :model-value="createdAt" label="Created At" disabled/>
+      <fr-text-field :model-value="lastModifiedAt" label="Last Updated" disabled/>
+    </fr-grid>
 
-    <div class="d-flex">
-      <v-text-field
+    <fr-grid :max-columns="2">
+      <fr-text-field
           v-model="planting.seedSource"
           label="source"
-          variant="solo"
-          density="compact"
           :disabled="isFieldEditDisabled()"/>
-      <v-text-field
+      <fr-text-field
           v-model="planting.lotNumber"
           label="Lot#"
-          variant="solo"
-          density="compact"
           :disabled="isFieldEditDisabled()"/>
-    </div>
+    </fr-grid>
 
-    <div class="d-flex">
-      <v-text-field
-          v-model="planting.currentPlantingYear"
-          label="Current Planting Year"
-          variant="solo"
-          density="compact"
-          :disabled="true"/>
-      <v-text-field
-          v-model="plantingYearsDisplay"
-          label="Planting Years"
-          variant="solo"
-          density="compact"
-          :disabled="true"/>
-    </div>
+    <fr-grid :max-columns="2">
+      <fr-text-field :model-value="planting.currentPlantingYear" label="Current Planting Year" disabled/>
+      <fr-text-field :model-value="plantingYearsDisplay" label="Planting Years" disabled/>
+    </fr-grid>
 
-    <div class="d-flex">
-      <v-btn class="px-1 mt-2" color="black" size="small" @click="navigateToPlantDetails(planting.plantId)">
-        <v-icon>mdi-sprout-outline</v-icon>
-      </v-btn>
-      <v-autocomplete
-          v-model="planting.plantId"
-          :items="sortedPlants"
-          :item-title="(plant) => plant.friendlyName"
-          :item-value="(plant) => plant.plantId"
-          label="Select Plant"
-          variant="solo"
-          density="compact"
-          :disabled="isFieldEditDisabled(['CREATED'])"
-          clearable
-      ></v-autocomplete>
-      <v-text-field
+    <fr-grid :max-columns="2" align="end">
+      <fr-inline align="end">
+        <fr-icon-btn
+            icon="mdi-sprout-outline"
+            label="Open Plant"
+            @click="navigateToPlantDetails(planting.plantId)"/>
+        <fr-autocomplete
+            v-model="planting.plantId"
+            class="flex-grow-1"
+            :options="sortedPlants"
+            option-label="friendlyName"
+            option-value="plantId"
+            label="Select Plant"
+            :disabled="isFieldEditDisabled(['CREATED'])"
+            clearable/>
+      </fr-inline>
+      <fr-text-field
           v-model.number="planting.leadTimeWeeks"
           label="Transplant Lead Time (weeks)"
-          variant="solo"
           type="number"
-          density="compact"
           :disabled="isFieldEditDisabled(['CREATED'])"/>
-    </div>
+    </fr-grid>
 
-    <div class="d-flex align-center my-2">
-      <v-divider class="flex-grow-1"></v-divider>
-      <span class="mx-2 text-body-small">Sowing</span>
-      <v-divider class="flex-grow-1"></v-divider>
-    </div>
+    <fr-divider>Sowing</fr-divider>
 
-    <div class="d-flex">
-      <v-text-field
+    <fr-grid :max-columns="2" align="center">
+      <fr-text-field
           v-model.number="planting.numberSown"
           label="Number Sown"
-          variant="solo"
           type="number"
-          density="compact"
           :disabled="isFieldEditDisabled(['STARTED'])"/>
-      <div :class="getDateFieldClasses(['STARTED'])">
-        <p class="mr-2">Date sown</p>
-        <date-picker-dialog-activator
-            :on-submit="setSowDateValue"
-            title="Set Sow Date"
-            :date="fromLocalDate(planting.sowDate)"
-            :disabled="isFieldEditDisabled(['STARTED'])"
-        />
-        <h3 class="ml-2">{{ formattedSowDate }}</h3>
-      </div>
-    </div>
+      <fr-field-group label="Date sown">
+        <fr-inline align="center">
+          <date-picker-dialog-activator
+              :on-submit="setSowDateValue"
+              title="Set Sow Date"
+              :date="fromLocalDate(planting.sowDate)"
+              :disabled="isFieldEditDisabled(['STARTED'])"/>
+          <fr-text variant="subtitle1" :muted="isFieldEditDisabled(['STARTED'])">{{ formattedSowDate }}</fr-text>
+        </fr-inline>
+      </fr-field-group>
+    </fr-grid>
 
-    <div class="d-flex align-center my-2">
-      <v-divider class="flex-grow-1"></v-divider>
-      <span class="mx-2 text-body-small">Planting</span>
-      <v-divider class="flex-grow-1"></v-divider>
-    </div>
+    <fr-divider>Planting</fr-divider>
 
-    <div class="d-flex">
-      <v-select
+    <fr-grid :max-columns="3" align="center">
+      <fr-select
           v-model="planting.plotId"
-          :items="sortedPlots"
-          :item-title="(plot) => plot.friendlyName"
-          :item-value="(plot) => plot.plotId"
+          :options="sortedPlots"
+          option-label="friendlyName"
+          option-value="plotId"
           label="Plot"
-          variant="solo"
-          density="compact"
           :disabled="isFieldEditDisabled(['PLANTED'])"
-          clearable
-      ></v-select>
-      <v-text-field
+          clearable/>
+      <fr-text-field
           v-model.number="planting.numberTransplanted"
           label="Number Planted"
-          variant="solo"
           type="number"
-          density="compact"
           :disabled="isFieldEditDisabled(['PLANTED'])"/>
-      <div :class="getDateFieldClasses(['PLANTED'])">
-        <p class="mr-2">Date planted</p>
-        <date-picker-dialog-activator
-            :on-submit="setPlantingDateValue"
-            title="Set Planting Date"
-            :date="fromLocalDate(planting.transplantDate)"
-            :disabled="isFieldEditDisabled(['PLANTED'])"
-        />
-        <h3 class="ml-2">{{ formattedPlantingDate }}</h3>
-      </div>
-    </div>
-  </div>
+      <fr-field-group label="Date planted">
+        <fr-inline align="center">
+          <date-picker-dialog-activator
+              :on-submit="setPlantingDateValue"
+              title="Set Planting Date"
+              :date="fromLocalDate(planting.transplantDate)"
+              :disabled="isFieldEditDisabled(['PLANTED'])"/>
+          <fr-text variant="subtitle1" :muted="isFieldEditDisabled(['PLANTED'])">{{ formattedPlantingDate }}</fr-text>
+        </fr-inline>
+      </fr-field-group>
+    </fr-grid>
+  </fr-stack>
 </template>
 
 <script>
 import dayjs from 'dayjs';
+import {
+  FrAutocomplete, FrDivider, FrFieldGroup, FrGrid, FrIconBtn, FrInline, FrSelect, FrStack, FrText, FrTextField,
+} from "@feral-auth/vue-components";
 import plantingUtils from '@/utils/plantings';
 import sorting from "@/utils/sorting";
 import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
@@ -164,7 +125,19 @@ const {plantingStatusesList} = plantingUtils;
 
 export default {
   name: "PlantingDetailsTab",
-  components: {DatePickerDialogActivator},
+  components: {
+    FrAutocomplete,
+    FrDivider,
+    FrFieldGroup,
+    FrGrid,
+    FrIconBtn,
+    FrInline,
+    FrSelect,
+    FrStack,
+    FrText,
+    FrTextField,
+    DatePickerDialogActivator,
+  },
 
   props: {
     planting: Object,
@@ -268,16 +241,6 @@ export default {
     setTargetPlantingDateValue(newDateValue) {
       this.planting.targetPlantingDate = newDateValue;
     },
-
-    getDateFieldClasses(allowedStatuses) {
-      const isFieldEditDisabled = this.isFieldEditDisabled(allowedStatuses);
-
-      let classes = 'd-flex align-center mx-2';
-      if (isFieldEditDisabled) {
-        classes += ' disabled-text';
-      }
-      return classes;
-    }
   },
 }
 </script>
@@ -287,7 +250,4 @@ export default {
   white-space: pre-wrap;
 }
 
-.disabled-text {
-  color: gray;
-}
 </style>

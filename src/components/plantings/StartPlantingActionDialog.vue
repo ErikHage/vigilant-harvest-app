@@ -1,48 +1,34 @@
 <template>
-  <v-dialog v-model="show" max-width="500px" persistent>
-    <template v-slot:activator="{ props: activatorProps }">
-      <v-btn v-bind="activatorProps" class="mx-1" text="Start" color="green" @click="show = true"/>
+  <fr-dialog
+      v-model="show"
+      title="Start Planting"
+      persistent
+      confirm-text="Confirm"
+      @confirm="handleSubmit"
+      @cancel="handleCancel">
+    <template #activator>
+      <fr-btn color="success" @click="show = true">Start</fr-btn>
     </template>
 
-    <v-card>
-      <v-card-title>
-        <span class="headline">Start Planting</span>
-      </v-card-title>
-      <v-card-text>
-        <v-alert v-if="saveError" type="error" density="compact" class="mb-4">{{ saveError }}</v-alert>
-        <v-text-field
-            v-model.number="form.numberSown"
-            type="number"
-            label="Number Sown"
-            variant="solo"
-            density="compact"/>
-
-        <p>Date sown</p>
-        <div class="d-flex align-center">
+    <fr-stack>
+      <fr-alert v-if="saveError" color="danger" :text="saveError"/>
+      <fr-text-field v-model.number="form.numberSown" type="number" label="Number Sown"/>
+      <fr-field-group label="Date sown">
+        <fr-inline align="center">
           <date-picker-dialog-activator
               :on-submit="setDateValue"
               title="Override Sow Date"
               :date="form.sowDate"/>
-          <h3 class="ml-2">{{ formattedSowDate }}</h3>
-        </div>
-
-        <v-textarea
-            v-model="form.comment"
-            class="mt-4"
-            label="Comment (optional)"
-            rows="4"></v-textarea>
-      </v-card-text>
-
-      <v-card-actions>
-        <v-spacer></v-spacer>
-        <v-btn color="error" @click="handleCancel">Cancel</v-btn>
-        <v-btn color="primary" @click="handleSubmit">Confirm</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+          <fr-text variant="subtitle1">{{ formattedSowDate }}</fr-text>
+        </fr-inline>
+      </fr-field-group>
+      <fr-textarea v-model="form.comment" label="Comment (optional)" rows="4"/>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrAlert, FrBtn, FrDialog, FrFieldGroup, FrInline, FrStack, FrText, FrTextarea, FrTextField } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 
 import plantingUtils from '../../utils/plantings';
@@ -63,6 +49,15 @@ export default {
   name: "StartPlantingActionDialog",
 
   components: {
+    FrAlert,
+    FrBtn,
+    FrDialog,
+    FrFieldGroup,
+    FrInline,
+    FrStack,
+    FrText,
+    FrTextarea,
+    FrTextField,
     DatePickerDialogActivator
   },
 

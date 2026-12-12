@@ -89,7 +89,7 @@ describe('PlantingDetailsPage', () => {
 
             expect(wrapper.find('h1').text()).toBe('Early beans');
             expect(wrapper.text()).toContain('planting-1');
-            expect(wrapper.find('.v-chip').text()).toBe('PLANTED');
+            expect(wrapper.find('.fr-chip').text()).toBe('PLANTED');
         });
 
         it('gives the details tab its copy of the planting, with the plants and plots', async () => {
@@ -116,7 +116,7 @@ describe('PlantingDetailsPage', () => {
         it('shows the history, oldest first, on the History tab', async () => {
             const { wrapper } = await mountPage();
 
-            await wrapper.findAll('.v-tab').find(tab => tab.text() === 'History').trigger('click');
+            await wrapper.findAll('[role="tab"]').find(tab => tab.text() === 'History').trigger('click');
             await flushPromises();
 
             expect(wrapper.findComponent(PlantingHistoryTab).props('history').map(item => item.plantingHistoryId))
@@ -129,7 +129,7 @@ describe('PlantingDetailsPage', () => {
         it("leaves the store's history array as it was", async () => {
             const { wrapper, pinia } = await mountPage({ planting: aPlanting() });
 
-            await wrapper.findAll('.v-tab').find(tab => tab.text() === 'History').trigger('click');
+            await wrapper.findAll('[role="tab"]').find(tab => tab.text() === 'History').trigger('click');
             await flushPromises();
 
             expect(pinia.state.value.plantings.plantingsById['planting-1'].statusHistory.map(item => item.plantingHistoryId))
@@ -169,7 +169,7 @@ describe('PlantingDetailsPage', () => {
 
     describe('harvests', () => {
         const openHarvests = async wrapper => {
-            await wrapper.findAll('.v-tab').find(tab => tab.text() === 'Harvests').trigger('click');
+            await wrapper.findAll('[role="tab"]').find(tab => tab.text() === 'Harvests').trigger('click');
             await flushPromises();
             return wrapper.findComponent(PlantingHarvestsTab);
         };
@@ -308,7 +308,7 @@ describe('PlantingDetailsPage', () => {
             expect(updateEnabled(wrapper)).toBe(false);
             expect(wrapper.find('.mdi-lock').exists()).toBe(true);
 
-            await wrapper.find('.v-switch input').setValue(true);
+            await wrapper.find('.fr-toggle-switch input').setValue(true);
 
             expect(wrapper.findComponent(PlantingDetailsTab).props('enableEdit')).toBe(true);
             expect(wrapper.find('.mdi-lock-open').exists()).toBe(true);
@@ -326,7 +326,7 @@ describe('PlantingDetailsPage', () => {
             ['RETIRED', { name: 'Earliest beans', seedSource: "Johnny's", lotNumber: 'L-14' }],
         ])("sends a %s planting's own fields on Update, then locks and reloads", async (currentStatus, body) => {
             const { wrapper, store } = await mountPage({ planting: aPlanting({ currentStatus }) });
-            await wrapper.find('.v-switch input').setValue(true);
+            await wrapper.find('.fr-toggle-switch input').setValue(true);
             await edit(wrapper, 'name', 'Earliest beans');
 
             await buttonLabelled(wrapper, 'Update').trigger('click');
@@ -341,7 +341,7 @@ describe('PlantingDetailsPage', () => {
         // picked, YYYY-MM-DD, not its UTC instant (backlog B19)
         it('sends a date picked in the details tab as the day picked', async () => {
             const { wrapper, store } = await mountPage({ planting: aPlanting({ currentStatus: 'STARTED' }) });
-            await wrapper.find('.v-switch input').setValue(true);
+            await wrapper.find('.fr-toggle-switch input').setValue(true);
             await edit(wrapper, 'sowDate', new Date(2026, 3, 22));
 
             await buttonLabelled(wrapper, 'Update').trigger('click');
@@ -351,7 +351,7 @@ describe('PlantingDetailsPage', () => {
 
         it('sends the edits made in the details tab', async () => {
             const { wrapper, store } = await mountPage();
-            await wrapper.find('.v-switch input').setValue(true);
+            await wrapper.find('.fr-toggle-switch input').setValue(true);
             await edit(wrapper, 'name', 'Earliest beans');
 
             await buttonLabelled(wrapper, 'Update').trigger('click');
@@ -363,7 +363,7 @@ describe('PlantingDetailsPage', () => {
         it('stays unlocked, with the edits, and without reloading, when the Update fails', async () => {
             const { wrapper, store } = await mountPage();
             store.updatePlanting.mockRejectedValue(httpError(400));
-            await wrapper.find('.v-switch input').setValue(true);
+            await wrapper.find('.fr-toggle-switch input').setValue(true);
             await edit(wrapper, 'name', 'Earliest beans');
 
             await buttonLabelled(wrapper, 'Update').trigger('click');
@@ -379,7 +379,7 @@ describe('PlantingDetailsPage', () => {
         // is the same day as the service's string (backlog B26)
         it('offers Update only while something differs from the planting', async () => {
             const { wrapper } = await mountPage({ planting: aPlanting({ currentStatus: 'STARTED' }) });
-            await wrapper.find('.v-switch input').setValue(true);
+            await wrapper.find('.fr-toggle-switch input').setValue(true);
 
             await edit(wrapper, 'name', 'Earliest beans');
             expect(updateEnabled(wrapper)).toBe(true);

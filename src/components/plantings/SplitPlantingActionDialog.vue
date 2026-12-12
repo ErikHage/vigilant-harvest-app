@@ -1,68 +1,50 @@
 <template>
-  <v-dialog v-model="show" max-width="600px" persistent>
-    <template v-slot:activator="{ props: activatorProps }">
-      <v-btn v-bind="activatorProps" class="mx-1" text="Split" color="warning" @click="show = true"/>
+  <fr-dialog
+      v-model="show"
+      title="Split Planting"
+      persistent
+      confirm-text="Confirm"
+      :confirm-disabled="!canConfirm"
+      @confirm="handleSubmit"
+      @cancel="handleCancel">
+    <template #activator>
+      <fr-btn color="warning" @click="show = true">Split</fr-btn>
     </template>
 
-    <v-card>
-      <v-card-title>
-        <span class="headline">Split Planting</span>
-      </v-card-title>
-      <v-card-text>
-        <v-alert v-if="saveError" type="error" density="compact" class="mb-4">{{ saveError }}</v-alert>
-        <div class="d-flex justify-space-between mb-2">
-          <h3>Splits: </h3>
-          <v-btn
-              color="blue"
-              @click="addSplit">
-            <v-icon>mdi-plus</v-icon>
-          </v-btn>
-        </div>
-        <template v-for="(split, index) in form.splits" :key="index">
-          <v-row density="compact" class="mt-1">
-            <v-col cols="9">
-              <v-text-field
-                  v-model="split.name"
-                  label="Name"
-                  density="compact"
-                  hide-details
-                  :placeholder="`Split ${index + 1} name`"
-              />
-            </v-col>
-            <v-col cols="3">
-              <v-text-field
-                  v-model.number="split.count"
-                  label="Count"
-                  type="number"
-                  density="compact"
-                  hide-details
-                  :placeholder="`Count`"
-              />
-            </v-col>
-          </v-row>
-        </template>
+    <fr-stack>
+      <fr-alert v-if="saveError" color="danger" :text="saveError"/>
+      <fr-inline justify="space-between" align="center">
+        <fr-text variant="subtitle1">Splits:</fr-text>
+        <fr-icon-btn icon="mdi-plus" label="Add Split" @click="addSplit"/>
+      </fr-inline>
+      <fr-grid
+          v-for="(split, index) in form.splits"
+          :key="index"
+          class="split-row"
+          :weights="[3, 1]"
+          :min-item-width="80"
+          gap="small">
+        <fr-text-field
+            v-model="split.name"
+            label="Name"
+            :placeholder="`Split ${index + 1} name`"/>
+        <fr-text-field
+            v-model.number="split.count"
+            label="Count"
+            type="number"
+            placeholder="Count"/>
+      </fr-grid>
 
-        <p v-if="splitsTotalTooMany" class="text-error mt-2">
-          The splits total {{ splitsTotal }}, more than the {{ planting.numberSown }} sown.
-        </p>
-
-        <v-textarea
-            v-model="form.comment"
-            class="mt-4"
-            label="Comment (optional)"
-            rows="4"></v-textarea>
-      </v-card-text>
-
-      <v-card-actions>
-        <v-spacer></v-spacer>
-        <v-btn color="error" @click="handleCancel">Cancel</v-btn>
-        <v-btn color="primary" :disabled="!canConfirm" @click="handleSubmit">Confirm</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+      <fr-text v-if="splitsTotalTooMany" color="danger">
+        The splits total {{ splitsTotal }}, more than the {{ planting.numberSown }} sown.
+      </fr-text>
+      <fr-textarea v-model="form.comment" label="Comment (optional)" rows="4"/>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrAlert, FrBtn, FrDialog, FrGrid, FrIconBtn, FrInline, FrStack, FrText, FrTextarea, FrTextField } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 import plantingUtils from '../../utils/plantings';
 import { hasText, isWholeNumber } from '@/utils/form-rules';
@@ -71,6 +53,19 @@ const { plantingActions } = plantingUtils;
 
 export default {
   name: "SplitPlantingActionDialog",
+
+  components: {
+    FrAlert,
+    FrBtn,
+    FrDialog,
+    FrGrid,
+    FrIconBtn,
+    FrInline,
+    FrStack,
+    FrText,
+    FrTextarea,
+    FrTextField,
+  },
 
   props: {
     planting: {

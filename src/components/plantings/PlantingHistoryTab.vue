@@ -1,27 +1,27 @@
 <template>
-  <v-card
-      v-for="historyItem in history"
-      class="mt-1">
-    <v-card-text>
-      <div class="d-flex align-center">
-        <p class="mr-4">
-          {{ new Date(historyItem.dateCreated).toLocaleDateString() }}
-        </p>
-        <v-chip
+  <fr-stack gap="small">
+    <fr-card
+        v-for="(historyItem, index) in history"
+        :key="index"
+        padding="small"
+        bordered>
+      <fr-inline align="center">
+        <fr-text>{{ new Date(historyItem.dateCreated).toLocaleDateString() }}</fr-text>
+        <fr-chip
             v-if="showStatusChip(historyItem)"
-            class="status-chip mr-4 d-flex justify-center"
-            :color="getColorForStatus(historyItem.plantingStatus)">
-          {{ historyItem.plantingStatus }}
-        </v-chip>
-        <p v-if="historyItem.comment" class="multiline">
+            class="status-chip"
+            :color="getColorForStatus(historyItem.plantingStatus)"
+            :label="historyItem.plantingStatus"/>
+        <fr-text v-if="historyItem.comment" class="multiline">
           {{ describeComment(historyItem.comment) }}
-        </p>
-      </div>
-    </v-card-text>
-  </v-card>
+        </fr-text>
+      </fr-inline>
+    </fr-card>
+  </fr-stack>
 </template>
 
 <script>
+import { FrCard, FrChip, FrInline, FrStack, FrText } from "@feral-auth/vue-components";
 import plantingUtils from "@/utils/plantings";
 
 const { plantingActions } = plantingUtils;
@@ -29,13 +29,15 @@ const { plantingActions } = plantingUtils;
 export default {
   name: "PlantingHistoryTab",
 
+  components: { FrCard, FrChip, FrInline, FrStack, FrText },
+
   props: {
     history: Array,
   },
 
   methods: {
     getColorForStatus(status) {
-      return plantingUtils.mapPlantingStatusToColor(status);
+      return plantingUtils.plantingStatusTone(status);
     },
 
     showStatusChip(historyItem) {
@@ -53,8 +55,12 @@ export default {
 <style scoped>
 .status-chip {
   min-width: 85px;
+  justify-content: center;
 }
+/* the comment wraps beside the chip, as a flex item would not shrink below its longest word */
 .multiline {
   white-space: pre-wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 </style>

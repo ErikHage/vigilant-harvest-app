@@ -18,7 +18,7 @@ describe('DeletePlantingActionDialog', () => {
     it('asks before deleting the planting, by name', async () => {
         const dialog = await open(mountDialog());
 
-        expect(dialog.find('h3').text()).toBe('Do you really want to delete Early beans?');
+        expect(dialog.find('.fr-text').text()).toBe('Do you really want to delete Early beans?');
     });
 
     it('submits a DELETE action on Confirm, and closes', async () => {

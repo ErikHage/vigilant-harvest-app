@@ -1,4 +1,4 @@
-import { VChip } from 'vuetify/components';
+import { FrChip } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { aPlanting } from '../../../helpers/plantings';
 import PlantingHistoryTab from '@/components/plantings/PlantingHistoryTab.vue';
@@ -9,10 +9,10 @@ function mountTab(history = aPlanting().statusHistory) {
 
 // Each card's date, status chip (if any) and comment
 function cards(wrapper) {
-    return wrapper.findAll('.v-card').map(card => [
-        card.find('p.mr-4').text(),
-        card.find('.v-chip').exists() ? card.find('.v-chip').text() : null,
-        card.find('p.multiline').exists() ? card.find('p.multiline').text() : null,
+    return wrapper.findAll('.fr-card').map(card => [
+        card.find('.fr-text').text(),
+        card.find('.fr-chip').exists() ? card.find('.fr-chip').text() : null,
+        card.find('.multiline').exists() ? card.find('.multiline').text() : null,
     ]);
 }
 
@@ -44,10 +44,10 @@ describe('PlantingHistoryTab', () => {
     it('colours each status chip', () => {
         const wrapper = mountTab();
 
-        expect(wrapper.findAllComponents(VChip).map(chip => chip.props('color'))).toEqual(['success', 'info', 'secondary']);
+        expect(wrapper.findAllComponents(FrChip).map(chip => chip.props('color'))).toEqual(['success', 'info', 'teal']);
     });
 
     it('shows nothing with no history', () => {
-        expect(mountTab([]).findAll('.v-card')).toHaveLength(0);
+        expect(mountTab([]).findAll('.fr-card')).toHaveLength(0);
     });
 });

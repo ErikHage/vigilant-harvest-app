@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { httpError } from '../../../helpers/http-errors';
-import { VSelect } from 'vuetify/components';
+import { FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { buttonLabelled, inputLabelled } from '../../../helpers/fields';
 import { aSaveInFlight, isOpen, openAction, press } from '../../../helpers/action-dialogs';
@@ -23,7 +23,10 @@ function mountDialog({ now = '2026-05-10T10:00:00', ...props } = {}) {
 }
 
 const open = wrapper => openAction(wrapper, 'Plant', 'Plant Planting');
-const plotSelect = wrapper => wrapper.findComponent(VSelect);
+
+// The date, as the dialog shows it beside its calendar button
+const shownDate = dialog => dialog.find('.fr-inline .fr-text');
+const plotSelect = wrapper => wrapper.findComponent(FrSelect);
 
 // Opened, with a plot chosen, which Confirm needs
 async function openWithAPlot(wrapper) {
@@ -41,10 +44,10 @@ describe('PlantPlantingActionDialog', () => {
         const wrapper = mountDialog();
         const dialog = await open(wrapper);
 
-        expect(plotSelect(wrapper).props('items').map(plot => plot.friendlyName)).toEqual(['North bed', 'south bed']);
+        expect(plotSelect(wrapper).props('options').map(plot => plot.friendlyName)).toEqual(['North bed', 'south bed']);
         expect(plotSelect(wrapper).props('modelValue')).toBeNull();
         expect(inputLabelled(dialog, 'Number Transplanted').element.value).toBe('0');
-        expect(dialog.find('h3').text()).toBe('Sun May 10 2026');
+        expect(shownDate(dialog).text()).toBe('Sun May 10 2026');
     });
 
     // It sorts the plots it was given, in place: the plots store's list (B21).
@@ -88,7 +91,7 @@ describe('PlantPlantingActionDialog', () => {
 
         const dialog = await open(wrapper);
 
-        expect(dialog.find('h3').text()).toBe('Mon May 11 2026');
+        expect(shownDate(dialog).text()).toBe('Mon May 11 2026');
     });
 
     it('sends a New York evening as that day', async () => {

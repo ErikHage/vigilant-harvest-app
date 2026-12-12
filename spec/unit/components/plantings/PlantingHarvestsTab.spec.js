@@ -1,4 +1,4 @@
-import { VSelect } from 'vuetify/components';
+import { FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { aHarvest } from '../../../helpers/harvests';
 import PlantingHarvestsTab from '@/components/plantings/PlantingHarvestsTab.vue';
@@ -17,7 +17,7 @@ function mountTab(props = {}) {
 }
 
 const rows = wrapper => wrapper.findAll('tbody tr').map(row => row.findAll('td').map(cell => cell.text()));
-const totals = wrapper => wrapper.findAll('.totals .v-chip').map(chip => chip.text());
+const totals = wrapper => wrapper.findAll('.totals .fr-chip').map(chip => chip.text());
 
 describe('PlantingHarvestsTab', () => {
     it('shows each harvest, newest first, with its quantity and type', () => {
@@ -35,16 +35,16 @@ describe('PlantingHarvestsTab', () => {
     });
 
     it('offers the years given, with the one given chosen', () => {
-        const select = mountTab().findComponent(VSelect);
+        const select = mountTab().findComponent(FrSelect);
 
-        expect(select.props('items')).toEqual([2026, 2025]);
+        expect(select.props('options')).toEqual([2026, 2025]);
         expect(select.props('modelValue')).toBe(2026);
     });
 
     it('tells the page when another year is chosen', async () => {
         const wrapper = mountTab();
 
-        await wrapper.findComponent(VSelect).vm.$emit('update:modelValue', 2025);
+        await wrapper.findComponent(FrSelect).vm.$emit('update:modelValue', 2025);
 
         expect(wrapper.emitted('update:year')).toEqual([[2025]]);
     });

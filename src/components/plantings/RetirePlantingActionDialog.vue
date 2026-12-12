@@ -1,34 +1,25 @@
 <template>
-  <v-dialog v-model="show"  max-width="500px" persistent>
-    <template v-slot:activator="{ props: activatorProps }">
-      <v-btn v-bind="activatorProps" class="mx-1" text="Retire" color="warning" @click="show = true"/>
+  <fr-dialog
+      v-model="show"
+      title="Retire Planting"
+      persistent
+      confirm-text="Confirm"
+      @confirm="handleSubmit"
+      @cancel="handleCancel">
+    <template #activator>
+      <fr-btn color="warning" @click="show = true">Retire</fr-btn>
     </template>
 
-    <v-card>
-      <v-card-title>
-        <span class="headline">Retire Planting</span>
-      </v-card-title>
-      <v-card-text>
-        <v-alert v-if="saveError" type="error" density="compact" class="mb-4">{{ saveError }}</v-alert>
-        <h3>Do you really want to retire {{ planting.name }}?</h3>
-
-        <v-textarea
-            v-model="form.comment"
-            class="mt-4"
-            label="Comment (optional)"
-            rows="4"></v-textarea>
-      </v-card-text>
-
-      <v-card-actions>
-        <v-spacer></v-spacer>
-        <v-btn color="error" @click="handleCancel">Cancel</v-btn>
-        <v-btn color="primary" @click="handleSubmit">Confirm</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+    <fr-stack>
+      <fr-alert v-if="saveError" color="danger" :text="saveError"/>
+      <fr-text variant="subtitle1">Do you really want to retire {{ planting.name }}?</fr-text>
+      <fr-textarea v-model="form.comment" label="Comment (optional)" rows="4"/>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrAlert, FrBtn, FrDialog, FrStack, FrText, FrTextarea } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 
 import plantingUtils from '../../utils/plantings';
@@ -37,6 +28,15 @@ const { plantingActions } = plantingUtils;
 
 export default {
   name: "RetirePlantingActionDialog",
+
+  components: {
+    FrAlert,
+    FrBtn,
+    FrDialog,
+    FrStack,
+    FrText,
+    FrTextarea,
+  },
 
   props: {
     planting: {
