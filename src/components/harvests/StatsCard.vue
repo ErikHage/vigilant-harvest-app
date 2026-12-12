@@ -1,23 +1,17 @@
 <template>
-  <v-card>
-    <v-card-title>
-      <div v-if="group.plantingName" class="title-container">
-        <h3 class="text-headline-small mb-2 font-weight-medium text-primary">{{ group.plantingName }}</h3>
-        <div class="d-flex align-center mb-1">
-          <v-icon size="small" class="me-2">mdi-sprout-outline</v-icon>
-          <span class="text-body-large text-medium-emphasis">{{ group.plantName }}</span>
-        </div>
-        <div class="d-flex align-center" v-if="group.plotName">
-          <v-icon size="small" class="me-2">mdi-vector-square</v-icon>
-          <span class="text-title-small text-medium-emphasis">{{ group.plotName }}</span>
-        </div>
-      </div>
-      <div v-else>
-        <h3 class="text-headline-small font-weight-medium text-primary">{{ group.plantName }}</h3>
-      </div>
-    </v-card-title>
-    <v-card-text>
-      <v-table density="compact">
+  <fr-card :title="group.plantingName || group.plantName" :heading-level="3">
+    <fr-stack>
+      <fr-stack v-if="group.plantingName" gap="small" class="card-lines">
+        <fr-inline gap="small">
+          <fr-icon icon="mdi-sprout-outline" size="small"/>
+          <fr-text muted>{{ group.plantName }}</fr-text>
+        </fr-inline>
+        <fr-inline v-if="group.plotName" gap="small">
+          <fr-icon icon="mdi-vector-square" size="small"/>
+          <fr-text variant="subtitle2" muted>{{ group.plotName }}</fr-text>
+        </fr-inline>
+      </fr-stack>
+      <fr-table>
         <thead>
         <tr>
           <th></th>
@@ -44,13 +38,14 @@
           </td>
         </tr>
         </tbody>
-      </v-table>
-    </v-card-text>
-  </v-card>
+      </fr-table>
+    </fr-stack>
+  </fr-card>
 </template>
 
 <script>
 import dayjs from 'dayjs';
+import { FrCard, FrIcon, FrInline, FrStack, FrTable, FrText } from "@feral-auth/vue-components";
 import harvestUtils from "@/utils/harvest-utils";
 
 // One planting's, or plant's, stats: a column for each harvest type, since
@@ -59,6 +54,15 @@ import harvestUtils from "@/utils/harvest-utils";
 // stay bare
 export default {
   name: "StatsCard",
+
+  components: {
+    FrCard,
+    FrIcon,
+    FrInline,
+    FrStack,
+    FrTable,
+    FrText,
+  },
 
   props: {
     // the planting's, or plant's, names, and its stats rows, a row per

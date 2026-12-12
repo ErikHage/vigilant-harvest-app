@@ -37,14 +37,16 @@ const kinds = {
  * A tab of the stats page, `kind` being `planting` or `plant`: a select of
  * each one with stats, and a card for the one chosen, a column per harvest
  * type. Both
- * tabs are on the page; Vuetify hides the one not shown, so this looks only
- * in the shown one, and the stats page's driver shows it.
+ * tabs are in the page's tab panel, the one not shown hidden, so this looks
+ * only in the shown one, and the stats page's driver shows it.
  */
 export function createStatsTabDriver(page, kind) {
     const { name, select, option, heading, lines } = kinds[kind];
-    // Vuetify's tab content has no role: found by its class
-    const shownTab = page.getByRole('main').locator('.v-window-item--active');
-    const combobox = shownTab.getByRole('combobox', { name: select });
+    // A tab's content has no role: found by its class, in the panel, as the
+    // one with this tab's select, which a role finds only when it is shown
+    const combobox = page.getByRole('main').getByRole('tabpanel').getByRole('combobox', { name: select });
+    const shownTab = page.getByRole('main').getByRole('tabpanel').locator('.stats-tab')
+        .filter({ has: page.getByRole('combobox', { name: select }) });
     const statsCard = shownTab.locator('.stats-card');
 
     return {
@@ -62,10 +64,10 @@ export function createStatsTabDriver(page, kind) {
         async showsStats(chosen, columns) {
             const what = `the stats on ${name}`;
 
-            await expectText(shownTab.locator('.v-select__selection'), option(chosen), what);
+            await expectText(combobox.locator('xpath=..'), option(chosen), what);
             await expectCount(statsCard, 1, what);
             await expectText(statsCard.locator('h3'), heading(chosen), what);
-            await expectText(statsCard.locator('.v-card-title span'), lines(chosen), what);
+            await expectText(statsCard.locator('.card-lines p'), lines(chosen), what);
             // The header row: a blank corner, then each column's type
             await expectText(statsCard.locator('thead th'), ['', ...columns.map(({ type }) => type)], what);
             await expectText(statsCard.locator('tbody th'), cardRows.map(([heading]) => heading), what);

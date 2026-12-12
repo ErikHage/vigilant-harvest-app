@@ -14,7 +14,7 @@ const tabNames = { plants: 'Plants', plantings: 'Plantings' };
 export function createStatsPageDriver(page) {
     const name = 'the stats page';
     const main = page.getByRole('main');
-    const totals = main.locator('.v-card').filter({ hasText: 'Number of Harvest Days' });
+    const totals = main.locator('.fr-card').filter({ hasText: 'Number of Harvest Days' });
 
     return {
         ...createRoutedPageDriver(page, {

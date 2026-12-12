@@ -66,7 +66,7 @@ describe('HarvestStatsPage', () => {
         const { wrapper } = await mountStatsPage({ harvestStats: bothLoaded });
 
         expect(wrapper.findComponent(HarvestStatsCard).props('harvestStats')).toEqual(bothLoaded.Plant);
-        expect(wrapper.findComponent(HarvestStatsCard).element.closest('.v-window')).toBeNull();
+        expect(wrapper.findComponent(HarvestStatsCard).element.closest('[role="tabpanel"]')).toBeNull();
     });
 
     // The totals are the same whichever type brings them
@@ -87,16 +87,16 @@ describe('HarvestStatsPage', () => {
     it('opens on the plants tab, then the plantings tab', async () => {
         const { wrapper } = await mountStatsPage({ harvestStats: bothLoaded });
 
-        expect(wrapper.findAll('.v-tab').map(tab => tab.text())).toEqual(['Plants', 'Plantings']);
-        expect(wrapper.find('.v-tab--selected').text()).toBe('Plants');
+        expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Plants', 'Plantings']);
+        expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('Plants');
         expect(statsTab(wrapper, 'plants').isVisible()).toBe(true);
     });
 
     it('keeps the select in each tab', async () => {
         const { wrapper } = await mountStatsPage({ harvestStats: bothLoaded });
 
-        expect(tabSelect(wrapper, 'plants').element.closest('.v-window-item')).not.toBeNull();
-        expect(tabSelect(wrapper, 'plantings').element.closest('.v-window-item')).not.toBeNull();
+        expect(tabSelect(wrapper, 'plants').element.closest('[role="tabpanel"]')).not.toBeNull();
+        expect(tabSelect(wrapper, 'plantings').element.closest('[role="tabpanel"]')).not.toBeNull();
     });
 
     it("keeps each tab's choice while the other is shown", async () => {
@@ -122,8 +122,8 @@ describe('HarvestStatsPage', () => {
 
         expect(loadErrorsShown(wrapper)).toEqual(['error fetching harvest stats']);
         expect(wrapper.findComponent(HarvestStatsCard).exists()).toBe(true);
-        expect(tabSelect(wrapper, 'plants').props('items')).toEqual([]);
-        expect(tabSelect(wrapper, 'plantings').props('items')).toHaveLength(2);
+        expect(tabSelect(wrapper, 'plants').props('options')).toEqual([]);
+        expect(tabSelect(wrapper, 'plantings').props('options')).toHaveLength(2);
     });
 
     // Each type's load fails on its own, and says so

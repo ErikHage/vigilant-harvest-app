@@ -40,7 +40,7 @@ function mountCard(...rows) {
     return mountWithPlugins(StatsCard, { props: { group: groupOf(...rows) } });
 }
 
-const titleLines = wrapper => wrapper.findAll('.v-card-title h3, .v-card-title span').map(line => line.text());
+const titleLines = wrapper => wrapper.findAll('h3, .card-lines p').map(line => line.text());
 const columnHeaders = wrapper => wrapper.findAll('thead th').map(header => header.text());
 // Each row of the body: its heading, then a value per column
 const bodyRows = wrapper => wrapper.findAll('tbody tr')
@@ -82,7 +82,7 @@ describe('StatsCard', () => {
             firstHarvest: filedOn('2026-07-03'), lastHarvest: filedOn('2026-07-04') };
         const wrapper = mountCard(plantRow, pounds);
 
-        expect(wrapper.findAll('.v-card')).toHaveLength(1);
+        expect(wrapper.findAll('.fr-card')).toHaveLength(1);
         expect(columnHeaders(wrapper)).toEqual(['', 'count', 'pounds']);
         expect(bodyRows(wrapper)).toEqual([
             ['First Harvest', 'Thu Jul 02 2026', 'Fri Jul 03 2026'],

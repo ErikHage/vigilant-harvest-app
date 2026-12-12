@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
-import { VSelect } from 'vuetify/components';
+import { FrSelect } from '@feral-auth/vue-components';
 import HarvestStatsPage from '@/components/views/dashboard/stats/HarvestStatsPage.vue';
 import HarvestStatsTab from '@/components/harvests/HarvestStatsTab.vue';
 import StatsCard from '@/components/harvests/StatsCard.vue';
@@ -37,13 +37,13 @@ export async function mountStatsPage({ harvestStats = { Plant: null, Planting: n
 // The page's tab for `tab` (plants or plantings), and the parts of it
 const tabs = { plants: 0, plantings: 1 };
 export const statsTab = (wrapper, tab) => wrapper.findAllComponents(HarvestStatsTab)[tabs[tab]];
-export const tabSelect = (wrapper, tab) => statsTab(wrapper, tab).findComponent(VSelect);
+export const tabSelect = (wrapper, tab) => statsTab(wrapper, tab).findComponent(FrSelect);
 // The tab's cards, each as the harvest types of its columns, in order
 export const tabCards = (wrapper, tab) => statsTab(wrapper, tab).findAllComponents(StatsCard)
     .map(card => card.props('group').rows.map(row => row.harvestType));
 
 export async function showTab(wrapper, tab) {
-    await wrapper.findAll('.v-tab').find(button => button.text().toLowerCase() === tab).trigger('click');
+    await wrapper.findAll('[role="tab"]').find(button => button.text().toLowerCase() === tab).trigger('click');
     await flushPromises();
 }
 
@@ -64,14 +64,14 @@ export function describeStatsTab({ tab, statsType, label, rows, options, chosen 
     }
 
     const select = wrapper => tabSelect(wrapper, tab);
-    const optionTitles = wrapper => select(wrapper).props('items').map(item => select(wrapper).props('itemTitle')(item));
+    const optionTitles = wrapper => select(wrapper).props('options').map(item => select(wrapper).props('optionLabel')(item));
     const cards = wrapper => tabCards(wrapper, tab);
 
     describe(`HarvestStatsPage, its ${tab} tab`, () => {
         it('offers nothing before its stats load', async () => {
             const { wrapper } = await mountTab({ harvestStats: { Plant: null, Planting: null } });
 
-            expect(select(wrapper).props('items')).toEqual([]);
+            expect(select(wrapper).props('options')).toEqual([]);
         });
 
         it('offers each one with stats, by name, once whatever its types', async () => {
@@ -79,6 +79,8 @@ export function describeStatsTab({ tab, statsType, label, rows, options, chosen 
 
             expect(select(wrapper).props('label')).toBe(label);
             expect(select(wrapper).props('clearable')).toBe(true);
+            // A choice is the group's key: the tests set one, so check the select hands back one
+            expect(select(wrapper).props('optionValue')).toBe('key');
             expect(optionTitles(wrapper)).toEqual(options);
         });
 
@@ -92,7 +94,7 @@ export function describeStatsTab({ tab, statsType, label, rows, options, chosen 
         it("shows one card for the chosen one, a column for each harvest type, the largest total first", async () => {
             const { wrapper } = await mountTab();
 
-            await select(wrapper).setValue(select(wrapper).props('items')[chosen.index].key);
+            await select(wrapper).setValue(select(wrapper).props('options')[chosen.index].key);
 
             expect(cards(wrapper)).toEqual([chosen.types]);
             expect(statsTab(wrapper, tab).text()).not.toContain('No stats selected.');
@@ -100,7 +102,7 @@ export function describeStatsTab({ tab, statsType, label, rows, options, chosen 
 
         it('shows nothing again when cleared', async () => {
             const { wrapper } = await mountTab();
-            await select(wrapper).setValue(select(wrapper).props('items')[chosen.index].key);
+            await select(wrapper).setValue(select(wrapper).props('options')[chosen.index].key);
 
             await select(wrapper).setValue(null);
 

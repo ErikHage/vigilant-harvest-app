@@ -1,53 +1,33 @@
 <template>
-  <v-container fluid>
+  <fr-page title="Harvest Stats">
+    <load-errors :messages="loadErrors"/>
 
-    <v-row>
-      <v-col cols="12">
-        <fr-page-title title="Harvest Stats"/>
-        <v-spacer></v-spacer>
-        <load-errors :messages="loadErrors"/>
-      </v-col>
+    <fr-stack>
+      <harvest-stats-card v-if="totals" class="totals" :harvest-stats="totals"/>
 
-      <v-col cols="3"></v-col>
-      <v-col cols="6">
-        <div v-if="totals">
-          <harvest-stats-card :harvest-stats="totals"/>
-        </div>
-      </v-col>
-      <v-col cols="3"></v-col>
-    </v-row>
-
-    <v-row>
-      <v-col cols="12">
-        <v-card>
-          <v-tabs
-              v-model="tab"
-              align-tabs="center"
-              fixed-tabs
-          >
-            <v-tab v-for="kind in kinds" :key="kind.tab" :value="kind.tab">{{ kind.title }}</v-tab>
-          </v-tabs>
-
-          <v-card-text>
-            <v-tabs-window v-model="tab">
-              <v-tabs-window-item v-for="kind in kinds" :key="kind.tab" :value="kind.tab" eager>
-                <harvest-stats-tab :harvest-stats="harvestStats[kind.statsType]" :label="kind.label"/>
-              </v-tabs-window-item>
-            </v-tabs-window>
-          </v-card-text>
-        </v-card>
-
-      </v-col>
-    </v-row>
-
-  </v-container>
+      <fr-card>
+        <!-- v-show: both tabs stay mounted, so each keeps its choice -->
+        <fr-tabs v-model="tab" :options="kinds" option-label="title" option-value="tab">
+          <template #default="{ tab: shown }">
+            <harvest-stats-tab
+                v-for="kind in kinds"
+                v-show="shown === kind.tab"
+                :key="kind.tab"
+                :harvest-stats="harvestStats[kind.statsType]"
+                :label="kind.label"
+            />
+          </template>
+        </fr-tabs>
+      </fr-card>
+    </fr-stack>
+  </fr-page>
 </template>
 
 <script>
 
 import {mapActions, mapState} from "pinia";
 import {useCommonStore, useHarvestsStore} from "@/store";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import { FrCard, FrPage, FrStack, FrTabs } from "@feral-auth/vue-components";
 import HarvestStatsCard from "@/components/harvests/HarvestStatsCard.vue";
 import HarvestStatsTab from "@/components/harvests/HarvestStatsTab.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
@@ -64,7 +44,10 @@ export default {
     LoadErrors,
     HarvestStatsCard,
     HarvestStatsTab,
-    FrPageTitle,
+    FrCard,
+    FrPage,
+    FrStack,
+    FrTabs,
   },
 
   data: () => ({
@@ -108,3 +91,11 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+/* the middle half of the page, as before */
+.totals {
+  width: 50%;
+  margin: 0 auto;
+}
+</style>

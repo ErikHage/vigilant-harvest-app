@@ -1,35 +1,39 @@
 <template>
-  <v-card>
-    <v-card-text>
-      <v-table density="compact">
-        <tbody>
-        <tr>
-          <th>First Harvest</th>
-          <td>{{ this.formatDate(this.harvestStats.firstHarvestDate) }}</td>
-        </tr>
-        <tr>
-          <th>Last Harvest</th>
-          <td>{{ this.formatDate(this.harvestStats.lastHarvestDate) }}</td>
-        </tr>
-        <tr>
-          <th>Number of Days</th>
-          <td>{{ harvestStats.numberOfDays }}</td>
-        </tr>
-        <tr>
-          <th>Number of Harvest Days</th>
-          <td>{{ harvestStats.numberOfHarvests }}</td>
-        </tr>
-        </tbody>
-      </v-table>
-    </v-card-text>
-  </v-card>
+  <fr-card>
+    <fr-table>
+      <tbody>
+      <tr>
+        <th>First Harvest</th>
+        <td>{{ formatDate(harvestStats.firstHarvestDate) }}</td>
+      </tr>
+      <tr>
+        <th>Last Harvest</th>
+        <td>{{ formatDate(harvestStats.lastHarvestDate) }}</td>
+      </tr>
+      <tr>
+        <th>Number of Days</th>
+        <td>{{ harvestStats.numberOfDays }}</td>
+      </tr>
+      <tr>
+        <th>Number of Harvest Days</th>
+        <td>{{ harvestStats.numberOfHarvests }}</td>
+      </tr>
+      </tbody>
+    </fr-table>
+  </fr-card>
 </template>
 
 <script>
 import dayjs from 'dayjs';
+import { FrCard, FrTable } from "@feral-auth/vue-components";
 
 export default {
   name: "HarvestStatsCard",
+
+  components: {
+    FrCard,
+    FrTable,
+  },
 
   props: {
     harvestStats: {
@@ -45,10 +49,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-.subtitle {
-  font-size: small;
-  color: grey;
-}
-</style>

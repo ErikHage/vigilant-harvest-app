@@ -1,24 +1,22 @@
 <template>
-  <div>
-    <v-select
+  <fr-stack class="stats-tab">
+    <fr-select
         :model-value="selectedGroupKey"
-        :items="statGroups"
-        :item-title="getDisplayTitle"
-        item-value="key"
+        :options="statGroups"
+        :option-label="getDisplayTitle"
+        option-value="key"
         :label="label"
-        variant="solo"
         clearable
         @update:model-value="onSelectedStatChange"
     />
 
     <stats-card v-if="selectedGroup" class="stats-card" :group="selectedGroup"/>
-    <div v-else class="d-flex justify-center">
-      No stats selected.
-    </div>
-  </div>
+    <fr-text v-else align="center">No stats selected.</fr-text>
+  </fr-stack>
 </template>
 
 <script>
+import { FrSelect, FrStack, FrText } from "@feral-auth/vue-components";
 import StatsCard from "@/components/harvests/StatsCard.vue";
 
 // One type's stats, plant or planting, on its tab of the stats page: a
@@ -30,6 +28,9 @@ export default {
 
   components: {
     StatsCard,
+    FrSelect,
+    FrStack,
+    FrText,
   },
 
   props: {
@@ -102,9 +103,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-.stats-card {
-  margin-bottom: 5px;
-}
-</style>
