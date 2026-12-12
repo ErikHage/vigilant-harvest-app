@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
-import { VChip } from 'vuetify/components';
+import { FrChip } from '@feral-auth/vue-components';
 import HarvestsPage from '@/components/views/dashboard/harvests/HarvestsPage.vue';
 import EditHarvestsDialog from '@/components/harvests/EditHarvestsDialog.vue';
 import { ApiError } from '@/api/error-handler';
@@ -60,7 +60,7 @@ const selected = wrapper => chosenDay(wrapper);
 // Each plant harvested on the selected day, with its totals by type
 const plantGroups = wrapper => wrapper.findAll('.chip-row').map(group => [
     group.find('.plant-name').text(),
-    group.findAll('.v-chip').map(chip => chip.text()),
+    group.findAll('.fr-chip').map(chip => chip.text()),
 ]);
 
 async function clickDay(wrapper, day) {
@@ -70,7 +70,7 @@ async function clickDay(wrapper, day) {
 
 async function togglePlant(wrapper, plantName) {
     await wrapper.findAll('.chip-row').find(group => group.find('.plant-name').text() === plantName)
-        .find('.d-flex.align-center').trigger('click');
+        .find('.plant-toggle').trigger('click');
     await flushPromises();
 }
 
@@ -198,15 +198,15 @@ describe('HarvestsPage', () => {
         });
 
         it.each([
-            [1, '#4575b4'],
-            [5, '#91bfdb'],
-            [10, '#ffffbf'],
-            [20, '#fdae61'],
-            [21, '#d73027'],
+            [1, 'blue'],
+            [5, 'cyan'],
+            [10, 'amber'],
+            [20, 'orange'],
+            [21, 'red'],
         ])('colours a total of %i as %s', async (quantity, colour) => {
             const { wrapper } = await mountPage({ state: { harvests: { harvests: [aHarvest({ quantity })] } } });
 
-            expect(wrapper.findComponent(VChip).props('color')).toBe(colour);
+            expect(wrapper.findComponent(FrChip).props('color')).toBe(colour);
         });
 
         it("shows a plant's harvests by planting when clicked, and hides them again", async () => {
@@ -277,7 +277,7 @@ describe('HarvestsPage', () => {
 
             await press(dialog, 'Update');
 
-            expect(dialog.find('.v-alert').text()).toBe(message);
+            expect(dialog.find('.fr-alert').text()).toBe(message);
             expect(dialog.find('input[type=number]').element.value).toBe('5');
             expect(store.searchHarvests).toHaveBeenCalledTimes(1);
         });
@@ -286,7 +286,7 @@ describe('HarvestsPage', () => {
         it('deletes the harvests removed, saves the rest, then reloads', async () => {
             const { wrapper, harvests: store } = await mountPage();
             const dialog = await openEdit(wrapper);
-            const removeButtons = () => dialog.findAll('.harvest-row .v-btn');
+            const removeButtons = () => dialog.findAll('.harvest-row button');
             expect(removeButtons().length).toBeGreaterThan(0);
 
             await removeButtons()[0].trigger('click');
@@ -306,7 +306,7 @@ describe('HarvestsPage', () => {
             await clickDay(wrapper, '2026-07-09');
             const dialog = await openEdit(wrapper);
 
-            await dialog.find('.harvest-row .v-btn').trigger('click');
+            await dialog.find('.harvest-row button').trigger('click');
             await flushPromises();
             await press(dialog, 'Update');
 
@@ -322,11 +322,11 @@ describe('HarvestsPage', () => {
             await clickDay(wrapper, '2026-07-09');
             const dialog = await openEdit(wrapper);
 
-            await dialog.find('.harvest-row .v-btn').trigger('click');
+            await dialog.find('.harvest-row button').trigger('click');
             await flushPromises();
             await press(dialog, 'Update');
 
-            expect(dialog.find('.v-alert').text()).toBe('error deleting harvest');
+            expect(dialog.find('.fr-alert').text()).toBe('error deleting harvest');
             expect(store.upsertHarvests).not.toHaveBeenCalled();
             expect(store.searchHarvests).toHaveBeenCalledTimes(1);
             expect(findDialog('Edit Harvests')).toBeDefined();
@@ -344,7 +344,7 @@ describe('HarvestsPage', () => {
             expect(findDialog('Edit Harvests')).toBeUndefined();
             expect(store.upsertHarvests).toHaveBeenCalledTimes(1);
             dialog = await openEdit(wrapper);
-            expect(dialog.find('.v-alert').exists()).toBe(false);
+            expect(dialog.find('.fr-alert').exists()).toBe(false);
         });
 
         it('drops cancelled edits', async () => {

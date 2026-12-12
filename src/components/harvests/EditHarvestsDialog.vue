@@ -1,83 +1,83 @@
 <template>
-  <v-dialog v-model="showDialog" id="edit-harvests-dialog" max-width="800px" persistent>
-    <v-card>
-      <v-card-title>
-        <span class="headline">Edit Harvests</span>
-      </v-card-title>
-      <v-card-text>
-        <v-alert v-if="errorMessage"
-                 type="error"
-                 density="compact"
-                 class="mb-4">{{ errorMessage }}
-        </v-alert>
+  <fr-dialog
+      :model-value="show"
+      @update:model-value="() => {}"
+      title="Edit Harvests"
+      size="large"
+      persistent
+      confirm-text="Update"
+      :confirm-disabled="!canUpdate"
+      @confirm="handleSubmit"
+      @cancel="handleCancel">
+    <fr-stack>
+      <fr-alert v-if="errorMessage" color="danger" :text="errorMessage"/>
 
-        <v-form ref="editHarvestsForm">
-          <v-row no-gutters v-for="harvest in harvestsCopy" :key="harvest.harvestId" class="harvest-row"
-                 :class="{ removed: isRemoved(harvest) }">
-            <v-col cols="1">
-              <v-btn
-                  :icon="isRemoved(harvest) ? 'mdi-undo' : 'mdi-delete-outline'"
-                  :aria-label="isRemoved(harvest) ? 'Keep' : 'Remove'"
-                  variant="text"
-                  size="small"
-                  @click="toggleRemoved(harvest)"
-              ></v-btn>
-            </v-col>
-            <v-col cols="4">
-              <div class="d-flex flex-column align-start justify-center mr-6">
-                <span class="text-success">{{ harvest.plantingName }}</span>
-                <span class="smaller-text">{{ harvest.plantName }}</span>
-              </div>
-            </v-col>
-            <v-col cols="4">
-              <v-select v-model="harvest.harvestTypeId"
-                        :items="harvestTypes"
-                        item-title="harvestTypeName"
-                        item-value="harvestTypeId"
-                        label="Type"
-                        density="compact"
-                        variant="solo"
-                        :disabled="isRemoved(harvest)"
-              ></v-select>
-            </v-col>
-            <v-col cols="3">
-              <v-text-field v-model.number="harvest.quantity"
-                            type="number"
-                            step="1"
-                            label="Quantity"
-                            density="compact"
-                            required
-                            :disabled="isRemoved(harvest)"
-                            :error-messages="quantityError(harvest)"
-              ></v-text-field>
-            </v-col>
+      <fr-stack
+          v-for="harvest in harvestsCopy"
+          :key="harvest.harvestId"
+          gap="small"
+          class="harvest-row"
+          :class="{ removed: isRemoved(harvest) }">
+        <fr-grid :weights="[1, 4, 4, 3]" :min-item-width="40" align="center">
+          <fr-icon-btn
+              :icon="isRemoved(harvest) ? 'mdi-undo' : 'mdi-delete-outline'"
+              :label="isRemoved(harvest) ? 'Keep' : 'Remove'"
+              :color="isRemoved(harvest) ? undefined : 'danger'"
+              size="small"
+              @click="toggleRemoved(harvest)"/>
+          <fr-stack gap="small" align="start">
+            <fr-text color="success" class="planting-name">{{ harvest.plantingName }}</fr-text>
+            <fr-text variant="caption" muted class="plant-name">{{ harvest.plantName }}</fr-text>
+          </fr-stack>
+          <fr-select
+              v-model="harvest.harvestTypeId"
+              :options="harvestTypes"
+              option-label="harvestTypeName"
+              option-value="harvestTypeId"
+              label="Type"
+              :disabled="isRemoved(harvest)"/>
+          <fr-text-field
+              v-model.number="harvest.quantity"
+              type="number"
+              step="1"
+              label="Quantity"
+              :disabled="isRemoved(harvest)"
+              :error="quantityError(harvest)"/>
+        </fr-grid>
 
-            <v-col cols="12" v-if="isRemoved(harvest)">
-              <div class="removed-note mb-2">Removed on Update</div>
-            </v-col>
+        <fr-text v-if="isRemoved(harvest)" variant="caption" muted>Removed on Update</fr-text>
 
-            <v-col cols="12" v-if="mergeWarning(harvest)">
-              <div class="merge-warning mb-2">
-                <v-icon size="small" class="mr-1">mdi-alert-outline</v-icon>{{ mergeWarning(harvest) }}
-              </div>
-            </v-col>
-          </v-row>
-        </v-form>
-      </v-card-text>
-      <v-card-actions>
-        <v-btn color="error" @click="handleCancel">Cancel</v-btn>
-        <v-btn color="primary" :disabled="!canUpdate" @click="handleSubmit">Update</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+        <fr-inline v-if="mergeWarning(harvest)" class="merge-warning" gap="small" align="center">
+          <fr-icon icon="mdi-alert-outline" size="small" color="warning"/>
+          <fr-text variant="caption" color="warning">{{ mergeWarning(harvest) }}</fr-text>
+        </fr-inline>
+      </fr-stack>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import {
+  FrAlert, FrDialog, FrGrid, FrIcon, FrIconBtn, FrInline, FrSelect, FrStack, FrText, FrTextField,
+} from "@feral-auth/vue-components";
 import harvestUtils from "@/utils/harvest-utils";
 import { isWholeNumber } from '@/utils/form-rules';
 
 export default {
   name: 'EditHarvestsDialog',
+
+  components: {
+    FrAlert,
+    FrDialog,
+    FrGrid,
+    FrIcon,
+    FrIconBtn,
+    FrInline,
+    FrSelect,
+    FrStack,
+    FrText,
+    FrTextField,
+  },
 
   props: {
     show: Boolean,
@@ -124,10 +124,6 @@ export default {
       return this.keptHarvests.every(harvest => isWholeNumber(harvest.quantity, 1));
     },
 
-    showDialog() {
-      return this.show;
-    },
-
     // the service allows at most one harvest per planting per day per type, so rows that
     // collide on that pair get folded into one and their quantities summed
     mergeGroups() {
@@ -166,7 +162,7 @@ export default {
       const quantity = harvest.quantity;
       return !this.isRemoved(harvest) && typeof quantity === 'number' && quantity > 0 && !Number.isInteger(quantity)
           ? 'A whole number'
-          : [];
+          : undefined;
     },
 
     // in the type's label, as the rest of the app shows it: none for
@@ -198,27 +194,8 @@ export default {
 </script>
 
 <style scoped>
-.smaller-text {
-  font-size: 0.8rem;
-  color: gray;
-}
-
-.harvest-row {
-  align-items: center;
-}
-
-.merge-warning {
-  font-size: 0.8rem;
-  color: #b26500;
-}
-
-.removed .text-success,
-.removed .smaller-text {
+.removed .planting-name,
+.removed .plant-name {
   text-decoration: line-through;
-}
-
-.removed-note {
-  font-size: 0.8rem;
-  color: gray;
 }
 </style>

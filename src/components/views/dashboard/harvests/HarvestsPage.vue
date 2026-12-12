@@ -1,12 +1,6 @@
 <template>
-  <v-container fluid>
-    <v-row>
-      <v-col cols="12">
-        <fr-page-title title="Review Harvests"/>
-        <v-spacer></v-spacer>
-        <load-errors :messages="loadErrors"/>
-      </v-col>
-    </v-row>
+  <fr-page title="Review Harvests">
+    <load-errors :messages="loadErrors"/>
 
     <!-- the harvests wait for the load, so nothing shows from a year left in the store -->
     <fr-diary
@@ -16,62 +10,57 @@
         :date-of="harvest => harvest.harvestDate"
     >
       <template #actions="{ records }">
-        <v-btn
+        <fr-btn
             size="small"
             color="warning"
-            @click="showEditHarvestsDialog(records)"
-        >
-          <v-icon>mdi-pencil</v-icon>&nbsp;Edit
-        </v-btn>
+            icon="mdi-pencil"
+            @click="showEditHarvestsDialog(records)">Edit</fr-btn>
       </template>
 
       <template #day="{ records }">
-        <template
-            v-for="plantGroup in byPlant(records)"
-            :key="plantGroup.plantName"
-        >
-          <div class="chip-row">
-            <div class="d-flex align-center" @click="toggleExpanded(plantGroup.plantName)"
-                 style="cursor: pointer;">
-              <div class="d-flex flex-wrap ga-1">
-                <v-chip
+        <fr-stack gap="small">
+          <div
+              v-for="plantGroup in byPlant(records)"
+              :key="plantGroup.plantName"
+              class="chip-row"
+          >
+            <fr-inline class="plant-toggle" align="center" @click="toggleExpanded(plantGroup.plantName)">
+              <fr-inline gap="small" wrap>
+                <fr-chip
                     v-for="total in plantGroup.totalsByType"
                     :key="total.harvestTypeId"
                     :color="getQuantityColor(total.quantity)"
                     class="fixed-width-chip"
                     size="small"
-                >
-                  {{ formatQuantity(total.quantity, total.harvestType) }}
-                </v-chip>
-              </div>
+                    :label="formatQuantity(total.quantity, total.harvestType)"/>
+              </fr-inline>
 
-              <div class="ml-3 plant-name">
-                {{ plantGroup.plantName }}
-              </div>
+              <fr-text weight="medium" class="plant-name">{{ plantGroup.plantName }}</fr-text>
 
-              <v-icon small class="ml-2">
-                {{ expandedPlants.includes(plantGroup.plantName) ? 'mdi-chevron-up' : 'mdi-chevron-down' }}
-              </v-icon>
-            </div>
+              <fr-icon :icon="expandedPlants.includes(plantGroup.plantName) ? 'mdi-chevron-up' : 'mdi-chevron-down'"/>
+            </fr-inline>
 
-            <div
+            <fr-stack
                 v-if="expandedPlants.includes(plantGroup.plantName)"
-                class="ml-10"
+                gap="small"
+                class="breakdown"
             >
-              <div
+              <fr-text
                   v-for="harvest in plantGroup.harvests"
                   :key="harvest.harvestId"
-                  class="breakdown-row mb-1"
+                  variant="body2"
+                  muted
+                  class="breakdown-row"
               >
                 • {{ harvest.plantingName }} – {{ formatQuantity(harvest.quantity, harvest.harvestType) }}
-              </div>
-            </div>
+              </fr-text>
+            </fr-stack>
           </div>
-        </template>
+        </fr-stack>
       </template>
 
       <template #empty>
-        <div v-if="loaded" class="pa-4">No harvests in {{ plantingYear }}.</div>
+        <fr-text v-if="loaded" muted>No harvests in {{ plantingYear }}.</fr-text>
       </template>
     </fr-diary>
 
@@ -83,14 +72,16 @@
         :on-submit="updateHarvests"
         :on-cancel="onCloseEditHarvestsDialog"
     />
-  </v-container>
+  </fr-page>
 </template>
 
 <script>
 import {mapActions, mapState} from "pinia";
 
 import {useCommonStore, useHarvestsStore, usePlantingsStore, usePlantsStore} from "@/store";
-import { FrDiary, FrPageTitle } from "@feral-auth/vue-components";
+import {
+  FrBtn, FrChip, FrDiary, FrIcon, FrInline, FrPage, FrStack, FrText,
+} from "@feral-auth/vue-components";
 import EditHarvestsDialog from "@/components/harvests/EditHarvestsDialog.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import harvestUtils from "@/utils/harvest-utils";
@@ -99,8 +90,14 @@ export default {
   name: 'HarvestsPage',
 
   components: {
+    FrBtn,
+    FrChip,
     FrDiary,
-    FrPageTitle,
+    FrIcon,
+    FrInline,
+    FrPage,
+    FrStack,
+    FrText,
     EditHarvestsDialog,
     LoadErrors,
   },
@@ -265,12 +262,14 @@ export default {
       return harvestUtils.formatQuantity(quantity, harvestType);
     },
 
+    // A scale from cool to hot, in the library's hues: FrChip takes no hex. It was #4575b4,
+    // #91bfdb, #ffffbf, #fdae61 and #d73027
     getQuantityColor(quantity) {
-      if (quantity <= 1) return "#4575b4";
-      if (quantity <= 5) return "#91bfdb";
-      if (quantity <= 10) return "#ffffbf";
-      if (quantity <= 20) return "#fdae61";
-      return "#d73027";
+      if (quantity <= 1) return "blue";
+      if (quantity <= 5) return "cyan";
+      if (quantity <= 10) return "amber";
+      if (quantity <= 20) return "orange";
+      return "red";
     },
 
     toggleExpanded(plantName) {
@@ -289,8 +288,8 @@ export default {
 </script>
 
 <style scoped>
-.chip-row {
-  margin-bottom: 10px;
+.plant-toggle {
+  cursor: pointer;
 }
 
 .fixed-width-chip {
@@ -300,14 +299,8 @@ export default {
   font-variant-numeric: tabular-nums;
 }
 
-.plant-name {
-  font-weight: 500;
-  font-size: 16px;
-}
-
-.breakdown-row {
-  font-size: 14px;
-  color: #444;
-  margin-left: 14px;
+.breakdown {
+  margin-top: 8px;
+  margin-left: 54px;
 }
 </style>

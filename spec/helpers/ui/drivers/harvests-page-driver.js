@@ -49,7 +49,7 @@ export function createHarvestsPageDriver(page, serviceCalls) {
             const what = `${name}'s harvest on the day shown`;
             const group = plantGroup(plantName);
 
-            await expectText(group.locator('.v-chip'), [harvestShown(quantity, harvestType)], what);
+            await expectText(group.locator('.fr-chip'), [harvestShown(quantity, harvestType)], what);
             if (await group.locator('.breakdown-row').count() === 0) {
                 await group.locator('.plant-name').click();
             }

@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import { VSelect } from 'vuetify/components';
+import { FrIconBtn, FrSelect, FrTextField } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { buttonLabelled } from '../../../helpers/fields';
 import { dialogTitled, findDialog } from '../../../helpers/dialogs';
@@ -27,10 +27,10 @@ const dialog = () => dialogTitled('Edit Harvests');
 
 // Each row: its planting and plant, its type, and its quantity
 function rows(wrapper) {
-    const types = wrapper.findAllComponents(VSelect);
+    const types = wrapper.findAllComponents(FrSelect);
     return dialog().findAll('.harvest-row').map((row, i) => [
-        row.find('.text-success').text(),
-        row.find('.smaller-text').text(),
+        row.find('.planting-name').text(),
+        row.find('.plant-name').text(),
         types[i].props('modelValue'),
         row.find('input[type=number]').element.value,
     ]);
@@ -42,7 +42,7 @@ async function setQuantity(row, quantity) {
 }
 
 async function setType(wrapper, row, harvestTypeId) {
-    await wrapper.findAllComponents(VSelect)[row].setValue(harvestTypeId);
+    await wrapper.findAllComponents(FrSelect)[row].setValue(harvestTypeId);
     await flushPromises();
 }
 
@@ -56,14 +56,14 @@ async function press(label) {
 
 // Remove, or Keep once removed: an icon, named by its aria-label
 async function toggleRemoved(row) {
-    await dialog().findAll('.harvest-row')[row].find('.v-btn').trigger('click');
+    await dialog().findAll('.harvest-row')[row].find('button').trigger('click');
     await flushPromises();
 }
 
-// Under a row's quantity: the last of its messages, after the type's
-const quantityMessage = row => dialog().findAll('.harvest-row')[row].findAll('.v-messages').at(-1).text();
+// Under a row's quantity: its field's error, or none
+const quantityMessage = (wrapper, row) => wrapper.findAllComponents(FrTextField)[row].props('error') ?? '';
 
-const removeLabels = () => dialog().findAll('.harvest-row').map(row => row.find('.v-btn').attributes('aria-label'));
+const removeLabels = () => dialog().findAll('.harvest-row').map(row => row.find('button').attributes('aria-label'));
 
 describe('EditHarvestsDialog', () => {
     it('opens and closes with show', async () => {
@@ -87,25 +87,25 @@ describe('EditHarvestsDialog', () => {
             ['Early beans', 'Provider bush bean', 3, '12'],
             ['Sungold', 'Sungold tomato', 1, '25'],
         ]);
-        expect(wrapper.findComponent(VSelect).props('items')).toEqual(harvestTypes);
+        expect(wrapper.findComponent(FrSelect).props('options')).toEqual(harvestTypes);
     });
 
     it('offers no types when given none', async () => {
         const wrapper = await mountDialog({ harvestTypes: undefined });
 
-        expect(wrapper.findComponent(VSelect).props('items')).toEqual([]);
+        expect(wrapper.findComponent(FrSelect).props('options')).toEqual([]);
     });
 
     it('shows the error it is given', async () => {
         await mountDialog({ errorMessage: 'harvests[0].quantity must be greater than 0' });
 
-        expect(dialog().find('.v-alert').text()).toBe('harvests[0].quantity must be greater than 0');
+        expect(dialog().find('.fr-alert').text()).toBe('harvests[0].quantity must be greater than 0');
     });
 
     it('shows no error by default', async () => {
         await mountDialog();
 
-        expect(dialog().find('.v-alert').exists()).toBe(false);
+        expect(dialog().find('.fr-alert').exists()).toBe(false);
     });
 
     it('submits the edited harvests on Update, leaving the originals alone, and stays open', async () => {
@@ -192,20 +192,20 @@ describe('EditHarvestsDialog', () => {
     // The service stores a quantity as a whole number, so 1.5 was saved as 2
     // (backlog B27)
     it("doesn't offer Update for a quantity with a fraction, and says why", async () => {
-        await mountDialog();
+        const wrapper = await mountDialog();
 
         await setQuantity(0, '1.5');
 
         expect(updateButton().attributes('disabled')).toBeDefined();
-        expect(quantityMessage(0)).toBe('A whole number');
+        expect(quantityMessage(wrapper, 0)).toBe('A whole number');
     });
 
     it("says nothing under a quantity that's whole", async () => {
-        await mountDialog();
+        const wrapper = await mountDialog();
 
         await setQuantity(0, '4');
 
-        expect(quantityMessage(0)).toBe('');
+        expect(quantityMessage(wrapper, 0)).toBe('');
     });
 
     describe('removing', () => {
@@ -215,6 +215,16 @@ describe('EditHarvestsDialog', () => {
             await mountDialog();
 
             expect(removeLabels()).toEqual(['Remove', 'Remove', 'Remove']);
+        });
+
+        // in red, as Plant edit's schedules dialog shows Remove; Keep, its undo, in FrIconBtn's own neutral
+        it('shows Remove in red, and Keep plain', async () => {
+            const wrapper = await mountDialog();
+
+            await toggleRemoved(1);
+
+            expect(wrapper.findAllComponents(FrIconBtn).map(button => button.props('color')))
+                .toEqual(['danger', 'neutral', 'danger']);
         });
 
         it('marks a removed row, and submits it apart from the rest', async () => {
