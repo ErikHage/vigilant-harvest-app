@@ -32,6 +32,22 @@ describe('plantingUtils', () => {
         });
     });
 
+    describe('plantingStatusTone', () => {
+        it.each([
+            ['CREATED', 'info'],
+            ['STARTED', 'teal'],
+            ['PLANTED', 'success'],
+            ['RETIRED', 'danger'],
+        ])('maps %s to %s', (status, tone) => {
+            expect(plantingUtils.plantingStatusTone(status)).toBe(tone);
+        });
+
+        it('maps an unknown status to neutral', () => {
+            expect(plantingUtils.plantingStatusTone('UNKNOWN')).toBe('neutral');
+            expect(plantingUtils.plantingStatusTone(undefined)).toBe('neutral');
+        });
+    });
+
     // The service files a creation and an update as JSON, which the history
     // showed as it came (backlog B34)
     describe('describeHistoryComment', () => {

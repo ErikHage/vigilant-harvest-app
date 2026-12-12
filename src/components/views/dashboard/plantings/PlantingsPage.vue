@@ -1,48 +1,27 @@
 <template>
-  <v-container fluid>
-    <v-row>
-      <v-col cols="12">
-        <fr-page-title title="Manage Plantings"/>
-        <v-spacer></v-spacer>
-        <load-errors :messages="loadErrors"/>
-      </v-col>
-      <v-col cols="12">
-        <v-sheet class="pa-4">
-          <div class="d-flex">
-            <v-text-field
-                v-model="searchFilter"
-                label="Search..."
-                class="search-bar"
-                variant="solo"
-                density="compact"
-                clearable
-            />
+  <fr-page title="Manage Plantings">
+    <load-errors :messages="loadErrors"/>
 
-            <v-select
-                v-model="statusFilter"
-                class="ml-2"
-                :items="plantingStatuses"
-                label="Status Filter"
-                variant="solo"
-                density="compact"
-                clearable
-            ></v-select>
+    <fr-card>
+      <fr-stack>
+        <!-- end: the buttons line up with the fields, under their labels -->
+        <fr-inline align="end">
+          <fr-text-field v-model="searchFilter" label="Search..." clearable/>
+          <fr-select v-model="statusFilter" :options="plantingStatuses" label="Status Filter" clearable/>
+          <fr-btn @click="openDialog()">Add</fr-btn>
+          <fr-btn color="warning" @click="refreshData">Refresh</fr-btn>
+        </fr-inline>
 
-            <v-btn class="mx-4" color="primary" @click="openDialog()">Add</v-btn>
-            <v-btn color="warning" @click="refreshData">Refresh</v-btn>
-          </div>
-
-          <plantings-table
-              :plots-map="plotsById"
-              :plants-map="plantsById"
-              :plantings="plantings"
-              :filter="searchFilter"
-              :statusFilter="statusFilter"
-              :on-view-clicked="navigateToPlantingDetails"
-          />
-        </v-sheet>
-      </v-col>
-    </v-row>
+        <plantings-table
+            :plots-map="plotsById"
+            :plants-map="plantsById"
+            :plantings="plantings"
+            :filter="searchFilter"
+            :statusFilter="statusFilter"
+            :on-view-clicked="navigateToPlantingDetails"
+        />
+      </fr-stack>
+    </fr-card>
 
     <add-planting-dialog
         :show="dialog"
@@ -50,15 +29,14 @@
         :on-submit="savePlanting"
         :on-cancel="closeDialog"
     />
-
-  </v-container>
+  </fr-page>
 </template>
 
 <script>
 
 import { mapActions, mapState } from "pinia";
 import { useCommonStore, usePlantingsStore, usePlantsStore, usePlotsStore } from "@/store";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import { FrBtn, FrCard, FrInline, FrPage, FrSelect, FrStack, FrTextField } from "@feral-auth/vue-components";
 import PlantingsTable from "@/components/plantings/PlantingsTable.vue";
 import AddPlantingDialog from "@/components/plantings/AddPlantingDialog.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
@@ -71,7 +49,13 @@ export default {
     LoadErrors,
     AddPlantingDialog,
     PlantingsTable,
-    FrPageTitle,
+    FrBtn,
+    FrCard,
+    FrInline,
+    FrPage,
+    FrSelect,
+    FrStack,
+    FrTextField,
   },
 
   data: () => ({
@@ -161,5 +145,3 @@ export default {
   }
 }
 </script>
-<style scoped>
-</style>

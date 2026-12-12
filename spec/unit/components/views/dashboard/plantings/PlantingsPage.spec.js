@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
-import { VAutocomplete, VSelect } from 'vuetify/components';
+import { FrAutocomplete, FrSelect } from '@feral-auth/vue-components';
 import PlantingsPage from '@/components/views/dashboard/plantings/PlantingsPage.vue';
 import PlantingsTable from '@/components/plantings/PlantingsTable.vue';
 import AddPlantingDialog from '@/components/plantings/AddPlantingDialog.vue';
@@ -75,8 +75,8 @@ describe('PlantingsPage', () => {
 
     it('filters by the search and the status', async () => {
         const { wrapper } = await mountPage();
-        const statusSelect = wrapper.findAllComponents(VSelect).find(s => s.props('label') === 'Status Filter');
-        expect(statusSelect.props('items')).toEqual(['CREATED', 'STARTED', 'PLANTED', 'RETIRED']);
+        const statusSelect = wrapper.findAllComponents(FrSelect).find(s => s.props('label') === 'Status Filter');
+        expect(statusSelect.props('options')).toEqual(['CREATED', 'STARTED', 'PLANTED', 'RETIRED']);
 
         await inputLabelled(wrapper, 'Search...').setValue('beans');
         await statusSelect.setValue('CREATED');
@@ -89,7 +89,7 @@ describe('PlantingsPage', () => {
     it('goes to a planting from its row', async () => {
         const { wrapper, $router } = await mountPage();
 
-        await wrapper.findAll('tbody tr')[0].find('.mdi-magnify').trigger('click');
+        await buttonLabelled(wrapper.findAll('tbody tr')[0], `Open ${wrapper.find('tbody td').text()}`).trigger('click');
 
         expect($router.push).toHaveBeenCalledWith({ name: 'PlantingDetailsPage', params: { plantingId: 'planting-1' } });
     });
@@ -119,7 +119,7 @@ describe('PlantingsPage', () => {
         await buttonLabelled(wrapper, 'Add').trigger('click');
         await flushPromises();
         await inputLabelled(dialogTitled('Add Planting'), 'Name').setValue('Fall beans');
-        await wrapper.findComponent(AddPlantingDialog).findComponent(VAutocomplete).setValue('plant-1');
+        await wrapper.findComponent(AddPlantingDialog).findComponent(FrAutocomplete).setValue('plant-1');
 
         await buttonLabelled(dialogTitled('Add Planting'), 'Create').trigger('click');
         await flushPromises();
@@ -128,7 +128,7 @@ describe('PlantingsPage', () => {
             name: 'Fall beans',
             plantingYear: 2026,
         }));
-        expect(document.querySelector('.v-overlay--active')).toBeNull();
+        expect(findDialog('Add Planting')).toBeUndefined();
         expect(calls.slice(3)).toEqual(['plants', 'plots', 'plantings 2026']);
     });
 
@@ -138,7 +138,7 @@ describe('PlantingsPage', () => {
         await buttonLabelled(wrapper, 'Add').trigger('click');
         await flushPromises();
         await inputLabelled(dialogTitled('Add Planting'), 'Name').setValue('Fall beans');
-        await wrapper.findComponent(AddPlantingDialog).findComponent(VAutocomplete).setValue('plant-1');
+        await wrapper.findComponent(AddPlantingDialog).findComponent(FrAutocomplete).setValue('plant-1');
 
         await buttonLabelled(dialogTitled('Add Planting'), 'Create').trigger('click');
         await flushPromises();
@@ -156,7 +156,7 @@ describe('PlantingsPage', () => {
         await buttonLabelled(dialogTitled('Add Planting'), 'Cancel').trigger('click');
         await flushPromises();
 
-        expect(document.querySelector('.v-overlay--active')).toBeNull();
+        expect(findDialog('Add Planting')).toBeUndefined();
     });
 
     it("shows the plantings, plants and plots stores' load errors", async () => {

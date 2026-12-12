@@ -25,6 +25,20 @@ function mapPlantingStatusToColor(status) {
     return plantingStatusColorMap[status] ?? 'default';
 }
 
+// The same colours, in the library's names, for an Fr component: Vuetify's
+// secondary is the theme's teal, and its error the library's danger. The map
+// above stays for the Vuetify components until they move
+const plantingStatusToneMap = {
+    [plantingStatuses.created]: 'info',
+    [plantingStatuses.started]: 'teal',
+    [plantingStatuses.planted]: 'success',
+    [plantingStatuses.retired]: 'danger',
+};
+
+function plantingStatusTone(status) {
+    return plantingStatusToneMap[status] ?? 'neutral';
+}
+
 // A planting's fields, as a history entry names them
 const fieldNames = {
     plantId: 'plant',
@@ -95,5 +109,6 @@ export default {
     plantingStatuses,
     plantingStatusesList: Object.values(plantingStatuses),
     mapPlantingStatusToColor,
+    plantingStatusTone,
     describeHistoryComment,
 };

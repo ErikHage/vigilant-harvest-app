@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import { VAutocomplete } from 'vuetify/components';
+import { FrAutocomplete } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { buttonLabelled, inputLabelled } from '../../../helpers/fields';
 import { dialogTitled, findDialog } from '../../../helpers/dialogs';
@@ -20,7 +20,7 @@ async function mountDialog(props) {
     return wrapper;
 }
 
-const plantSelect = wrapper => wrapper.findComponent(VAutocomplete);
+const plantSelect = wrapper => wrapper.findComponent(FrAutocomplete);
 const dialog = () => dialogTitled('Add Planting');
 
 async function fillIn(wrapper) {
@@ -45,7 +45,7 @@ describe('AddPlantingDialog', () => {
     it('offers the plants by name, ignoring case', async () => {
         const wrapper = await mountDialog();
 
-        expect(plantSelect(wrapper).props('items').map(plant => plant.friendlyName))
+        expect(plantSelect(wrapper).props('options').map(plant => plant.friendlyName))
             .toEqual(['Asparagus', 'cherokee Purple', 'Provider bush bean']);
     });
 
@@ -96,7 +96,7 @@ describe('AddPlantingDialog', () => {
         expect(buttonLabelled(dialog(), 'Create').attributes('disabled')).toBeDefined();
 
         await inputLabelled(dialog(), 'Name').setValue('   ');
-        await wrapper.findComponent(VAutocomplete).setValue('plant-1');
+        await wrapper.findComponent(FrAutocomplete).setValue('plant-1');
         expect(buttonLabelled(dialog(), 'Create').attributes('disabled')).toBeDefined();
 
         await inputLabelled(dialog(), 'Name').setValue('Fall beans');

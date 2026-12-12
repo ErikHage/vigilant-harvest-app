@@ -1,6 +1,7 @@
-import { VChip } from 'vuetify/components';
+import { FrChip } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { tableHeaders, tableRows } from '../../../helpers/tables';
+import { buttonLabelled } from '../../../helpers/fields';
 import PlantingsTable from '@/components/plantings/PlantingsTable.vue';
 
 const plantsMap = {
@@ -46,14 +47,16 @@ describe('PlantingsTable', () => {
         expect(qty).toEqual({ 'Early beans': '10', 'late beans': '', 'Old beans': '', 'Tomatoes': '6' });
     });
 
+    // In the library's names: Vuetify's error is its danger, and the theme's
+    // secondary its teal
     it("colours each status's chip", () => {
         const wrapper = mountTable();
 
-        expect(wrapper.findAllComponents(VChip).map(chip => [chip.text(), chip.props('color')])).toEqual([
+        expect(wrapper.findAllComponents(FrChip).map(chip => [chip.text(), chip.props('color')])).toEqual([
             ['PLANTED', 'success'],
             ['CREATED', 'info'],
-            ['RETIRED', 'error'],
-            ['STARTED', 'secondary'],
+            ['RETIRED', 'danger'],
+            ['STARTED', 'teal'],
         ]);
     });
 
@@ -83,7 +86,7 @@ describe('PlantingsTable', () => {
     it("calls onViewClicked with the row's planting, with its plant and plot names", async () => {
         const wrapper = mountTable();
 
-        await wrapper.findAll('tbody tr')[0].find('.mdi-magnify').trigger('click');
+        await buttonLabelled(wrapper.findAll('tbody tr')[0], 'Open Early beans').trigger('click');
 
         expect(wrapper.props('onViewClicked')).toHaveBeenCalledWith(expect.objectContaining({
             plantingId: 'planting-2',

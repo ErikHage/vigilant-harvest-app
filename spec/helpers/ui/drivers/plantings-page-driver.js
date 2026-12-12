@@ -82,13 +82,13 @@ export function createPlantingsPageDriver(page) {
             await expectCount(rows, 0, `searching the plantings for "${name}"`);
         },
 
-        /** Opens the planting's details page, by its row's magnifier, named only by its glyph. */
+        /** Opens the planting's details page, by its row's magnifier, named "Open <planting>". */
         async viewPlanting({ name }) {
             const what = `viewing the planting ${name}`;
 
             await search.fill(name);
             await expectVisible(rowOf(name), what);
-            await rowOf(name).locator('.mdi-magnify').click();
+            await rowOf(name).getByRole('button', { name: `Open ${name}`, exact: true }).click();
         },
     };
 }
