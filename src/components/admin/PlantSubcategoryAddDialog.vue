@@ -1,47 +1,34 @@
 <template>
-  <v-dialog max-width="500px" persistent>
-    <template #activator="{ props }">
-      <v-btn v-bind="props" size="small">
-        <v-icon>mdi-plus</v-icon>
-      </v-btn>
+  <fr-dialog
+      v-model="show"
+      title="Add Subcategory"
+      size="small"
+      persistent
+      confirm-text="Add"
+      :confirm-disabled="!canAdd"
+      @confirm="handleSaveSubcategory"
+      @cancel="handleOnCancel">
+    <template #activator>
+      <fr-icon-btn icon="mdi-plus" :label="`Add a subcategory to ${category.categoryName}`" @click="show = true"/>
     </template>
 
-    <template #default="{ isActive }">
-      <v-card>
-        <v-card-title>
-          <span class="headline">Add Subcategory</span>
-        </v-card-title>
-        <v-card-subtitle class="mt-1">
-          Category: <strong>{{ category.categoryName }}</strong>
-        </v-card-subtitle>
-        <v-card-text>
-          <v-alert v-if="saveError" type="error" density="compact" class="mb-4">{{ saveError }}</v-alert>
-          <v-form ref="subcategoryForm">
-            <v-text-field
-                v-model="form.subcategoryName"
-                label="Subcategory Name"
-                density="compact"
-                variant="solo"
-                required
-            ></v-text-field>
-          </v-form>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn color="error" text @click="handleOnCancel(isActive)">Cancel</v-btn>
-          <v-btn color="primary" text :disabled="!canAdd" @click="handleSaveSubcategory(isActive)">Add</v-btn>
-        </v-card-actions>
-      </v-card>
-    </template>
-  </v-dialog>
+    <fr-stack>
+      <fr-alert v-if="saveError" color="danger" :text="saveError"/>
+      <fr-text class="category">Category: <strong>{{ category.categoryName }}</strong></fr-text>
+      <fr-text-field v-model="form.subcategoryName" label="Subcategory Name"/>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrAlert, FrDialog, FrIconBtn, FrStack, FrText, FrTextField } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 import { hasText } from '@/utils/form-rules';
 
 export default {
   name: 'PlantSubcategoryAddDialog',
+
+  components: { FrAlert, FrDialog, FrIconBtn, FrStack, FrText, FrTextField },
 
   props: {
     category: {
@@ -55,6 +42,7 @@ export default {
 
   data() {
     return {
+      show: false,
       saveError: '',
       form: {
         subcategoryName: '',
@@ -73,7 +61,7 @@ export default {
       this.form = { subcategoryName: '' };
     },
 
-    async handleSaveSubcategory(isActive) {
+    async handleSaveSubcategory() {
       this.saveError = '';
       try {
         await this.onSubmit({
@@ -85,13 +73,13 @@ export default {
         return;
       }
       this.resetForm();
-      isActive.value = false;
+      this.show = false;
     },
 
-    handleOnCancel(isActive) {
+    handleOnCancel() {
       this.saveError = '';
       this.resetForm();
-      isActive.value = false;
+      this.show = false;
     },
   },
 };

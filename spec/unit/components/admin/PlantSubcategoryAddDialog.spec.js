@@ -17,9 +17,9 @@ function mountDialog({ errorHandler, ...props } = {}) {
     });
 }
 
-// Its button is a bare plus icon, with no text
+// Its button is a bare plus icon, named for the category
 async function open(wrapper) {
-    await wrapper.find('.v-btn .mdi-plus').trigger('click');
+    await buttonLabelled(wrapper, 'Add a subcategory to Legumes').trigger('click');
     await flushPromises();
     return dialogTitled('Add Subcategory');
 }
@@ -28,7 +28,7 @@ describe('PlantSubcategoryAddDialog', () => {
     it('opens from its plus button, naming the category, with Add disabled', async () => {
         const dialog = await open(mountDialog());
 
-        expect(dialog.find('.v-card-subtitle').text()).toBe('Category: Legumes');
+        expect(dialog.find('.category').text()).toBe('Category: Legumes');
         expect(inputLabelled(dialog, 'Subcategory Name').element.value).toBe('');
         expect(buttonLabelled(dialog, 'Add').attributes('disabled')).toBeDefined();
     });

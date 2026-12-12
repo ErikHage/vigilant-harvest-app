@@ -1,10 +1,11 @@
 import { flushPromises } from '@vue/test-utils';
+import { FrIconBtn } from '@feral-auth/vue-components';
 import { createTestingPinia } from '@pinia/testing';
 import PlantCategoriesPage from '@/components/views/dashboard/admin/PlantCategoriesPage.vue';
 import { usePlantsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
-import { inputLabelled } from '../../../../../helpers/fields';
+import { buttonLabelled, inputLabelled } from '../../../../../helpers/fields';
 import { dialogTitled } from '../../../../../helpers/dialogs';
 import { isOpen, openAction, press } from '../../../../../helpers/action-dialogs';
 import { loadErrorsShown } from '../../../../../helpers/load-errors';
@@ -35,9 +36,11 @@ async function mountPage({ state = {} } = {}) {
 // Each row: the category, and its subcategories
 const rows = wrapper => wrapper.findAll('tbody tr').filter(row => row.findAll('td').length === 3).map(row => [
     row.find('td').text(),
-    row.findAll('.v-chip').map(chip => chip.text()),
+    row.findAll('.fr-chip.subcategory').map(chip => chip.text()),
 ]);
-const count = wrapper => wrapper.find('.text-body-medium').text();
+const count = wrapper => wrapper.find('.count').text();
+// The sort button's icon: which way the categories are sorted
+const sortIcon = wrapper => wrapper.findComponent(FrIconBtn).props('icon');
 
 async function filterBy(wrapper, text) {
     await inputLabelled(wrapper, 'Filter categories').setValue(text);
@@ -45,13 +48,13 @@ async function filterBy(wrapper, text) {
 }
 
 async function toggleSort(wrapper) {
-    await wrapper.find('thead .v-icon').trigger('click');
+    await buttonLabelled(wrapper, 'Sort by Category').trigger('click');
     await flushPromises();
 }
 
 async function addSubcategoryTo(wrapper, categoryName, subcategoryName) {
     const row = wrapper.findAll('tbody tr').find(r => r.find('td').text() === categoryName);
-    await row.find('.v-btn').trigger('click');
+    await buttonLabelled(row, `Add a subcategory to ${categoryName}`).trigger('click');
     await flushPromises();
     const dialog = dialogTitled('Add Subcategory');
     await inputLabelled(dialog, 'Subcategory Name').setValue(subcategoryName);
@@ -79,11 +82,11 @@ describe('PlantCategoriesPage', () => {
 
     it('sorts the other way, and back, from the header', async () => {
         const { wrapper } = await mountPage();
-        expect(wrapper.find('thead .v-icon').classes()).toContain('mdi-sort-ascending');
+        expect(sortIcon(wrapper)).toBe('mdi-sort-ascending');
 
         await toggleSort(wrapper);
         expect(rows(wrapper).map(([name]) => name)).toEqual(['Nightshades', 'Legumes', 'alliums']);
-        expect(wrapper.find('thead .v-icon').classes()).toContain('mdi-sort-descending');
+        expect(sortIcon(wrapper)).toBe('mdi-sort-descending');
 
         await toggleSort(wrapper);
         expect(rows(wrapper).map(([name]) => name)).toEqual(['alliums', 'Legumes', 'Nightshades']);
@@ -166,7 +169,7 @@ describe('PlantCategoriesPage', () => {
         }
 
         expect(isOpen()).toBe(true);
-        expect(document.querySelector('.v-overlay--active').textContent).toContain(message);
+        expect(dialogTitled(kind === 'category' ? 'Add Category' : 'Add Subcategory').text()).toContain(message);
         expect(store.fetchPlantCategories).toHaveBeenCalledTimes(1);
     });
 });

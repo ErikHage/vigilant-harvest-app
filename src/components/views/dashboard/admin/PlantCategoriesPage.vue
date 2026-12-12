@@ -1,87 +1,71 @@
 <template>
-  <v-container fluid v-if="categories != null">
-    <v-row>
-      <v-col cols="12">
+  <fr-page v-if="categories != null" title="Plant Categories">
+    <load-errors :messages="[categoriesLoadError]"/>
 
-        <load-errors :messages="[categoriesLoadError]"/>
+    <fr-card>
+      <fr-stack>
+        <fr-inline>
+          <fr-text-field v-model="filter" icon="mdi-magnify" label="Filter categories" clearable/>
+          <plant-category-add-dialog :on-submit="addCategory"/>
+        </fr-inline>
 
-        <v-row class="mb-4 align-center">
-          <v-col>
-            <fr-page-title title="Plant Categories"/>
-            <v-spacer></v-spacer>
-            <span class="text-medium-emphasis text-body-medium">
-               {{ filteredCategories.length }} of {{ categories.length }} categories
-            </span>
-          </v-col>
-        </v-row>
-
-        <v-card>
-          <v-card-text>
-            <div class="d-flex justify-space-between align-center mb-4">
-              <v-text-field
-                  v-model="filter"
-                  prepend-inner-icon="mdi-magnify"
-                  label="Filter categories"
-                  density="compact"
-                  variant="solo"
-                  clearable
-                  hide-details
-              />
-              <v-spacer></v-spacer>
-              <PlantCategoryAddDialog :on-submit="addCategory"/>
-            </div>
-
-            <v-table density="compact">
-              <thead>
-              <tr>
-                <th style="width: 220px">
-                  Category&nbsp;
-                  <v-icon :color="getSortIconColor('categoryName')" @click="sortByProperty('categoryName')">
-                    {{ sortIcon('categoryName') }}
-                  </v-icon>
-                </th>
-                <th>Subcategories</th>
-                <th style="width: 80px"></th>
-              </tr>
-              </thead>
-              <tbody>
-              <tr v-for="category in filteredCategories" :key="category.categoryId">
-                <td class="font-weight-medium">{{ category.categoryName }}</td>
-                <td>
-                  <div>
-                    <v-chip
-                        v-for="sub in category.subcategories"
-                        :key="sub.subcategoryId"
-                        size="small"
-                        variant="tonal"
-                        color="blue"
-                    >
-                      {{ sub.subcategoryName }}
-                    </v-chip>
-                  </div>
-                </td>
-                <td>
-                  <PlantSubcategoryAddDialog :category="category" :on-submit="addSubcategory"/>
-                </td>
-              </tr>
-              <tr v-if="filteredCategories.length === 0">
-                <td colspan="3" class="text-center text-medium-emphasis py-6">No categories found</td>
-              </tr>
-              </tbody>
-            </v-table>
-          </v-card-text>
-        </v-card>
-
-      </v-col>
-    </v-row>
-  </v-container>
+        <fr-table>
+          <thead>
+          <tr>
+            <th style="width: 220px">
+              <fr-inline gap="small">
+                Category
+                <fr-icon-btn
+                    :icon="sortIcon('categoryName')"
+                    label="Sort by Category"
+                    :color="getSortIconColor('categoryName')"
+                    @click="sortByProperty('categoryName')"
+                />
+              </fr-inline>
+            </th>
+            <th>Subcategories</th>
+            <th style="width: 80px"></th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr v-for="category in filteredCategories" :key="category.categoryId">
+            <td><fr-text variant="inherit" weight="medium">{{ category.categoryName }}</fr-text></td>
+            <td>
+              <fr-inline gap="small" wrap>
+                <fr-chip
+                    v-for="sub in category.subcategories"
+                    :key="sub.subcategoryId"
+                    class="subcategory"
+                    size="small"
+                    color="blue"
+                    :label="sub.subcategoryName"
+                />
+              </fr-inline>
+            </td>
+            <td>
+              <plant-subcategory-add-dialog :category="category" :on-submit="addSubcategory"/>
+            </td>
+          </tr>
+          <tr v-if="filteredCategories.length === 0">
+            <td colspan="3"><fr-text variant="inherit" align="center" muted>No categories found</fr-text></td>
+          </tr>
+          </tbody>
+        </fr-table>
+        <fr-text variant="body2" muted class="count">
+          {{ filteredCategories.length }} of {{ categories.length }} categories
+        </fr-text>
+      </fr-stack>
+    </fr-card>
+  </fr-page>
 </template>
 
 <script>
 import { mapActions, mapState } from 'pinia';
 import { usePlantsStore } from '@/store';
 import LoadErrors from '@/components/utils/LoadErrors.vue';
-import { FrPageTitle } from "@feral-auth/vue-components";
+import {
+  FrCard, FrChip, FrIconBtn, FrInline, FrPage, FrStack, FrTable, FrText, FrTextField,
+} from "@feral-auth/vue-components";
 import PlantCategoryAddDialog from "@/components/admin/PlantCategoryAddDialog.vue";
 import PlantSubcategoryAddDialog from "@/components/admin/PlantSubcategoryAddDialog.vue";
 import sorting from '@/utils/sorting';
@@ -92,7 +76,7 @@ export default {
 
   components: {
     PlantSubcategoryAddDialog,
-    FrPageTitle,
+    FrCard, FrChip, FrIconBtn, FrInline, FrPage, FrStack, FrTable, FrText, FrTextField,
     LoadErrors,
     PlantCategoryAddDialog,
   },
@@ -157,7 +141,7 @@ export default {
 
     getSortIconColor(property) {
       const activeField = this.sortingField.replace(/^-/, '');
-      return activeField === property ? 'primary' : 'default';
+      return activeField === property ? 'primary' : 'neutral';
     },
 
   },
@@ -167,6 +151,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-</style>

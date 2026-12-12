@@ -8,9 +8,8 @@ export function createPlantCategoriesPageDriver(page) {
     const filter = main.getByRole('textbox', { name: 'Filter categories' });
     const rows = main.getByRole('table').getByRole('row').filter({ has: page.getByRole('cell') });
     const rowOf = categoryName => rows.filter({ has: page.getByRole('cell', { name: categoryName, exact: true }) });
-    // Under the title: "<shown> of <all> categories". It shares a column with
-    // the title, so getByText doesn't single it out; its span does
-    const count = main.locator('span', { hasText: /^\s*\d+ of \d+ categories\s*$/ });
+    // Under the table: "<shown> of <all> categories"
+    const count = main.getByText(/^\s*\d+ of \d+ categories\s*$/);
     // Create, in the category dialog; Add, in the subcategory one
     const confirm = dialog.getByRole('button', { name: /^(Create|Add)$/ });
 
@@ -30,13 +29,13 @@ export function createPlantCategoriesPageDriver(page) {
 
         /**
          * Opens the Add Subcategory dialog from the category's row, by its "+",
-         * which has no name, and types `name`.
+         * named "Add a subcategory to <category>", and types `name`.
          */
         async startAddingSubcategory({ categoryName }, name) {
             const what = `adding a subcategory to ${categoryName}`;
 
             await filter.fill(categoryName);
-            await rowOf(categoryName).getByRole('button').click();
+            await rowOf(categoryName).getByRole('button', { name: `Add a subcategory to ${categoryName}`, exact: true }).click();
             await expectText(dialog.getByRole('strong'), categoryName, what);
             await dialog.getByRole('textbox', { name: 'Subcategory Name' }).fill(name);
         },
@@ -66,7 +65,7 @@ export function createPlantCategoriesPageDriver(page) {
 
             await filter.fill(text);
             await expectText(rows.getByRole('cell').first(), categoryName, what);
-            await expectText(rows.locator('.v-chip'), subcategoryNames, what);
+            await expectText(rows.locator('.fr-chip.subcategory'), subcategoryNames, what);
             // A RegExp is matched against the text as is, trailing space and all
             await expectText(count, /^\s*1 of \d+ categories\s*$/, what);
         },

@@ -1,44 +1,33 @@
 <template>
-  <v-dialog max-width="500px" persistent>
-    <template #activator="{ props }">
-      <v-btn v-bind="props" color="primary" size="small">
-        <v-icon left>mdi-plus</v-icon> Add Category
-      </v-btn>
+  <fr-dialog
+      v-model="show"
+      title="Add Category"
+      size="small"
+      persistent
+      confirm-text="Create"
+      :confirm-disabled="!canCreate"
+      @confirm="handleSaveCategory"
+      @cancel="handleOnCancel">
+    <template #activator>
+      <fr-btn icon="mdi-plus" @click="show = true">Add Category</fr-btn>
     </template>
 
-    <template #default="{ isActive }">
-      <v-card>
-        <v-card-title>
-          <span class="headline">Add Category</span>
-        </v-card-title>
-        <v-card-text>
-          <v-alert v-if="saveError" type="error" density="compact" class="mb-4">{{ saveError }}</v-alert>
-          <v-form ref="categoryForm">
-            <v-text-field
-                v-model="form.categoryName"
-                label="Category Name"
-                density="compact"
-                variant="solo"
-                required
-            ></v-text-field>
-          </v-form>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn color="error" text @click="handleOnCancel(isActive)">Cancel</v-btn>
-          <v-btn color="primary" text :disabled="!canCreate" @click="handleSaveCategory(isActive)">Create</v-btn>
-        </v-card-actions>
-      </v-card>
-    </template>
-  </v-dialog>
+    <fr-stack>
+      <fr-alert v-if="saveError" color="danger" :text="saveError"/>
+      <fr-text-field v-model="form.categoryName" label="Category Name"/>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrAlert, FrBtn, FrDialog, FrStack, FrTextField } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 import { hasText } from '@/utils/form-rules';
 
 export default {
   name: 'PlantCategoryAddDialog',
+
+  components: { FrAlert, FrBtn, FrDialog, FrStack, FrTextField },
 
   props: {
     onSubmit: {
@@ -48,6 +37,7 @@ export default {
 
   data() {
     return {
+      show: false,
       saveError: '',
       form: {
         categoryName: '',
@@ -66,7 +56,7 @@ export default {
       this.form = { categoryName: '' };
     },
 
-    async handleSaveCategory(isActive) {
+    async handleSaveCategory() {
       this.saveError = '';
       try {
         await this.onSubmit({ categoryName: this.form.categoryName.trim() });
@@ -75,13 +65,13 @@ export default {
         return;
       }
       this.resetForm();
-      isActive.value = false;
+      this.show = false;
     },
 
-    handleOnCancel(isActive) {
+    handleOnCancel() {
       this.saveError = '';
       this.resetForm();
-      isActive.value = false;
+      this.show = false;
     },
   },
 };
