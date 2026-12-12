@@ -1,5 +1,6 @@
 import { mountWithPlugins } from '../../../helpers/mount';
 import { tableHeaders, tableRows } from '../../../helpers/tables';
+import { buttonLabelled } from '../../../helpers/fields';
 import PlantingYearsTable from '@/components/years/PlantingYearsTable.vue';
 
 // As the service sends them: each date is a day, YYYY-MM-DD
@@ -22,7 +23,7 @@ describe('PlantingYearsTable', () => {
         const wrapper = mountTable();
 
         expect(tableHeaders(wrapper)).toEqual(['Year', 'Target Planting Date', 'Last Frost Date', '']);
-        // The last cell holds only the magnifier icon, which has no text
+        // The last cell holds only the magnifier button, which has no text
         expect(tableRows(wrapper)).toEqual([
             ['2025', 'May 19', 'May 12', ''],
             ['2026', 'May 17', 'May 10', ''],
@@ -48,7 +49,7 @@ describe('PlantingYearsTable', () => {
     it("calls onViewClicked with the row's year when its magnifier is clicked", async () => {
         const wrapper = mountTable();
 
-        await wrapper.findAll('tbody tr')[1].find('.mdi-magnify').trigger('click');
+        await buttonLabelled(wrapper, 'Open 2026').trigger('click');
 
         expect(wrapper.props('onViewClicked')).toHaveBeenCalledWith(plantingYears[1]);
     });

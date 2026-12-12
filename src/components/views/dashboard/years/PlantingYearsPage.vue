@@ -1,32 +1,26 @@
 <template>
-  <v-container fluid>
-    <v-row>
-      <v-col cols="12">
-        <fr-page-title title="Manage Planting Years"/>
-        <v-spacer></v-spacer>
-        <load-errors :messages="loadErrors"/>
-      </v-col>
-      <v-col cols="12">
-        <v-sheet class="pa-4">
-          <div class="d-flex justify-end">
-            <v-btn class="mx-4" color="primary" @click="navigateToAddPlantingYearPage">Add Year</v-btn>
-          </div>
+  <fr-page title="Manage Planting Years">
+    <load-errors :messages="loadErrors"/>
 
-          <plantings-years-table
-              :plantingYears="plantingYears"
-              :on-view-clicked="navigateToPlantingYearDetails"
-          />
-        </v-sheet>
-      </v-col>
-    </v-row>
+    <fr-card>
+      <fr-stack>
+        <fr-inline justify="end">
+          <fr-btn @click="navigateToAddPlantingYearPage">Add Year</fr-btn>
+        </fr-inline>
 
-  </v-container>
+        <plantings-years-table
+            :plantingYears="plantingYears"
+            :on-view-clicked="navigateToPlantingYearDetails"
+        />
+      </fr-stack>
+    </fr-card>
+  </fr-page>
 </template>
 
 
 <script>
 import LoadErrors from "@/components/utils/LoadErrors.vue";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import { FrBtn, FrCard, FrInline, FrPage, FrStack } from "@feral-auth/vue-components";
 import PlantingsYearsTable from "@/components/years/PlantingYearsTable.vue";
 import {mapActions, mapState} from "pinia";
 import {usePlantingYearsStore} from "@/store";
@@ -37,7 +31,11 @@ export default {
 
   components: {
     PlantingsYearsTable,
-    FrPageTitle,
+    FrBtn,
+    FrCard,
+    FrInline,
+    FrPage,
+    FrStack,
     LoadErrors,
   },
 
@@ -83,7 +81,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-
-</style>

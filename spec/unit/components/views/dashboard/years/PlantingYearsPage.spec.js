@@ -38,7 +38,7 @@ describe('PlantingYearsPage', () => {
     it("goes to a year's details from its row", async () => {
         const { wrapper, $router } = mountPage();
 
-        await wrapper.findAll('tbody tr')[1].find('.mdi-magnify').trigger('click');
+        await buttonLabelled(wrapper, 'Open 2026').trigger('click');
 
         expect($router.push).toHaveBeenCalledWith({ name: 'PlantingYearDetailsPage', params: { year: 2026 } });
     });

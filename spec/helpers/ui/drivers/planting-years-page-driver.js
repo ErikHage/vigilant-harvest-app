@@ -43,10 +43,10 @@ export function createPlantingYearsPageDriver(page, serviceCalls, callControl) {
             ], what);
         },
 
-        /** Opens the year's details page, by its row's magnifier, named only by its glyph. */
+        /** Opens the year's details page, by its row's magnifier, Open <year>. */
         async viewYear({ plantingYear }) {
             await expectVisible(rowOf(plantingYear), `viewing the planting year ${plantingYear}`);
-            await rowOf(plantingYear).locator('.mdi-magnify').click();
+            await rowOf(plantingYear).getByRole('button', { name: `Open ${plantingYear}`, exact: true }).click();
         },
 
         /** As `viewYear`, but the service's answer for the year is held until the details page lets it go. */
