@@ -7,6 +7,9 @@ export function createActivityLogPageDriver(page) {
     const main = page.getByRole('main');
     const dialog = page.getByRole('dialog');
     const confirm = dialog.getByRole('button', { name: 'Confirm' });
+    // The dialog's date: a group labelled Entry Date, under its title
+    const entryDate = dialog.locator('.fr-field-group')
+        .filter({ has: page.locator('label', { hasText: /^\s*Entry Date\s*$/ }) }).locator('p');
     // A day's entries have no role: found by class
     const shownEntries = main.locator('.activity-entry');
 
@@ -27,7 +30,7 @@ export function createActivityLogPageDriver(page) {
             const what = `logging ${activityType}`;
 
             await openDialog(what);
-            const day = (await dialog.locator('h3').textContent()).trim();
+            const day = (await entryDate.textContent()).trim();
             await chooseOption(page, dialog.getByRole('combobox', { name: 'Activity', exact: true }), activityType);
             await chooseOption(page, dialog.getByRole('combobox', { name: 'SubType', exact: true }), subType);
             await dialog.getByRole('textbox', { name: 'Comments' }).fill(comments);
@@ -42,7 +45,7 @@ export function createActivityLogPageDriver(page) {
             const shown = shownEntries.filter({ hasText: comments });
 
             // The type is a chip, which has no role: found by class
-            await expectText(shown.locator('.v-chip.activity-type'), activityType, what);
+            await expectText(shown.locator('.fr-chip.activity-type'), activityType, what);
             await expectText(shown.locator('.activity-subtype'), subType, what);
             await expectText(shown.locator('.activity-comments'), comments, what);
         },

@@ -1,62 +1,44 @@
 <template>
-  <v-dialog v-model="show" max-width="800px" persistent>
-    <template v-slot:activator="{ props: activatorProps }">
-      <v-btn
-          v-bind="activatorProps"
-          class="mx-1"
-          text="Log Activity"
-          color="default"
-          prepend-icon="mdi-book-open-page-variant"
-          @click="show = true"
-      />
+  <fr-dialog
+      v-model="show"
+      title="Log Activity"
+      size="large"
+      persistent
+      confirm-text="Confirm"
+      :confirm-disabled="!canConfirm"
+      @confirm="handleSubmit"
+      @cancel="handleCancel">
+    <template #activator>
+      <fr-btn color="neutral" icon="mdi-book-open-page-variant" @click="show = true">Log Activity</fr-btn>
     </template>
 
-    <v-card>
-      <v-card-title>
-        <span class="headline">Log Activity</span>
-      </v-card-title>
-      <v-card-text>
-        <v-alert v-if="saveError" type="error" density="compact" class="mb-4">{{ saveError }}</v-alert>
-        <p>Entry Date</p>
-        <div class="d-flex align-center">
+    <fr-stack>
+      <fr-alert v-if="saveError" color="danger" :text="saveError"/>
+      <fr-field-group label="Entry Date">
+        <fr-inline align="center">
           <date-picker-dialog-activator
               :on-submit="setDateValue"
               title="Entry Date"
               :date="entryDate.toDate()"/>
-          <h3 class="ml-2">{{ entryDate.format('YYYY-MM-DD') }}</h3>
-        </div>
-        <v-select
-            v-model="activityType"
-            :items="activityTypes"
-            item-title="name"
-            label="Activity"
-            variant="solo"
-            return-object
-            @update:model-value="onActivityTypeChanged"
-        ></v-select>
-        <v-select
-            v-model="activitySubType"
-            :items="activitySubTypes"
-            label="SubType"
-            variant="solo"
-        ></v-select>
-        <v-textarea
-            v-model="comments"
-            class="mt-4"
-            label="Comments"
-            rows="10"></v-textarea>
-      </v-card-text>
-
-      <v-card-actions>
-        <v-spacer></v-spacer>
-        <v-btn color="error" @click="handleCancel">Cancel</v-btn>
-        <v-btn color="primary" :disabled="!canConfirm" @click="handleSubmit">Confirm</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+          <fr-text variant="subtitle1">{{ entryDate.format('YYYY-MM-DD') }}</fr-text>
+        </fr-inline>
+      </fr-field-group>
+      <fr-select
+          v-model="activityType"
+          :options="activityTypes"
+          option-label="name"
+          label="Activity"
+          return-object
+          @update:model-value="onActivityTypeChanged"
+      />
+      <fr-select v-model="activitySubType" :options="activitySubTypes" label="SubType"/>
+      <fr-textarea v-model="comments" label="Comments" rows="10"/>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrAlert, FrBtn, FrDialog, FrFieldGroup, FrInline, FrSelect, FrStack, FrText, FrTextarea } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 import dayjs from 'dayjs';
 
@@ -69,6 +51,15 @@ export default {
 
   components: {
     DatePickerDialogActivator,
+    FrAlert,
+    FrBtn,
+    FrDialog,
+    FrFieldGroup,
+    FrInline,
+    FrSelect,
+    FrStack,
+    FrText,
+    FrTextarea,
   },
 
   props: {
@@ -165,7 +156,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-
-</style>

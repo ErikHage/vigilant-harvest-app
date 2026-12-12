@@ -1,32 +1,25 @@
 <template>
-  <v-container fluid>
-    <v-row>
-      <v-col cols="12">
-        <fr-page-title title="Activity Log">
-          <template #actions>
-            <add-activity-log-entry-dialog
-                :activity-types="activityTypes"
-                :on-submit="handleNewEntry"
-                :on-cancel="() => {}"
-            />
-          </template>
-        </fr-page-title>
-        <load-errors :messages="[activityLogEntriesLoadError]"/>
-      </v-col>
-    </v-row>
+  <fr-page title="Activity Log">
+    <template #actions>
+      <add-activity-log-entry-dialog
+          :activity-types="activityTypes"
+          :on-submit="handleNewEntry"
+          :on-cancel="() => {}"
+      />
+    </template>
 
-    <v-select
+    <load-errors :messages="[activityLogEntriesLoadError]"/>
+
+    <fr-select
         v-model="activityTypeFilter"
-        :items="activityTypes"
-        item-title="name"
+        :options="activityTypes"
+        option-label="name"
         label="Activity"
-        variant="outlined"
-        density="compact"
-        class="activity-filter mb-4"
+        class="activity-filter"
+        :width="240"
         return-object
         clearable
-        hide-details
-    ></v-select>
+    />
 
     <fr-diary
         v-model="selectedDay"
@@ -40,20 +33,20 @@
             :key="entry.entryId"
             class="activity-entry"
         >
-          <div class="d-flex align-center ga-2">
-            <v-chip class="activity-type" size="small" color="green-darken-2" variant="flat">{{ entry.activityType }}</v-chip>
-            <span v-if="entry.subType" class="activity-subtype">{{ entry.subType }}</span>
-          </div>
-          <div v-if="entry.comments" class="activity-comments">{{ entry.comments }}</div>
-          <v-divider class="my-4" v-if="index < records.length - 1" />
+          <fr-inline>
+            <fr-chip class="activity-type" size="small" color="green" variant="filled" :label="entry.activityType"/>
+            <fr-text v-if="entry.subType" as="span" weight="bold" class="activity-subtype">{{ entry.subType }}</fr-text>
+          </fr-inline>
+          <fr-text v-if="entry.comments" class="activity-comments">{{ entry.comments }}</fr-text>
+          <fr-divider v-if="index < records.length - 1" class="entry-divider"/>
         </div>
       </template>
 
       <template #empty>
-        <p>No activities logged in {{ plantingYear }}.</p>
+        <fr-text>No activities logged in {{ plantingYear }}.</fr-text>
       </template>
     </fr-diary>
-  </v-container>
+  </fr-page>
 </template>
 
 <script>
@@ -61,7 +54,7 @@ import dayjs from 'dayjs';
 import {mapActions, mapState} from "pinia";
 
 import {useActivityLogStore, useCommonStore} from "@/store";
-import { FrDiary, FrPageTitle } from "@feral-auth/vue-components";
+import { FrChip, FrDiary, FrDivider, FrInline, FrPage, FrSelect, FrText } from "@feral-auth/vue-components";
 import AddActivityLogEntryDialog from "@/components/views/dashboard/garden/AddActivityLogEntryDialog.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 
@@ -75,8 +68,13 @@ export default {
   components: {
     AddActivityLogEntryDialog,
     LoadErrors,
+    FrChip,
     FrDiary,
-    FrPageTitle,
+    FrDivider,
+    FrInline,
+    FrPage,
+    FrSelect,
+    FrText,
   },
 
   data() {
@@ -146,11 +144,11 @@ export default {
 
 <style scoped>
 .activity-filter {
-  max-width: 240px;
+  margin-bottom: 16px;
 }
 
-.activity-subtype {
-  font-weight: bold;
+.entry-divider {
+  margin: 16px 0;
 }
 
 .activity-comments {

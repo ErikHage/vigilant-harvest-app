@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
-import { VSelect } from 'vuetify/components';
+import { FrSelect } from '@feral-auth/vue-components';
 import GardenActivityLogPage from '@/components/views/dashboard/garden/GardenActivityLogPage.vue';
 import AddActivityLogEntryDialog from '@/components/views/dashboard/garden/AddActivityLogEntryDialog.vue';
 import { useActivityLogStore } from '@/store';
@@ -42,13 +42,13 @@ async function mountPage({ state = {} } = {}) {
     return { wrapper, store };
 }
 
-const filter = wrapper => wrapper.findComponent(VSelect);
+const filter = wrapper => wrapper.findComponent(FrSelect);
 const timeline = wrapper => diaryDays(wrapper);
 const selected = wrapper => chosenDay(wrapper);
 // Each entry of the day shown: its type, as a chip, then its sub-type and
 // its comments, each if any
 const shownEntries = wrapper => wrapper.findAll('.activity-entry').map(entry => [
-    entry.find('.v-chip.activity-type').text(),
+    entry.find('.fr-chip.activity-type').text(),
     ...(entry.find('.activity-subtype').exists() ? [entry.find('.activity-subtype').text()] : []),
     ...(entry.find('.activity-comments').exists() ? [entry.find('.activity-comments').text()] : []),
 ]);
@@ -112,8 +112,10 @@ describe('GardenActivityLogPage', () => {
     it("offers the store's activity types as a filter, and to the dialog", async () => {
         const { wrapper, store } = await mountPage();
 
-        expect(filter(wrapper).props('items')).toEqual(store.activityTypes);
+        expect(filter(wrapper).props('options')).toEqual(store.activityTypes);
         expect(filter(wrapper).props('clearable')).toBe(true);
+        // The filter's value is the type itself: the tests set it, so check the select hands back one
+        expect(filter(wrapper).props('returnObject')).toBe(true);
         expect(wrapper.findComponent(AddActivityLogEntryDialog).props('activityTypes')).toEqual(store.activityTypes);
     });
 

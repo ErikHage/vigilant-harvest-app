@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { httpError } from '../../../../../helpers/http-errors';
-import { VDatePicker, VSelect } from 'vuetify/components';
+import { VDatePicker } from 'vuetify/components';
+import { FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled } from '../../../../../helpers/fields';
 import { dialogTitled } from '../../../../../helpers/dialogs';
@@ -27,7 +28,10 @@ function mountDialog({ now = '2026-07-04T10:00:00', errorHandler, ...props } = {
 
 const open = wrapper => openAction(wrapper, 'Log Activity', 'Log Activity');
 
-const select = (wrapper, label) => wrapper.findAllComponents(VSelect).find(s => s.props('label') === label);
+const select = (wrapper, label) => wrapper.findAllComponents(FrSelect).find(s => s.props('label') === label);
+
+// The date, as the dialog shows it beside its calendar button
+const shownDate = dialog => dialog.find('.fr-inline .fr-text');
 
 async function choose(wrapper, label, value) {
     await select(wrapper, label).setValue(value);
@@ -54,10 +58,12 @@ describe('AddActivityLogEntryDialog', () => {
         const wrapper = mountDialog();
         const dialog = await open(wrapper);
 
-        expect(dialog.find('h3').text()).toBe('2026-07-04');
-        expect(select(wrapper, 'Activity').props('items')).toEqual(activityTypes);
+        expect(shownDate(dialog).text()).toBe('2026-07-04');
+        expect(select(wrapper, 'Activity').props('options')).toEqual(activityTypes);
         expect(select(wrapper, 'Activity').props('modelValue')).toBeNull();
-        expect(select(wrapper, 'SubType').props('items')).toEqual([]);
+        // The activity is the type itself: the tests choose it, so check the select hands back one
+        expect(select(wrapper, 'Activity').props('returnObject')).toBe(true);
+        expect(select(wrapper, 'SubType').props('options')).toEqual([]);
         expect(dialog.find('textarea').element.value).toBe('');
     });
 
@@ -65,7 +71,7 @@ describe('AddActivityLogEntryDialog', () => {
         const wrapper = mountDialog({ activityTypes: undefined });
         await open(wrapper);
 
-        expect(select(wrapper, 'Activity').props('items')).toEqual([]);
+        expect(select(wrapper, 'Activity').props('options')).toEqual([]);
     });
 
     it("offers the chosen activity's subtypes", async () => {
@@ -74,7 +80,7 @@ describe('AddActivityLogEntryDialog', () => {
 
         await choose(wrapper, 'Activity', activityTypes[0]);
 
-        expect(select(wrapper, 'SubType').props('items')).toEqual(['Miracle Grow', 'CalMag']);
+        expect(select(wrapper, 'SubType').props('options')).toEqual(['Miracle Grow', 'CalMag']);
     });
 
     it('clears the subtype when the activity changes', async () => {
@@ -86,7 +92,7 @@ describe('AddActivityLogEntryDialog', () => {
         await choose(wrapper, 'Activity', activityTypes[1]);
 
         expect(select(wrapper, 'SubType').props('modelValue')).toBeNull();
-        expect(select(wrapper, 'SubType').props('items')).toEqual(['Neem Oil']);
+        expect(select(wrapper, 'SubType').props('options')).toEqual(['Neem Oil']);
     });
 
     it('submits the date, the activity by name, its subtype and the comments, and closes', async () => {
@@ -141,7 +147,7 @@ describe('AddActivityLogEntryDialog', () => {
 
         dialog = await open(wrapper);
 
-        expect(dialog.find('h3').text()).toBe('2026-07-04');
+        expect(shownDate(dialog).text()).toBe('2026-07-04');
         expect(select(wrapper, 'Activity').props('modelValue')).toBeNull();
         expect(select(wrapper, 'SubType').props('modelValue')).toBeNull();
         expect(dialog.find('textarea').element.value).toBe('');
@@ -189,7 +195,7 @@ describe('AddActivityLogEntryDialog', () => {
         dialog = await open(wrapper);
         await pickDate(wrapper, dialog);
 
-        expect(dialog.find('h3').text()).toBe('2026-07-04');
+        expect(shownDate(dialog).text()).toBe('2026-07-04');
     });
 
     // Not the day the page was opened (backlog A22)
@@ -199,7 +205,7 @@ describe('AddActivityLogEntryDialog', () => {
 
         const dialog = await open(wrapper);
 
-        expect(dialog.find('h3').text()).toBe('2026-07-05');
+        expect(shownDate(dialog).text()).toBe('2026-07-05');
     });
 
     it('waits for the save, open', async () => {
