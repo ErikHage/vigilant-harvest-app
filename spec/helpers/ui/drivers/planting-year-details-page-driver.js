@@ -11,13 +11,15 @@ const plantingsCallPath = new RegExp(`^${servicePath}/plantings$`);
 
 const statuses = ['CREATED', 'STARTED', 'PLANTED', 'RETIRED'];
 
-/** A planting year's details page, as Playwright sees it. It has no page title, only a card's. */
+/** A planting year's details page, as Playwright sees it. It is titled only once the year loads. */
 export function createPlantingYearDetailsPageDriver(page, serviceCalls, callControl) {
     const main = page.getByRole('main');
-    const title = main.locator('.v-card-title').first();
-    const dateUnder = label => main.locator('.v-card', { has: page.locator('.v-card-subtitle', { hasText: label }) })
-        .locator('.text-headline-small');
-    const counts = main.locator('.v-list-item');
+    const title = main.getByRole('heading', { level: 1 });
+    // Each date is in a card, under a heading that names it
+    const dateUnder = label => main.locator('.fr-card', {
+        has: page.getByRole('heading', { level: 2, name: label, exact: true }),
+    }).locator('.date');
+    const counts = main.locator('.status-row');
 
     return {
         /** At the year's URL, titled with the year. */
@@ -37,7 +39,7 @@ export function createPlantingYearDetailsPageDriver(page, serviceCalls, callCont
 
             await expectText(dateUnder('Last Frost Date'), shortDate(lastFrostDate), what);
             await expectText(dateUnder('Target Planting Date'), shortDate(targetPlantingDate), what);
-            await expectText(counts.locator('.text-headline-small'), statuses.map(each => String(byStatus[each] ?? 0)), what);
+            await expectText(counts.locator('.count'), statuses.map(each => String(byStatus[each] ?? 0)), what);
         },
 
         /**
@@ -54,7 +56,7 @@ export function createPlantingYearDetailsPageDriver(page, serviceCalls, callCont
                 { method: 'GET', path: yearsCallPath, status: status.ok },
                 { method: 'GET', path: plantingsCallPath, status: status.ok },
             ), 'the page to have loaded the plantings', what);
-            const titles = await main.locator('.v-card-title').allTextContents();
+            const titles = await main.getByRole('heading').allTextContents();
             expectThat(!titles.some(text => /Planting Year/.test(text)), 'no year shown while its details load',
                 JSON.stringify(titles), what);
             callControl.release();

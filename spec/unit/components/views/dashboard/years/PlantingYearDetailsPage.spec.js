@@ -1,6 +1,7 @@
 import { createTestingPinia } from '@pinia/testing';
 import { nextTick } from 'vue';
 import { flushPromises } from '@vue/test-utils';
+import { FrListItem } from '@feral-auth/vue-components';
 import PlantingYearDetailsPage from '@/components/views/dashboard/years/PlantingYearDetailsPage.vue';
 import { usePlantingsStore, usePlantingYearsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
@@ -40,10 +41,7 @@ async function mountPage({ year = '2026', plantingYear = year2026, yearPlantings
 
 // Each status row's label and count
 function statusRows(wrapper) {
-    return wrapper.findAll('.v-list-item').map(item => [
-        item.find('.v-list-item-title').text(),
-        item.find('.text-headline-small').text(),
-    ]);
+    return wrapper.findAllComponents(FrListItem).map(item => [item.props('title'), item.find('.count').text()]);
 }
 
 describe('PlantingYearDetailsPage', () => {
@@ -66,10 +64,10 @@ describe('PlantingYearDetailsPage', () => {
     it('shows the year and its dates, as UTC days', async () => {
         const { wrapper } = await mountPage();
 
-        expect(wrapper.find('.text-headline-large').text()).toBe('Planting Year 2026');
-        expect(wrapper.findAll('.v-card-subtitle').map(subtitle => subtitle.text()))
-            .toEqual(['Last Frost Date', 'Target Planting Date']);
-        expect(wrapper.findAll('.v-card-text > .text-headline-small').map(date => date.text())).toEqual(['May 1', 'May 17']);
+        expect(wrapper.find('h1').text()).toBe('Planting Year 2026');
+        expect(wrapper.findAll('h2').map(title => title.text()))
+            .toEqual(['Last Frost Date', 'Target Planting Date', 'Planting Status']);
+        expect(wrapper.findAll('.date').map(date => date.text())).toEqual(['May 1', 'May 17']);
     });
 
     // Not the store's list, nor the year's details, which the service fills
@@ -96,7 +94,7 @@ describe('PlantingYearDetailsPage', () => {
     it("shows no other year under a year's address", async () => {
         const { wrapper } = await mountPage({ year: '2030', plantingYear: year2026 });
 
-        expect(wrapper.find('.text-headline-large').exists()).toBe(false);
+        expect(wrapper.find('h1').exists()).toBe(false);
         expect(wrapper.text()).not.toContain('2026');
     });
 

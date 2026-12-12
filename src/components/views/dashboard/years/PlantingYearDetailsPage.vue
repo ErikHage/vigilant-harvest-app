@@ -1,70 +1,33 @@
 <template>
-  <v-container fluid>
+  <!-- titled once the year is loaded: until then, the store's may be another's -->
+  <fr-page :title="plantingYear ? `Planting Year ${plantingYear.plantingYear}` : null">
     <load-errors :messages="loadErrors"/>
 
-    <v-row v-if="plantingYear">
-      <v-col cols="12">
-        <v-sheet class="pa-4">
-          <v-row>
-            <v-col cols="12">
-              <v-card>
-                <v-card-title class="text-headline-large text-primary">
-                  Planting Year {{ plantingYear.plantingYear }}
-                </v-card-title>
-              </v-card>
-            </v-col>
-          </v-row>
+    <fr-stack v-if="plantingYear">
+      <!-- side by side, as before, stacking on a narrow screen -->
+      <fr-grid :max-columns="2" :min-item-width="360">
+        <fr-card title="Last Frost Date" :heading-level="2">
+          <fr-text variant="h5" as="p" class="date">{{ formatDateString(plantingYear.lastFrostDate) }}</fr-text>
+        </fr-card>
+        <fr-card title="Target Planting Date" :heading-level="2">
+          <fr-text variant="h5" as="p" class="date">{{ formatDateString(plantingYear.targetPlantingDate) }}</fr-text>
+        </fr-card>
+      </fr-grid>
 
-          <v-row>
-            <v-col cols="12" md="6">
-              <v-card>
-                <v-card-subtitle class="text-uppercase">Last Frost Date</v-card-subtitle>
-                <v-card-text>
-                  <div class="text-headline-small">{{ formatDateString(plantingYear.lastFrostDate) }}</div>
-                </v-card-text>
-              </v-card>
-            </v-col>
-
-            <v-col cols="12" md="6">
-              <v-card>
-                <v-card-subtitle class="text-uppercase">Target Planting Date</v-card-subtitle>
-                <v-card-text>
-                  <div class="text-headline-small">{{ formatDateString(plantingYear.targetPlantingDate) }}</div>
-                </v-card-text>
-              </v-card>
-            </v-col>
-          </v-row>
-
-          <v-row>
-            <v-col cols="12">
-              <v-card>
-                <v-card-title class="text-title-large">Planting Status</v-card-title>
-                <v-card-text>
-                  <v-list>
-                    <v-list-item
-                        v-for="(item, key) in statusItems"
-                        :key="key"
-                    >
-                      <template v-slot:prepend>
-                        <v-avatar :color="item.color" size="8"></v-avatar>
-                      </template>
-                      <v-list-item-title>{{ item.label }}</v-list-item-title>
-                      <template v-slot:append>
-                  <span class="text-headline-small" :style="{ color: item.color }">
-                    {{ item.value }}
-                  </span>
-                      </template>
-                    </v-list-item>
-                  </v-list>
-                </v-card-text>
-              </v-card>
-            </v-col>
-          </v-row>
-        </v-sheet>
-      </v-col>
-    </v-row>
-
-  </v-container>
+      <fr-card title="Planting Status" :heading-level="2">
+        <fr-list>
+          <fr-list-item v-for="item in statusItems" :key="item.label" :title="item.label" class="status-row">
+            <template #prepend>
+              <fr-avatar :color="item.color" size="8"/>
+            </template>
+            <template #append>
+              <fr-text variant="h5" as="span" :color="item.color" class="count">{{ item.value }}</fr-text>
+            </template>
+          </fr-list-item>
+        </fr-list>
+      </fr-card>
+    </fr-stack>
+  </fr-page>
 </template>
 
 <script>
@@ -72,12 +35,16 @@ import {mapActions, mapState} from "pinia";
 import {usePlantingsStore, usePlantingYearsStore} from "@/store";
 import dayjs from "dayjs";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
+import {
+  FrAvatar, FrCard, FrGrid, FrList, FrListItem, FrPage, FrStack, FrText,
+} from "@feral-auth/vue-components";
 
 export default {
   name: "PlantingYearDetailsPage",
 
   components: {
     LoadErrors,
+    FrAvatar, FrCard, FrGrid, FrList, FrListItem, FrPage, FrStack, FrText,
   },
 
   computed: {
@@ -114,22 +81,22 @@ export default {
         {
           label: 'Created Plantings',
           value: this.plantingsCounts["CREATED"] ?? 0,
-          color: '#2196f3'
+          color: 'blue'
         },
         {
           label: 'Started Plantings',
           value: this.plantingsCounts["STARTED"] ?? 0,
-          color: '#ff9800'
+          color: 'orange'
         },
         {
           label: 'Planted Plantings',
           value: this.plantingsCounts["PLANTED"] ?? 0,
-          color: '#4caf50'
+          color: 'green'
         },
         {
           label: 'Retired Plantings',
           value: this.plantingsCounts["RETIRED"] ?? 0,
-          color: '#9e9e9e'
+          color: 'grey'
         }
       ];
     }
