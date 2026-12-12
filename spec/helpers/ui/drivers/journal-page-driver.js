@@ -5,6 +5,9 @@ import { createRoutedPageDriver } from './routed-page-driver';
 export function createJournalPageDriver(page) {
     const main = page.getByRole('main');
     const dialog = page.getByRole('dialog');
+    // The entry dialog's date: a group labelled Entry Date, under its title
+    const entryDate = dialog.locator('.fr-field-group')
+        .filter({ has: page.locator('label', { hasText: /^\s*Entry Date\s*$/ }) }).locator('p');
 
     return {
         ...createRoutedPageDriver(page, {
@@ -19,7 +22,7 @@ export function createJournalPageDriver(page) {
 
             await main.getByRole('button', { name: 'Record Entry' }).click();
             await expectVisible(dialog.getByText('Record Journal Entry', { exact: true }), what);
-            const day = (await dialog.locator('h3').textContent()).trim();
+            const day = (await entryDate.textContent()).trim();
             await dialog.getByRole('textbox', { name: 'Journal entry...' }).fill(text);
             await dialog.getByRole('button', { name: 'Confirm' }).click();
             await expectHidden(dialog, what);

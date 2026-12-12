@@ -1,18 +1,13 @@
 <template>
-  <v-container fluid>
-    <v-row>
-      <v-col cols="12">
-        <fr-page-title title="Garden Journal">
-          <template #actions>
-            <add-journal-entry-dialog
-                :on-submit="handleNewEntry"
-                :on-cancel="() => {}"
-            />
-          </template>
-        </fr-page-title>
-        <load-errors :messages="[journalEntriesLoadError]"/>
-      </v-col>
-    </v-row>
+  <fr-page title="Garden Journal">
+    <template #actions>
+      <add-journal-entry-dialog
+          :on-submit="handleNewEntry"
+          :on-cancel="() => {}"
+      />
+    </template>
+
+    <load-errors :messages="[journalEntriesLoadError]"/>
 
     <fr-diary
         v-model="selectedDay"
@@ -26,16 +21,16 @@
             :key="index"
             class="journal-entry respect-formatting"
         >
-          <p>{{ entry.entry }}</p>
-          <v-divider class="my-4" v-if="index < records.length - 1" />
+          <fr-text>{{ entry.entry }}</fr-text>
+          <fr-divider v-if="index < records.length - 1" class="entry-divider"/>
         </div>
       </template>
 
       <template #empty>
-        <p>No entry selected.</p>
+        <fr-text>No entry selected.</fr-text>
       </template>
     </fr-diary>
-  </v-container>
+  </fr-page>
 </template>
 
 <script>
@@ -43,7 +38,7 @@ import dayjs from 'dayjs';
 import {mapActions, mapState} from "pinia";
 
 import {useCommonStore, useJournalStore} from "@/store";
-import { FrDiary, FrPageTitle } from "@feral-auth/vue-components";
+import { FrDiary, FrDivider, FrPage, FrText } from "@feral-auth/vue-components";
 import AddJournalEntryDialog from "@/components/views/dashboard/garden/AddJournalEntryDialog.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 
@@ -54,7 +49,9 @@ export default {
     AddJournalEntryDialog,
     LoadErrors,
     FrDiary,
-    FrPageTitle,
+    FrDivider,
+    FrPage,
+    FrText,
   },
 
   data() {
@@ -111,6 +108,10 @@ export default {
 <style scoped>
 .journal-entry {
   margin-bottom: 20px;
+}
+
+.entry-divider {
+  margin: 16px 0;
 }
 
 .respect-formatting {

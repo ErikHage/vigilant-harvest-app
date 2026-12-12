@@ -19,6 +19,9 @@ function mountDialog({ now = '2026-07-04T10:00:00', ...props } = {}) {
 
 const open = wrapper => openAction(wrapper, 'Record Entry', 'Record Journal Entry');
 
+// The date, as the dialog shows it beside its calendar button
+const shownDate = dialog => dialog.find('.fr-inline .fr-text');
+
 // Picks a date through the dialog's own date picker, as a user would
 async function pickDate(wrapper, dialog, date) {
     await dialog.find('.v-btn .mdi-calendar').trigger('click');
@@ -38,7 +41,7 @@ describe('AddJournalEntryDialog', () => {
     it('opens from Record Entry, on today, with no text', async () => {
         const dialog = await open(mountDialog());
 
-        expect(dialog.find('h3').text()).toBe('2026-07-04');
+        expect(shownDate(dialog).text()).toBe('2026-07-04');
         expect(dialog.find('textarea').element.value).toBe('');
     });
 
@@ -63,7 +66,7 @@ describe('AddJournalEntryDialog', () => {
 
         await pickDate(wrapper, dialog, new Date(2026, 6, 1));
 
-        expect(dialog.find('h3').text()).toBe('2026-07-01');
+        expect(shownDate(dialog).text()).toBe('2026-07-01');
     });
 
     // An entry date is the user's wall-clock time, sent and returned with no
@@ -99,7 +102,7 @@ describe('AddJournalEntryDialog', () => {
 
         dialog = await open(wrapper);
 
-        expect(dialog.find('h3').text()).toBe('2026-07-04');
+        expect(shownDate(dialog).text()).toBe('2026-07-04');
         expect(dialog.find('textarea').element.value).toBe('');
     });
 
@@ -115,7 +118,7 @@ describe('AddJournalEntryDialog', () => {
         expect(wrapper.props('onCancel')).toHaveBeenCalledTimes(1);
         expect(wrapper.props('onSubmit')).not.toHaveBeenCalled();
         dialog = await open(wrapper);
-        expect(dialog.find('h3').text()).toBe('2026-07-04');
+        expect(shownDate(dialog).text()).toBe('2026-07-04');
         expect(dialog.find('textarea').element.value).toBe('');
     });
 
@@ -132,7 +135,7 @@ describe('AddJournalEntryDialog', () => {
         dialog = await open(wrapper);
         await pickDate(wrapper, dialog);
 
-        expect(dialog.find('h3').text()).toBe('2026-07-04');
+        expect(shownDate(dialog).text()).toBe('2026-07-04');
     });
 
     // Not the day the page was opened (backlog A22)
@@ -142,7 +145,7 @@ describe('AddJournalEntryDialog', () => {
 
         const dialog = await open(wrapper);
 
-        expect(dialog.find('h3').text()).toBe('2026-07-05');
+        expect(shownDate(dialog).text()).toBe('2026-07-05');
     });
 
     it('waits for the save, open', async () => {
