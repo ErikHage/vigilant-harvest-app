@@ -26,6 +26,13 @@ test.describe("A map's page", () => {
             await mapDetailsPage.checkShowsMap('map: back');
         });
 
+        // Wrapped and sized to fit, by an estimate the browser's own layout
+        // checks here. They were one line at the drawing's size, cut off at
+        // the plot's sides (until the follow-ups of 2026-12-13)
+        test("fits each plot's name inside it, a turned one too", async ({ mapDetailsPage }) => {
+            await mapDetailsPage.checkNamesFitTheirPlots('map: back');
+        });
+
         test("shows a plot's details while the pointer is on it", async ({ mapDetailsPage }) => {
             await mapDetailsPage.pointAt('plot: fig');
 

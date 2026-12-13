@@ -53,17 +53,23 @@
             :fill="colourOf(plot.plotType)"
             :stroke="colours.plotBorder"
         />
+        <!-- the name wrapped to fit the plot, its lines centred in it -->
         <text
-            v-if="labelSize(plot, scale.fontSize) > 0"
+            v-if="labels[plot.plotId]"
             class="map-plot__label"
-            :x="plot.x + plot.lengthOnMap / 2"
-            :y="plot.y + plot.widthOnMap / 2"
-            :font-size="labelSize(plot, scale.fontSize)"
+            :font-size="labels[plot.plotId].size"
             :clip-path="`url(#${clipIdOf(plot)})`"
             :fill="colours.plotName"
             text-anchor="middle"
-            dominant-baseline="central"
-        >{{ plot.friendlyName }}</text>
+        >
+          <tspan
+              v-for="(line, index) in labels[plot.plotId].lines"
+              :key="index"
+              :x="plot.x + plot.lengthOnMap / 2"
+              :y="lineAt(plot, index)"
+              dominant-baseline="central"
+          >{{ line }}</tspan>
+        </text>
       </g>
 
       <rect
@@ -163,7 +169,7 @@
 import { FrInline, FrList, FrListItem, FrMenu, FrSelect, FrSpacer, FrText, FrTooltip } from "@feral-auth/vue-components";
 import { formatInches } from "@/utils/display";
 import {
-  autoGridSpacing, colourOf, describePlot, dragTo, drawingScale, gridKey, gridLines, gridSpacings, labelSize, legendOf, mapColours,
+  autoGridSpacing, colourOf, describePlot, dragTo, drawingScale, gridKey, gridLines, gridSpacings, labelOf, legendOf, mapColours,
   turnInside,
 } from "@/utils/maps";
 
@@ -270,6 +276,11 @@ export default {
           : [...this.map.plots.filter(plot => plot.plotId !== dragged), ...this.map.plots.filter(plot => plot.plotId === dragged)];
     },
 
+    // each drawn plot's name, fitted to it
+    labels() {
+      return Object.fromEntries(this.drawnPlots.map(plot => [plot.plotId, labelOf(plot, this.scale.fontSize)]));
+    },
+
     outlinedPlots() {
       return this.drawnPlots.filter(plot => this.hasProblem(plot));
     },
@@ -280,7 +291,12 @@ export default {
     describePlot,
     formatInches,
     gridKey,
-    labelSize,
+
+    // the middle of a name's line, the lines centred down the plot
+    lineAt(plot, index) {
+      const { lines, lineHeight } = this.labels[plot.plotId];
+      return plot.y + plot.widthOnMap / 2 + (index - (lines.length - 1) / 2) * lineHeight;
+    },
 
     clipIdOf(plot) {
       return `map-plot-clip-${plot.plotId}`;

@@ -93,9 +93,23 @@ describe('GardenMapDrawing', () => {
         const wrapper = mountDrawing();
 
         const label = plotNamed(wrapper, 'North bed').find('text');
-        expect(label.text()).toBe('North bed');
+        expect(label.findAll('tspan').map(line => line.text()).join(' ')).toBe('North bed');
         expect(label.attributes('clip-path')).toBe('url(#map-plot-clip-plot-1)');
         expect(wrapper.find('clipPath#map-plot-clip-plot-1 rect').attributes('width')).toBe('96');
+    });
+
+    // Each line a tspan, centred across the plot, the lines centred down it
+    it("wraps a name too long for its plot, its lines centred in it", () => {
+        const wrapper = mountDrawing(aMapWithPlots({}, [
+            aPlacedPlot({ friendlyName: 'Tomatoes along the south fence', lengthOnMap: 48, widthOnMap: 60 }),
+        ]));
+
+        const lines = plotNamed(wrapper, 'Tomatoes along the south fence').findAll('tspan');
+        expect(lines.length).toBeGreaterThan(1);
+        expect(lines.map(line => line.text()).join(' ')).toBe('Tomatoes along the south fence');
+        expect(lines.every(line => line.attributes('x') === String(24 + 48 / 2))).toBe(true);
+        const ys = lines.map(line => Number(line.attributes('y')));
+        expect((ys[0] + ys[ys.length - 1]) / 2).toBeCloseTo(36 + 60 / 2);
     });
 
     it('leaves out the name of a plot too shallow to hold it', () => {

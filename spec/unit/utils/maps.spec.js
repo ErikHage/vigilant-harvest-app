@@ -1,6 +1,6 @@
 import {
     autoGridSpacing, colourOf, describeLayoutProblems, describePlot, dragTo, drawingScale, findLayoutProblems, fitsWithin, footprintOf,
-    gridKey, gridLines, gridSpacings, keepInside, labelSize, legendOf, mapColours, otherPlotTypeColour, overlaps, plotsWithProblems,
+    gridKey, gridLines, gridSpacings, keepInside, labelOf, legendOf, mapColours, otherPlotTypeColour, overlaps, plotsWithProblems, wrapWords,
     plotTypeColours, turnInside,
 } from '@/utils/maps';
 import { contrastRatio } from '../../helpers/colours';
@@ -301,18 +301,61 @@ describe('drawingScale', () => {
     });
 });
 
-describe('labelSize', () => {
-    it("is the drawing's text size for a plot deep enough", () => {
-        expect(labelSize(aPlacedPlot({ widthOnMap: 48 }), 10)).toBe(10);
+describe('wrapWords', () => {
+    it('breaks after a space or a hyphen, as many words to a line as fit', () => {
+        expect(wrapWords('Tomatoes along the south-fence', 12)).toEqual(['Tomatoes', 'along the', 'south-fence']);
+        expect(wrapWords('ui-tomatoes-along-the-south', 12)).toEqual(['ui-tomatoes-', 'along-the-', 'south']);
     });
 
-    it('shrinks to half the depth of a shallow plot', () => {
-        expect(labelSize(aPlacedPlot({ widthOnMap: 12 }), 10)).toBe(6);
+    it('keeps text that fits on one line', () => {
+        expect(wrapWords('North bed', 9)).toEqual(['North bed']);
+    });
+
+    it('breaks a word longer than a line inside it, or, told not to, gives none', () => {
+        expect(wrapWords('Fig 1a2b3c4d', 4)).toEqual(['Fig', '1a2b', '3c4d']);
+        expect(wrapWords('Fig 1a2b3c4d', 4, { breakWords: false })).toBeNull();
+    });
+});
+
+// A character is taken as 0.6 of the text size, a line as 1.15, and the name
+// may fill 0.85 of the plot each way
+describe('labelOf', () => {
+    const named = (friendlyName, lengthOnMap, widthOnMap) => aPlacedPlot({ friendlyName, lengthOnMap, widthOnMap });
+
+    it("is the drawing's text size, on one line, for a plot that holds it", () => {
+        expect(labelOf(named('North bed', 96, 48), 10)).toEqual({ size: 10, lines: ['North bed'], lineHeight: 11.5 });
+    });
+
+    // 96 * 0.85 / 6 = 13 characters a line at the full size
+    it('wraps a name too long for a line, at the full size when the lines fit', () => {
+        expect(labelOf(named('Tomatoes along the south fence', 96, 48), 10).lines)
+            .toEqual(['Tomatoes', 'along the', 'south fence']);
+    });
+
+    it('fits a turned plot as it lies: narrow and deep', () => {
+        const label = labelOf(named('Herbs by the back door', 24, 96), 10);
+
+        expect(label.lines).toEqual(['Herbs', 'by', 'the', 'back', 'door']);
+        expect(label.lines.every(line => line.length * label.size * 0.6 <= 24 * 0.85)).toBe(true);
+        expect(label.lines.length * label.lineHeight).toBeLessThanOrEqual(96 * 0.85);
+    });
+
+    it('shrinks to fit a shallow plot', () => {
+        const label = labelOf(named('North bed', 96, 10), 10);
+
+        expect(label.size).toBeLessThan(10);
+        expect(label.lineHeight).toBeLessThanOrEqual(10 * 0.85);
+    });
+
+    it('shrinks before it breaks a word, and breaks one only when nothing else fits', () => {
+        expect(labelOf(named('Fig 1a2b3c4d', 48, 96), 10).lines).toEqual(['Fig', '1a2b3c4d']);
+        expect(labelOf(named('Supercalifragilistic', 12, 96), 10).lines.length).toBeGreaterThan(1);
     });
 
     it('is none when it would be too small to read', () => {
-        expect(labelSize(aPlacedPlot({ widthOnMap: 6 }), 10)).toBe(0);
-        expect(labelSize(aPlacedPlot({ widthOnMap: 0 }), 10)).toBe(0);
+        expect(labelOf(named('North bed', 96, 3), 10)).toBeNull();
+        expect(labelOf(named('North bed', 96, 0), 10)).toBeNull();
+        expect(labelOf(named('North bed', 0, 48), 10)).toBeNull();
     });
 });
 

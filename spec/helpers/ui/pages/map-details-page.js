@@ -70,6 +70,13 @@ export function createMapDetailsPage(world, driver) {
             await driver.showsMap(world.mapNamed(params.map));
         },
 
+        /** Each plot on the `map` has its whole name drawn inside it, a turned one too. */
+        async checkNamesFitTheirPlots(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.namesFitTheirPlots(world.mapNamed(params.map));
+        },
+
         /** The map has no plots on it, and the page says so. No parameters. */
         async checkShowsNoPlots(...args) {
             parseDslArgs(args, {});

@@ -163,14 +163,74 @@ export function drawingScale(lengthInInches, widthInInches) {
     };
 }
 
+// A plot's name is fitted to the plot by estimate: jsdom measures no text,
+// and the drawing is laid out before the browser could. A character is taken
+// as this much of the text size, wider than most, so the estimate errs small
+const CHARACTER_WIDTH = 0.6;
+// Each line's height, as a share of the text size
+const LINE_HEIGHT = 1.15;
+// The share of the plot's length and width the name may fill
+const FILL = 0.85;
+// The smallest size tried, as a share of the drawing's text size: any smaller
+// is too small to read
+const SMALLEST = 0.4;
+// Each size tried is this much of the one before
+const STEP = 0.95;
+
 /**
- * A plot's name's size inside its rectangle: the drawing's text size, made
- * smaller to fit a short plot. Too small to read, and none is drawn: the
- * card on hover names it.
+ * Words broken into lines of at most `most` characters, after a space or a
+ * hyphen. A word longer than a line is broken inside it, or, without
+ * `breakWords`, the text doesn't wrap and this is null.
  */
-export function labelSize(plot, fontSize) {
-    const size = Math.min(fontSize, plot.widthOnMap * 0.5);
-    return size >= fontSize * 0.4 ? size : 0;
+export function wrapWords(text, most, { breakWords = true } = {}) {
+    const pieces = text.trim().match(/[^\s-]+-?|-/g) ?? [];
+    const lines = [];
+    let line = '';
+    const joined = (before, piece) => (before === '' || before.endsWith('-') ? before + piece : `${before} ${piece}`);
+    for (let piece of pieces) {
+        if (piece.length > most && !breakWords) {
+            return null;
+        }
+        while (piece.length > most) {
+            if (line !== '') {
+                lines.push(line);
+                line = '';
+            }
+            lines.push(piece.slice(0, most));
+            piece = piece.slice(most);
+        }
+        if (joined(line, piece).length <= most) {
+            line = joined(line, piece);
+        } else {
+            lines.push(line);
+            line = piece;
+        }
+    }
+    if (line !== '') {
+        lines.push(line);
+    }
+    return lines;
+}
+
+/**
+ * A plot's name inside its rectangle, as it lies on the map, turned or not:
+ * the largest size up to the drawing's text size at which the name, wrapped,
+ * fits, and its lines. Its words are kept whole at any size that allows it,
+ * and broken only when none does. Null when it fits at no size large enough
+ * to read: the card on hover names the plot.
+ */
+export function labelOf(plot, fontSize) {
+    const room = { across: plot.lengthOnMap * FILL, down: plot.widthOnMap * FILL };
+    for (const breakWords of [false, true]) {
+        for (let size = fontSize; size >= fontSize * SMALLEST; size *= STEP) {
+            const most = Math.floor(room.across / (size * CHARACTER_WIDTH));
+            const lines = most > 0 ? wrapWords(plot.friendlyName, most, { breakWords }) : null;
+            if (lines?.length > 0 && lines.length * size * LINE_HEIGHT <= room.down) {
+                return { size, lines, lineHeight: size * LINE_HEIGHT };
+            }
+        }
+    }
+    return null;
 }
 
 // The drawing's own colours, the same in both themes: its ground, grid and

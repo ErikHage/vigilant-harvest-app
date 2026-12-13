@@ -89,6 +89,38 @@ export function createMapDetailsPageDriver(page, pageErrors) {
             }
         },
 
+        /**
+         * Each of `placements` has its whole name drawn inside its rectangle,
+         * as the browser lays the text out: the name's lines, read together,
+         * are the name (spaces aside, since a line may end at one), and the
+         * text's box lies within the plot's.
+         */
+        async namesFitTheirPlots({ name, placements }) {
+            const what = `the plots' names on the map ${name}`;
+
+            for (const placed of placements) {
+                const plot = plotNamed(placed.friendlyName);
+                await expectVisible(plot.locator('text'), `${what}: ${placed.friendlyName}`);
+                const drawn = await plot.evaluate(group => {
+                    const box = element => {
+                        const { x, y, width, height } = element.getBBox();
+                        return { left: x, top: y, right: x + width, bottom: y + height };
+                    };
+                    return {
+                        lines: [...group.querySelectorAll('tspan')].map(line => line.textContent),
+                        plot: box(group.querySelector('rect')),
+                        name: box(group.querySelector('text')),
+                    };
+                });
+                const unspaced = text => text.replace(/\s/g, '');
+                expectThat(unspaced(drawn.lines.join('')) === unspaced(placed.friendlyName), 'the whole name',
+                    JSON.stringify(drawn.lines), `${what}: ${placed.friendlyName}`);
+                const inside = drawn.name.left >= drawn.plot.left && drawn.name.right <= drawn.plot.right
+                    && drawn.name.top >= drawn.plot.top && drawn.name.bottom <= drawn.plot.bottom;
+                expectThat(inside, 'the name inside the plot', JSON.stringify({ plot: drawn.plot, name: drawn.name }), `${what}: ${placed.friendlyName}`);
+            }
+        },
+
         /** The map has no plots drawn on it, and says so. */
         async showsNoPlots() {
             const what = 'showing a map with no plots';
