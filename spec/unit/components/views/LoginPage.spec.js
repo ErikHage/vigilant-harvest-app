@@ -37,8 +37,8 @@ describe('LoginPage', () => {
 
         expect(wrapper.find('h1').text()).toBe('Vigilant Harvest');
         expect(wrapper.find('h3').text()).toBe('An Online Garden Tracker');
-        expect(wrapper.find('.v-img img').attributes('src')).toBe('/assets-test/ai-owl.jpg');
-        expect(wrapper.find('.v-card-title').text()).toBe('Authenticate with Identity Provider');
+        expect(wrapper.find('img[alt="Logo"]').attributes('src')).toBe('/assets-test/ai-owl.jpg');
+        expect(wrapper.find('h2').text()).toBe('Authenticate with Identity Provider');
         expect(buttonLabelled(wrapper, 'SSO').exists()).toBe(true);
     });
 

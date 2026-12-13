@@ -1,16 +1,20 @@
 <template>
-  <v-container fluid class="text-center">
-    <h2 class="headline">Page not found</h2>
-    <p class="my-3">There's no page at {{ $route.fullPath }}.</p>
-    <v-btn color="primary" :to="dashboardPath">Go to the dashboard</v-btn>
-  </v-container>
+  <fr-page title="Page not found">
+    <fr-stack align="start">
+      <fr-text>There's no page at {{ $route.fullPath }}.</fr-text>
+      <fr-btn :to="dashboardPath">Go to the dashboard</fr-btn>
+    </fr-stack>
+  </fr-page>
 </template>
 
 <script>
+import { FrBtn, FrPage, FrStack, FrText } from "@feral-auth/vue-components";
 import { views } from "@/utils/constants";
 
 export default {
   name: 'NotFoundPage',
+
+  components: { FrBtn, FrPage, FrStack, FrText },
 
   data: () => ({
     dashboardPath: views.dashboard.path,
