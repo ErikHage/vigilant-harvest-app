@@ -121,7 +121,7 @@ export function createActivityScheduleDetailsPageDriver(page, serviceCalls) {
 
         /** Edits the item whose notes were `notes` to be `item`, through its pencil, and saves. */
         async editItem(notes, item) {
-            await openDialog('Edit Activity Schedule Item', itemRow(notes).locator('.v-btn', { has: page.locator('.mdi-pencil') }));
+            await openDialog('Edit Activity Schedule Item', itemRow(notes).getByRole('button', { name: 'Edit item', exact: true }));
             await chooseOption(page, dialog.getByRole('combobox', { name: 'Subcategory' }), item.subType);
             await dialog.getByRole('textbox', { name: 'Notes' }).fill(item.notes);
             await dialog.getByRole('button', { name: 'Save' }).click();
@@ -145,7 +145,7 @@ export function createActivityScheduleDetailsPageDriver(page, serviceCalls) {
         async deleteItem({ notes }) {
             const what = `deleting the schedule item ${notes}`;
 
-            await openDialog('Delete Schedule Item', itemRow(notes).locator('.v-btn', { has: page.locator('.mdi-delete') }));
+            await openDialog('Delete Schedule Item', itemRow(notes).getByRole('button', { name: 'Delete item', exact: true }));
             await dialog.getByLabel('I want to delete this item').check();
             await dialog.getByRole('button', { name: 'Delete' }).click();
             await expectHidden(dialog, what);

@@ -1,7 +1,8 @@
 import { flushPromises } from '@vue/test-utils';
+import { FrListItem } from '@feral-auth/vue-components';
 import { httpError } from '../../../../helpers/http-errors';
 import { mountWithPlugins } from '../../../../helpers/mount';
-import { buttonLabelled } from '../../../../helpers/fields';
+import { buttonLabelled, inputLabelled } from '../../../../helpers/fields';
 import { dialogTitled } from '../../../../helpers/dialogs';
 import { isOpen, press } from '../../../../helpers/action-dialogs';
 import { aScheduleItem } from '../../../../helpers/schedules';
@@ -16,29 +17,27 @@ function mountDialog({ errorHandler, ...props } = {}) {
     });
 }
 
-// Its button is a bare bin icon, with no text
+// Its button is a bare bin icon, named Delete item
 async function open(wrapper) {
-    await wrapper.find('.v-btn .mdi-delete').trigger('click');
+    await buttonLabelled(wrapper, 'Delete item').trigger('click');
     await flushPromises();
     return dialogTitled('Delete Schedule Item');
 }
 
-const details = dialog => dialog.findAll('.v-list-item').map(item => [
-    item.find('.v-list-item-title').text(),
-    item.find('.v-list-item-subtitle').text(),
-]);
+const details = wrapper => wrapper.findAllComponents(FrListItem).map(item => [item.props('title'), item.props('subtitle')]);
 
 async function confirm(dialog) {
-    await dialog.find('.v-switch input').setValue(true);
+    await inputLabelled(dialog, 'I want to delete this item').setValue(true);
     await flushPromises();
 }
 
 describe('DeleteScheduleItemDialog', () => {
     // The page shows the rule as text; here it's shown as stored
     it('shows the item: its activity, subcategory, rule, dates and notes', async () => {
-        const dialog = await open(mountDialog());
+        const wrapper = mountDialog();
+        await open(wrapper);
 
-        expect(details(dialog)).toEqual([
+        expect(details(wrapper)).toEqual([
             ['Activity type', 'Fertilize'],
             ['Subcategory', 'Blood Meal'],
             ['Recurrence', 'every 2 weeks'],
@@ -48,10 +47,11 @@ describe('DeleteScheduleItemDialog', () => {
     });
 
     it('leaves out a subcategory and notes the item has none of', async () => {
-        const dialog = await open(mountDialog({ scheduleItem: aScheduleItem({ subType: null, notes: null, endDate: '05-01' }) }));
+        const wrapper = mountDialog({ scheduleItem: aScheduleItem({ subType: null, notes: null, endDate: '05-01' }) });
+        await open(wrapper);
 
-        expect(details(dialog).map(([title]) => title)).toEqual(['Activity type', 'Recurrence', 'Date(s)']);
-        expect(details(dialog)[2][1]).toBe('May 1');
+        expect(details(wrapper).map(([title]) => title)).toEqual(['Activity type', 'Recurrence', 'Date(s)']);
+        expect(details(wrapper)[2][1]).toBe('May 1');
     });
 
     it('enables Delete only once confirmed', async () => {

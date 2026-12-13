@@ -1,55 +1,45 @@
 <template>
-  <v-dialog max-width="500px" persistent>
-    <template #activator="{ props }">
-      <v-btn v-bind="props" color="error" size="small">
-        <v-icon>mdi-delete</v-icon>
-      </v-btn>
+  <fr-dialog
+      v-model="show"
+      title="Delete Schedule Item"
+      size="small"
+      persistent
+      confirm-text="Delete"
+      confirm-color="danger"
+      :confirm-disabled="!confirmed"
+      @confirm="handleDelete"
+      @cancel="handleCancel">
+    <template #activator>
+      <fr-icon-btn icon="mdi-delete" label="Delete item" color="danger" @click="show = true"/>
     </template>
 
-    <template #default="{ isActive }">
-      <v-card>
-        <v-card-title>
-          <span class="headline">Delete Schedule Item</span>
-        </v-card-title>
+    <fr-stack>
+      <fr-alert v-if="saveError" color="danger" :text="saveError"/>
+      <fr-list>
+        <fr-list-item title="Activity type" :subtitle="scheduleItem.activityType"/>
+        <fr-list-item v-if="scheduleItem.subType" title="Subcategory" :subtitle="scheduleItem.subType"/>
+        <fr-list-item title="Recurrence" :subtitle="recurrenceText(scheduleItem.recurrenceRule)"/>
+        <fr-list-item title="Date(s)" :subtitle="getDateRange(scheduleItem)"/>
+        <fr-list-item v-if="scheduleItem.notes" title="Notes" :subtitle="scheduleItem.notes"/>
+      </fr-list>
 
-        <v-card-text>
-          <v-alert v-if="saveError" type="error" density="compact" class="mb-4">{{ saveError }}</v-alert>
-          <v-list density="compact" lines="two">
-            <v-list-item title="Activity type" :subtitle="scheduleItem.activityType" />
-            <v-list-item v-if="scheduleItem.subType" title="Subcategory" :subtitle="scheduleItem.subType" />
-            <v-list-item title="Recurrence" :subtitle="recurrenceText(scheduleItem.recurrenceRule)" />
-            <v-list-item title="Date(s)" :subtitle="getDateRange(scheduleItem)" />
-            <v-list-item v-if="scheduleItem.notes" title="Notes" :subtitle="scheduleItem.notes" />
-          </v-list>
+      <fr-divider/>
 
-          <v-divider class="my-3" />
-
-          <v-switch
-              v-model="confirmed"
-              color="error"
-              label="I want to delete this item"
-              hide-details
-              density="compact"
-          />
-        </v-card-text>
-
-        <v-card-actions>
-          <v-spacer />
-          <v-btn text @click="handleCancel(isActive)">Cancel</v-btn>
-          <v-btn color="error" text :disabled="!confirmed" @click="handleDelete(isActive)">Delete</v-btn>
-        </v-card-actions>
-      </v-card>
-    </template>
-  </v-dialog>
+      <fr-toggle-switch v-model="confirmed" label="I want to delete this item"/>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrAlert, FrDialog, FrDivider, FrIconBtn, FrList, FrListItem, FrStack, FrToggleSwitch } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 import scheduling from "@/utils/scheduling";
 import { RRule } from 'rrule';
 
 export default {
   name: 'DeleteScheduleItemDialog',
+
+  components: { FrAlert, FrDialog, FrDivider, FrIconBtn, FrList, FrListItem, FrStack, FrToggleSwitch },
 
   props: {
     scheduleItem: {
@@ -64,13 +54,14 @@ export default {
 
   data() {
     return {
+      show: false,
       saveError: '',
       confirmed: false,
     };
   },
 
   methods: {
-    async handleDelete(isActive) {
+    async handleDelete() {
       this.saveError = '';
       try {
         await this.onSubmit(this.scheduleItem.entryId);
@@ -78,13 +69,13 @@ export default {
         this.saveError = saveFailureMessage(err, "Couldn't delete. Try again.");
         return;
       }
-      isActive.value = false;
+      this.show = false;
       this.confirmed = false;
     },
 
-    handleCancel(isActive) {
+    handleCancel() {
       this.saveError = '';
-      isActive.value = false;
+      this.show = false;
       this.confirmed = false;
     },
 

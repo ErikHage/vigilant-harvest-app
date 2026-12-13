@@ -1,111 +1,78 @@
 <template>
-  <v-dialog max-width="500px" persistent>
-    <template #activator="{ props }">
-      <v-btn v-bind="props" color="primary" size="small">
-        <v-icon>mdi-pencil</v-icon>
-      </v-btn>
+  <fr-dialog
+      v-model="show"
+      title="Edit Activity Schedule Item"
+      size="medium"
+      persistent
+      confirm-text="Save"
+      :confirm-disabled="isUpdateDisabled"
+      @confirm="handleUpdateItem"
+      @cancel="handleOnCancel">
+    <template #activator>
+      <fr-icon-btn icon="mdi-pencil" label="Edit item" @click="show = true"/>
     </template>
 
-    <template #default="{ isActive }">
-      <v-card>
-        <v-card-title>
-          <span class="headline">Edit Activity Schedule Item</span>
-        </v-card-title>
-        <v-card-text>
-          <v-alert v-if="saveError" type="error" density="compact" class="mb-4">{{ saveError }}</v-alert>
-          <v-form ref="scheduleForm">
-            <v-select
-                v-model="form.activityType"
-                :items="activityTypes"
-                item-title="name"
-                item-value="id"
-                label="Activity Type"
-                density="compact"
-                variant="solo"
-                return-object
-                @update:model-value="clearSubtype"
-            ></v-select>
+    <fr-stack>
+      <fr-alert v-if="saveError" color="danger" :text="saveError"/>
+      <fr-select
+          v-model="form.activityType"
+          :options="activityTypes"
+          option-label="name"
+          option-value="id"
+          label="Activity Type"
+          return-object
+          @update:model-value="clearSubtype"/>
+      <fr-select
+          v-model="form.subType"
+          :options="activitySubTypes"
+          option-label="name"
+          option-value="id"
+          label="Subcategory"
+          :disabled="form.activityType == null"
+          return-object/>
+      <fr-select
+          v-model="form.frequency"
+          :options="frequencies"
+          label="Frequency"/>
+      <fr-text-field
+          v-model.number="form.interval"
+          type="number"
+          label="Interval"/>
 
-            <v-select
-                v-model="form.subType"
-                :items="activitySubTypes"
-                item-title="name"
-                item-value="id"
-                label="Subcategory"
-                density="compact"
-                variant="solo"
-                :disabled="form.activityType == null"
-                return-object
-            ></v-select>
+      <fr-text variant="subtitle2">Start Date</fr-text>
+      <month-day-select
+          v-model="form.startDate"
+          month-label="Month"
+          day-label="Day"/>
+      <fr-select
+          v-model="form.startDateYearOffset"
+          :options="yearOffsets"
+          option-label="label"
+          option-value="value"
+          label="Year Offset"/>
 
-            <v-select
-                v-model="form.frequency"
-                :items="frequencies"
-                label="Frequency"
-                density="compact"
-                variant="solo"
-            ></v-select>
+      <fr-text variant="subtitle2">End Date</fr-text>
+      <month-day-select
+          v-model="form.endDate"
+          month-label="Month"
+          day-label="Day"/>
+      <fr-select
+          v-model="form.endDateYearOffset"
+          :options="yearOffsets"
+          option-label="label"
+          option-value="value"
+          label="Year Offset"/>
 
-            <v-text-field
-                v-model.number="form.interval"
-                type="number"
-                label="Interval"
-                variant="solo"
-                density="compact"/>
-
-            <p>Start Date</p>
-            <month-day-select
-                v-model="form.startDate"
-                month-label="Month"
-                day-label="Day"/>
-            <v-select
-                v-model="form.startDateYearOffset"
-                :items="yearOffsets"
-                item-title="label"
-                item-value="value"
-                label="Year Offset"
-                density="compact"
-                variant="solo"/>
-
-            <p>End Date</p>
-            <month-day-select
-                v-model="form.endDate"
-                class="pt-4"
-                month-label="Month"
-                day-label="Day"/>
-            <v-select
-                v-model="form.endDateYearOffset"
-                :items="yearOffsets"
-                item-title="label"
-                item-value="value"
-                label="Year Offset"
-                density="compact"
-                variant="solo"/>
-
-            <v-textarea
-                v-model="form.notes"
-                class="pt-4"
-                label="Notes"
-                density="compact"
-                variant="solo"
-                required
-            ></v-textarea>
-          </v-form>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn color="error" text @click="handleOnCancel(isActive)">Cancel</v-btn>
-          <v-btn color="primary" text :disabled="isUpdateDisabled" @click="handleUpdateItem(isActive)">Save</v-btn>
-        </v-card-actions>
-      </v-card>
-    </template>
-  </v-dialog>
+      <fr-textarea v-model="form.notes" label="Notes"/>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
 import { saveFailureMessage } from '@/utils/save-failures';
 import scheduling from '@/utils/scheduling';
 import { RRule } from 'rrule';
+import { FrAlert, FrDialog, FrIconBtn, FrSelect, FrStack, FrText, FrTextField, FrTextarea } from "@feral-auth/vue-components";
 import MonthDaySelect from "@/components/utils/MonthDaySelect.vue";
 import { isWholeNumber } from '@/utils/form-rules';
 
@@ -113,6 +80,7 @@ export default {
   name: "EditScheduleItemDialog",
 
   components: {
+    FrAlert, FrDialog, FrIconBtn, FrSelect, FrStack, FrText, FrTextField, FrTextarea,
     MonthDaySelect,
   },
 
@@ -133,6 +101,7 @@ export default {
 
   data() {
     return {
+      show: false,
       saveError: '',
       form: {
         entryId: null,
@@ -199,7 +168,7 @@ export default {
       this.form.subType = null;
     },
 
-    async handleUpdateItem(isActive) {
+    async handleUpdateItem() {
       this.saveError = '';
       try {
         await this.onSubmit({
@@ -217,14 +186,14 @@ export default {
         this.saveError = saveFailureMessage(err);
         return;
       }
-      isActive.value = false;
+      this.show = false;
     },
 
     // back to the item, so the next open doesn't show a cancelled edit
-    handleOnCancel(isActive) {
+    handleOnCancel() {
       this.saveError = '';
       this.resetForm(this.scheduleItem);
-      isActive.value = false;
+      this.show = false;
     },
 
     toRecurrenceRuleString(frequency, interval) {

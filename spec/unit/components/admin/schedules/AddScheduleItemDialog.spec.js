@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { apiError, serviceErrorBody } from '../../../../helpers/http-errors';
-import { VSelect } from 'vuetify/components';
+import { FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../../helpers/mount';
 import { buttonLabelled, inputLabelled } from '../../../../helpers/fields';
 import { dialogTitled } from '../../../../helpers/dialogs';
@@ -21,7 +21,7 @@ function mountDialog({ errorHandler, ...props } = {}) {
 const open = wrapper => openAction(wrapper, 'Add Item', 'Add Activity Schedule Item');
 const dialog = () => dialogTitled('Add Activity Schedule Item');
 
-const selects = (wrapper, label) => wrapper.findAllComponents(VSelect).filter(s => s.props('label') === label);
+const selects = (wrapper, label) => wrapper.findAllComponents(FrSelect).filter(s => s.props('label') === label);
 const select = (wrapper, label) => selects(wrapper, label)[0];
 
 async function choose(component, value) {
@@ -55,12 +55,12 @@ describe('AddScheduleItemDialog', () => {
         const wrapper = mountDialog();
         await open(wrapper);
 
-        expect(select(wrapper, 'Activity Type').props('items')).toEqual(activityTypes);
+        expect(select(wrapper, 'Activity Type').props('options')).toEqual(activityTypes);
         expect(select(wrapper, 'Subcategory').props('disabled')).toBe(true);
-        expect(select(wrapper, 'Frequency').props('items')).toEqual(['yearly', 'monthly', 'weekly', 'daily', 'hourly']);
+        expect(select(wrapper, 'Frequency').props('options')).toEqual(['yearly', 'monthly', 'weekly', 'daily', 'hourly']);
         expect(inputLabelled(dialog(), 'Interval').element.value).toBe('1');
         expect(selects(wrapper, 'Year Offset').map(s => s.props('modelValue'))).toEqual([0, 0]);
-        expect(selects(wrapper, 'Year Offset')[0].props('items').map(i => i.label)).toEqual(['previous', 'current', 'next']);
+        expect(selects(wrapper, 'Year Offset')[0].props('options').map(i => i.label)).toEqual(['previous', 'current', 'next']);
         expect(createDisabled()).toBe(true);
     });
 
@@ -75,7 +75,7 @@ describe('AddScheduleItemDialog', () => {
         await choose(select(wrapper, 'Activity Type'), activityTypes[1]);
 
         expect(select(wrapper, 'Subcategory').props('modelValue')).toBeNull();
-        expect(select(wrapper, 'Subcategory').props('items')).toEqual(activityTypes[1].subTypes);
+        expect(select(wrapper, 'Subcategory').props('options')).toEqual(activityTypes[1].subTypes);
     });
 
     it('enables Create once every field is given', async () => {

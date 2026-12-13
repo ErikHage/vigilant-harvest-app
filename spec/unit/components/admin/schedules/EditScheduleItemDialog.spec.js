@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { apiError, serviceErrorBody } from '../../../../helpers/http-errors';
-import { VSelect } from 'vuetify/components';
+import { FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../../helpers/mount';
 import { buttonLabelled, inputLabelled } from '../../../../helpers/fields';
 import { dialogTitled } from '../../../../helpers/dialogs';
@@ -18,15 +18,15 @@ function mountDialog({ errorHandler, ...props } = {}) {
     });
 }
 
-// Its button is a bare pencil icon, with no text
+// Its button is a bare pencil icon, named Edit item
 async function open(wrapper) {
-    await wrapper.find('.v-btn .mdi-pencil').trigger('click');
+    await buttonLabelled(wrapper, 'Edit item').trigger('click');
     await flushPromises();
     return dialogTitled('Edit Activity Schedule Item');
 }
 
 const dialog = () => dialogTitled('Edit Activity Schedule Item');
-const selects = (wrapper, label) => wrapper.findAllComponents(VSelect).filter(s => s.props('label') === label);
+const selects = (wrapper, label) => wrapper.findAllComponents(FrSelect).filter(s => s.props('label') === label);
 const select = (wrapper, label) => selects(wrapper, label)[0];
 
 // What the form holds: type and subtype by name, frequency, interval, the
