@@ -1,4 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
+// The picker is a v-date-picker still, from the gap list: the library has no one-date picker
 import { VDatePicker } from 'vuetify/components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { buttonLabelled } from '../../../helpers/fields';

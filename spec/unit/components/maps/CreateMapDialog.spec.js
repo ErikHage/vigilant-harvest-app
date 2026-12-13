@@ -64,6 +64,7 @@ describe('CreateMapDialog', () => {
 
         await fillIn(dialog);
 
+        // Vuetify's class: an Fr* field's hint has no fr-* class
         expect(fieldLabelled(dialog, 'Length (inches)').find('.v-messages').text()).toBe(`12' 6", west to east`);
         expect(fieldLabelled(dialog, 'Width (inches)').find('.v-messages').text()).toBe("3', north to south");
     });
@@ -103,7 +104,7 @@ describe('CreateMapDialog', () => {
 
         expect(isOpen()).toBe(true);
         const still = dialogTitled('Create Map');
-        expect(still.find('.v-alert').text()).toBe('A map called "Side yard" already exists');
+        expect(still.find('.fr-alert').text()).toBe('A map called "Side yard" already exists');
         expect(fieldLabelled(still, 'Name').find('input').element.value).toBe('Side yard');
     });
 
@@ -114,7 +115,7 @@ describe('CreateMapDialog', () => {
 
         await press(dialog, 'Create');
 
-        expect(dialogTitled('Create Map').find('.v-alert').text()).toBe("Couldn't save. Try again.");
+        expect(dialogTitled('Create Map').find('.fr-alert').text()).toBe("Couldn't save. Try again.");
     });
 
     it('shows Create loading while the save is in flight', async () => {

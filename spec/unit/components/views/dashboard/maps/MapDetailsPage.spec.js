@@ -100,7 +100,7 @@ describe('MapDetailsPage', () => {
     it('shows a spinner while the map loads', async () => {
         const { wrapper } = await mountPage({ state: { map: null, loading: true } });
 
-        expect(wrapper.find('.v-progress-circular').exists()).toBe(true);
+        expect(wrapper.find('.fr-spinner').exists()).toBe(true);
     });
 
     it('deletes the map once confirmed, then goes back to the list', async () => {

@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { httpError } from '../../../../../helpers/http-errors';
+// The picker is a v-date-picker still, from the gap list: the library has no one-date picker
 import { VDatePicker } from 'vuetify/components';
 import { FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../../../helpers/mount';
@@ -40,7 +41,8 @@ async function choose(wrapper, label, value) {
 
 // Picks a date through the dialog's own date picker, as a user would
 async function pickDate(wrapper, dialog, date) {
-    await dialog.find('.v-btn .mdi-calendar').trigger('click');
+    // the calendar button, named for the date it sets
+    await buttonLabelled(dialog, 'Entry Date').trigger('click');
     await flushPromises();
     if (date) {
         wrapper.findComponent(VDatePicker).vm.$emit('update:modelValue', date);

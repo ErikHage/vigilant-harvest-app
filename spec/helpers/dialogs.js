@@ -15,17 +15,12 @@ function openDialogs() {
 }
 
 // A dialog's title: the element its aria-labelledby names, as FrDialog sets
-// it, less the subtitle, which FrDialog puts in that element too. A raw
-// v-dialog names nothing, so its card's title stands in, until the last one
-// is an FrDialog
+// it, less the subtitle, which FrDialog puts in that element too. The title
+// is Vuetify's card title, with no fr-* class of its own
 function nameOf(dialog) {
     const labelledBy = dialog.attributes('aria-labelledby');
     const label = labelledBy ? document.getElementById(labelledBy) : null;
-    if (label) {
-        return (label.querySelector('.v-card-title') ?? label).textContent.trim();
-    }
-    const cardTitle = dialog.find('.v-card-title');
-    return cardTitle.exists() ? cardTitle.text() : '';
+    return label ? (label.querySelector('.v-card-title') ?? label).textContent.trim() : '';
 }
 
 // The open dialog whose title is `title`, or undefined

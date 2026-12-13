@@ -204,6 +204,7 @@ describe('AddPlantingYearPage', () => {
         const { wrapper } = mounted = await mountPage();
         await pickDate(wrapper, 'Set Last Frost Date', new Date(2027, 4, 10));
 
+        // a v-text-field still, from the gap list: FrTextField has no click
         await fieldLabelled(wrapper, 'Last Frost Date').find('.v-field').trigger('click');
         await flushPromises();
 

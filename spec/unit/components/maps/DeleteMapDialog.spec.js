@@ -73,7 +73,7 @@ describe('DeleteMapDialog', () => {
         await press(dialog, 'Delete');
 
         expect(isOpen()).toBe(true);
-        expect(dialogTitled('Delete Map').find('.v-alert').text()).toBe('The map is in use');
+        expect(dialogTitled('Delete Map').find('.fr-alert').text()).toBe('The map is in use');
     });
 
     it('says nothing was deleted when the delete fails otherwise', async () => {
@@ -82,7 +82,7 @@ describe('DeleteMapDialog', () => {
 
         await press(dialog, 'Delete');
 
-        expect(dialogTitled('Delete Map').find('.v-alert').text()).toBe("Couldn't delete. Try again.");
+        expect(dialogTitled('Delete Map').find('.fr-alert').text()).toBe("Couldn't delete. Try again.");
     });
 
     it('shows Delete loading while the delete is in flight', async () => {

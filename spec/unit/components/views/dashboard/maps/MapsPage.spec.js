@@ -111,6 +111,7 @@ describe('MapsPage', () => {
         const { wrapper } = await mountPage({ state: { maps: many } });
 
         expect(rows(wrapper)).toHaveLength(12);
+        // Vuetify's class: FrDataTable gives its paging footer no fr-* class
         expect(wrapper.find('.v-data-table-footer').exists()).toBe(false);
         expect(count(wrapper)).toBe('12 of 12 maps');
     });

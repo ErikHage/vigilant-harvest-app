@@ -35,8 +35,8 @@ describe('DashboardPage', () => {
         const { wrapper } = await mountDashboard({ plantingYear: 2026, selectedPlantingYear: year2026 });
 
         expect(wrapper.text()).toContain('the page');
-        expect(wrapper.find('.v-navigation-drawer').exists()).toBe(false);
-        expect(wrapper.find('.v-container').exists()).toBe(false);
+        expect(wrapper.find('nav').exists()).toBe(false);
+        expect(wrapper.find('.fr-container').exists()).toBe(false);
     });
 
     it("shows the common store's load error", async () => {

@@ -60,6 +60,7 @@ export async function showOption(page, select, option) {
 // have passed
 async function settled(list) {
     await list.evaluate(element => new Promise(done => {
+        // Vuetify's class: the box around the listbox, which animates, has no fr-* class or role
         const content = element.closest('.v-overlay__content') ?? element;
         const animating = () => content.getAnimations({ subtree: true }).length > 0;
         const shape = () => `${element.scrollHeight}|${element.querySelectorAll('[role="option"]').length}|`

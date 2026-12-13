@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { httpError } from '../../../../../helpers/http-errors';
+// The picker is a v-date-picker still, from the gap list: the library has no one-date picker
 import { VDatePicker } from 'vuetify/components';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled } from '../../../../../helpers/fields';
@@ -24,7 +25,8 @@ const shownDate = dialog => dialog.find('.fr-inline .fr-text');
 
 // Picks a date through the dialog's own date picker, as a user would
 async function pickDate(wrapper, dialog, date) {
-    await dialog.find('.v-btn .mdi-calendar').trigger('click');
+    // the calendar button, named for the date it sets
+    await buttonLabelled(dialog, 'Entry Date').trigger('click');
     await flushPromises();
     if (date) {
         wrapper.findComponent(VDatePicker).vm.$emit('update:modelValue', date);
@@ -168,6 +170,6 @@ describe('AddJournalEntryDialog', () => {
 
         expect(isOpen()).toBe(true);
         expect(document.body.textContent).toContain("Couldn't save. Try again.");
-        expect(document.querySelector('.v-overlay--active textarea').value).toBe('Beans up.');
+        expect(dialogTitled('Record Journal Entry').find('textarea').element.value).toBe('Beans up.');
     });
 });

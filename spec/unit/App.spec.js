@@ -52,10 +52,12 @@ async function mountApp({ showAppBar = true, plantingYear = 2026, path = '/dashb
     return { wrapper, router, store: useAuthenticationStore(pinia), common: useCommonStore(pinia) };
 }
 
-// jsdom never finishes a snackbar's leave transition, so only the active ones count
+// jsdom never finishes a snackbar's leave transition, so only the active ones count. Vuetify's
+// classes: FrSnackbarQueue gives a toast's content no fr-* class, and only Vuetify's class tells
+// an active toast from a leaving one
 const activeToasts = () => [...document.querySelectorAll('.v-snackbar--active .v-snackbar__content')].map(toast => toast.textContent.trim());
 
-const drawerLinks = wrapper => wrapper.findAll('nav#app-nav .v-list-item').map(link => link.attributes('aria-label'));
+const drawerLinks = wrapper => wrapper.findAll('nav#app-nav .fr-app-navigation-drawer__item').map(link => link.attributes('aria-label'));
 
 describe('App', () => {
     beforeEach(() => {
@@ -153,11 +155,12 @@ describe('App', () => {
         it("shows the page's breadcrumbs in the toolbar: Garden and Plants, linked, then the plant", async () => {
             const plantsById = { 'p-1': { plantId: 'p-1', friendlyName: 'Big Thai Hot Pepper' } };
             const { wrapper } = await mountApp({ path: '/dashboard/plants/p-1/details', plants: { plantsById } });
-            const crumbs = wrapper.find('.v-app-bar .fr-breadcrumbs');
+            const crumbs = wrapper.find('header .fr-breadcrumbs');
 
+            // Vuetify's class: FrBreadcrumbs gives an item no fr-* class or role
             expect(crumbs.findAll('.v-breadcrumbs-item').map(item => item.text()))
                 .toEqual(['Garden', 'Plants', 'Big Thai Hot Pepper']);
-            expect(crumbs.findAll('a.v-breadcrumbs-item--link').map(link => link.attributes('href')))
+            expect(crumbs.findAll('a').map(link => link.attributes('href')))
                 .toEqual(['/dashboard/garden', '/dashboard/plants']);
         });
 
@@ -177,7 +180,7 @@ describe('App', () => {
 
         it("highlights only the page's link, not Dashboard as well", async () => {
             const { wrapper } = await mountApp({ path: '/dashboard/plants/p-1/details' });
-            const highlighted = wrapper.findAll('nav#app-nav .v-list-item--active').map(link => link.attributes('aria-label'));
+            const highlighted = wrapper.findAll('nav#app-nav [aria-current="page"]').map(link => link.attributes('aria-label'));
 
             expect(highlighted).toEqual(['Plants']);
         });
@@ -203,7 +206,7 @@ describe('App', () => {
         it("shows the user's menu, under a placeholder name", async () => {
             const { wrapper } = await mountApp();
 
-            expect(wrapper.find('.v-app-bar button[aria-label="Account: Gardener"]').text()).toBe('G');
+            expect(wrapper.find('header button[aria-label="Account: Gardener"]').text()).toBe('G');
         });
 
         it('logs out from the menu, and goes to the login page', async () => {
@@ -211,7 +214,7 @@ describe('App', () => {
             await wrapper.find('button[aria-label="Account: Gardener"]').trigger('click');
             await flushPromises();
 
-            const logout = [...document.querySelectorAll('.fr-app-user-menu .v-list-item')]
+            const logout = [...document.querySelectorAll('.fr-app-user-menu [role="listitem"]')]
                 .find(item => item.textContent.includes('Logout'));
             logout.click();
             await flushPromises();
@@ -228,7 +231,7 @@ describe('App', () => {
             await wrapper.find('button[aria-label="Account: Gardener"]').trigger('click');
             await flushPromises();
 
-            [...document.querySelectorAll('.fr-app-user-menu .v-list-item')]
+            [...document.querySelectorAll('.fr-app-user-menu [role="listitem"]')]
                 .find(item => item.textContent.includes('Logout'))
                 .click();
             await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'));

@@ -3,7 +3,8 @@ import { DOMWrapper, flushPromises } from '@vue/test-utils';
 // The field labelled `label`, found as a reader finds it: by the <label>
 // whose `for` names its input. A v-text-field's label sits inside the field,
 // and an Fr* field's above it. A required field's label ends in a *.
-// Returns the Vuetify field around the input, where it listens for @input
+// Returns the Vuetify field around the input, where it listens for @input: by
+// Vuetify's class, as an Fr* field's root has no fr-* class of its own
 export function fieldLabelled(wrapper, label) {
     const input = wrapper.findAll('label[for]')
         .filter(each => each.text().replace(/\s*\*$/, '') === label)
