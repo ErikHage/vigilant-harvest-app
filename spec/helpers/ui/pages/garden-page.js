@@ -1,6 +1,6 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
-import { planting, quantity } from '../params';
+import { planting, quantity, typedQuantity } from '../params';
 import { routedPageSteps, shellComponents } from './routed-page';
 
 /** The garden page, which shows the chosen year's planted plantings by plot, in words. */
@@ -29,6 +29,46 @@ export function createGardenPage(world, driver) {
 
             await driver.enterHarvest(world.plantingNamed(params.planting), params.quantity);
             world.recordHarvest(params.planting, params.quantity);
+        },
+
+        /**
+         * Opens the page, with the service's answer for the plots held until
+         * `checkAddHarvestsWaitsForTheLoad`. No parameters.
+         */
+        async openWhileItLoads(...args) {
+            parseDslArgs(args, {});
+
+            await driver.openWhileItLoads();
+        },
+
+        /**
+         * After `openWhileItLoads`: Add Harvests isn't offered until the
+         * garden has loaded. Lets the load go. No parameters.
+         */
+        async checkAddHarvestsWaitsForTheLoad(...args) {
+            parseDslArgs(args, {});
+
+            await driver.addHarvestsWaitsForTheLoad();
+        },
+
+        /**
+         * Opens Add Harvests and types `typed` as the `planting`'s quantity,
+         * whole or not, without saving.
+         */
+        async startHarvest(...args) {
+            const params = parseDslArgs(args, { planting: planting(), typed: typedQuantity() });
+
+            await driver.startHarvest(world.plantingNamed(params.planting), params.typed);
+        },
+
+        /**
+         * The open Add Harvests dialog withholds Save, and says the
+         * `planting`'s quantity must be a whole number.
+         */
+        async checkSaveWaitsForAWholeNumber(...args) {
+            const params = parseDslArgs(args, { planting: planting() });
+
+            await driver.withholdsSaveForAFraction(world.plantingNamed(params.planting));
         },
 
         /** Confirms the harvests entered. No parameters. */

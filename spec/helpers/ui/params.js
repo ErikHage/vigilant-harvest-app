@@ -128,6 +128,9 @@ export const harvestType = () => optional();
 /** A harvest's quantity, a whole number. */
 export const quantity = () => required().asInteger();
 
+/** A harvest's quantity as typed, a whole number or not: `1.5`. */
+export const typedQuantity = () => required();
+
 /** A day of the month, as the date picker shows it. */
 export const day = () => required().asInteger();
 

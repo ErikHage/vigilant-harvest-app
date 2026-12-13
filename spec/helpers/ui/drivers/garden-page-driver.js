@@ -1,4 +1,4 @@
-import { expectCount, expectDisabled, expectHidden, expectText, expectVisible } from './assertions';
+import { expectCount, expectDisabled, expectEnabled, expectHidden, expectText, expectVisible } from './assertions';
 import { createRoutedPageDriver } from './routed-page-driver';
 import { chooseOption } from './select';
 
@@ -21,6 +21,22 @@ export function createGardenPageDriver(page, callControl) {
     // The entry dialog's date: a group labelled Harvest date, under its title
     const harvestDate = dialog.locator('.fr-field-group')
         .filter({ has: page.locator('label', { hasText: /^\s*Harvest date\s*$/ }) }).locator('p');
+    const addHarvests = main.getByRole('button', { name: 'Add Harvests' });
+    const save = dialog.getByRole('button', { name: 'Save' });
+    const harvestRow = name => dialog.locator('.harvest-row', { hasText: name });
+
+    // Opens Add Harvests, chooses the planting's plot, and types `typed` as its
+    // quantity. Returns the harvest date the dialog shows
+    async function typeQuantity({ plotName, name, harvestType }, typed, what) {
+        await addHarvests.click();
+        await expectVisible(dialog.getByText('Add Harvests', { exact: true }), what);
+        const date = (await harvestDate.textContent()).trim();
+        await chooseOption(page, dialog.getByRole('combobox', { name: 'Select Plot' }), plotName);
+        const row = harvestRow(name);
+        await expectText(row.getByRole('combobox', { name: 'Type', exact: true }).locator('xpath=..'), harvestType, what);
+        await row.getByRole('spinbutton', { name: 'Quantity' }).fill(String(typed));
+        return date;
+    }
 
     return {
         ...createRoutedPageDriver(page, {
@@ -56,20 +72,41 @@ export function createGardenPageDriver(page, callControl) {
          * saves, and checks the confirm dialog shows it. Doesn't confirm.
          * Returns the harvest date the dialog shows, as `toDateString()`.
          */
-        async enterHarvest({ plotName, name, harvestType }, quantity) {
+        async enterHarvest(planting, quantity) {
+            const { name, harvestType } = planting;
             const what = `entering a harvest of ${name}`;
 
-            await main.getByRole('button', { name: 'Add Harvests' }).click();
-            await expectVisible(dialog.getByText('Add Harvests', { exact: true }), what);
-            const date = (await harvestDate.textContent()).trim();
-            await chooseOption(page, dialog.getByRole('combobox', { name: 'Select Plot' }), plotName);
-            const row = dialog.locator('.harvest-row', { hasText: name });
-            await expectText(row.getByRole('combobox', { name: 'Type', exact: true }).locator('xpath=..'), harvestType, what);
-            await row.getByRole('spinbutton', { name: 'Quantity' }).fill(String(quantity));
-            await dialog.getByRole('button', { name: 'Save' }).click();
+            const date = await typeQuantity(planting, quantity, what);
+            await save.click();
             await expectVisible(confirmDialog.getByText(`Confirm Harvests [${date}]`, { exact: true }), what);
             await expectText(confirmDialog.locator('.fr-chip'), [`+${harvestShown(quantity, harvestType)}`], what);
             return date;
+        },
+
+        /** Opens Add Harvests and types `typed` as the planting's quantity. Doesn't save. */
+        async startHarvest(planting, typed) {
+            await typeQuantity(planting, typed, `starting a harvest of ${planting.name}`);
+        },
+
+        /** The open Add Harvests dialog withholds Save, and says the planting's quantity must be a whole number. */
+        async withholdsSaveForAFraction({ name }) {
+            const what = `the Add Harvests dialog, with a fraction for ${name}`;
+
+            await expectDisabled(save, what);
+            await expectVisible(harvestRow(name).getByText('A whole number', { exact: true }), what);
+        },
+
+        /** Opens the page, with the service's answer for the plots held until `addHarvestsWaitsForTheLoad`. */
+        async openWhileItLoads() {
+            await callControl.hold('GET', /^\/plots$/);
+            await this.open();
+        },
+
+        /** While the plots load, Add Harvests is withheld; once they're let go, it's offered. */
+        async addHarvestsWaitsForTheLoad() {
+            await expectDisabled(addHarvests, 'Add Harvests, while the garden loads');
+            callControl.release();
+            await expectEnabled(addHarvests, 'Add Harvests, once the garden has loaded');
         },
 
         /** Confirms the harvests, and waits for the dialog to close. */

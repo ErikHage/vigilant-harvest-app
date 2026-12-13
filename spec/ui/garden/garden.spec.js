@@ -37,6 +37,22 @@ test.describe('The garden', () => {
         await gardenPage.checkShowsPlanting('planting: early');
     });
 
+    test('offers Add Harvests only once the garden has loaded', async ({ gardenPage }) => {
+        await gardenPage.openWhileItLoads();
+        await gardenPage.checkIsShown();
+
+        await gardenPage.checkAddHarvestsWaitsForTheLoad();
+    });
+
+    test('takes a harvest in whole numbers only', async ({ gardenPage }) => {
+        await gardenPage.open();
+        await gardenPage.checkIsShown();
+
+        await gardenPage.startHarvest('planting: early', 'typed: 1.5');
+
+        await gardenPage.checkSaveWaitsForAWholeNumber('planting: early');
+    });
+
     test('saves harvests once, however often Confirm is pressed', async ({ gardenPage }) => {
         await gardenPage.open();
         await gardenPage.checkIsShown();
