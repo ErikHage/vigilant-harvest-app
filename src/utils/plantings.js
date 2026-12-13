@@ -14,20 +14,7 @@ const plantingStatuses = {
     retired: 'RETIRED',
 };
 
-const plantingStatusColorMap = {
-    [plantingStatuses.created]: 'info',
-    [plantingStatuses.started]: 'secondary',
-    [plantingStatuses.planted]: 'success',
-    [plantingStatuses.retired]: 'error',
-};
-
-function mapPlantingStatusToColor(status) {
-    return plantingStatusColorMap[status] ?? 'default';
-}
-
-// The same colours, in the library's names, for an Fr component: Vuetify's
-// secondary is the theme's teal, and its error the library's danger. The map
-// above stays for the Vuetify components until they move
+// Each status's colour, in the library's names, for an Fr component
 const plantingStatusToneMap = {
     [plantingStatuses.created]: 'info',
     [plantingStatuses.started]: 'teal',
@@ -108,7 +95,6 @@ export default {
     plantingActions,
     plantingStatuses,
     plantingStatusesList: Object.values(plantingStatuses),
-    mapPlantingStatusToColor,
     plantingStatusTone,
     describeHistoryComment,
 };

@@ -16,22 +16,6 @@ describe('plantingUtils', () => {
         expect(plantingUtils.plantingStatusesList).toEqual(['CREATED', 'STARTED', 'PLANTED', 'RETIRED']);
     });
 
-    describe('mapPlantingStatusToColor', () => {
-        it.each([
-            ['CREATED', 'info'],
-            ['STARTED', 'secondary'],
-            ['PLANTED', 'success'],
-            ['RETIRED', 'error'],
-        ])('maps %s to %s', (status, color) => {
-            expect(plantingUtils.mapPlantingStatusToColor(status)).toBe(color);
-        });
-
-        it('maps an unknown status to default', () => {
-            expect(plantingUtils.mapPlantingStatusToColor('UNKNOWN')).toBe('default');
-            expect(plantingUtils.mapPlantingStatusToColor(undefined)).toBe('default');
-        });
-    });
-
     describe('plantingStatusTone', () => {
         it.each([
             ['CREATED', 'info'],
