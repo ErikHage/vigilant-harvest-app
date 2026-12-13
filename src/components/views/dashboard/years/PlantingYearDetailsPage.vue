@@ -3,9 +3,10 @@
   <fr-page :title="plantingYear ? `Planting Year ${plantingYear.plantingYear}` : null">
     <load-errors :messages="loadErrors"/>
 
-    <fr-stack v-if="plantingYear">
-      <!-- each card only as wide as it needs; they wrap onto a line each on a phone -->
-      <fr-inline wrap align="start">
+    <!-- the two summaries stacked, as wide as the wider one, and the table beside them;
+         all three in one column on a narrow screen -->
+    <div v-if="plantingYear" class="year-layout">
+      <fr-stack class="summaries">
         <fr-card title="Key Dates" :heading-level="2" class="summary-card">
           <dl class="key-dates">
             <fr-text as="dt" variant="overline" muted>Last frost</fr-text>
@@ -27,7 +28,7 @@
             </fr-list-item>
           </fr-list>
         </fr-card>
-      </fr-inline>
+      </fr-stack>
 
       <fr-card title="Carried Forward" :heading-level="2" class="carried-card">
         <fr-table>
@@ -60,7 +61,7 @@
           </tbody>
         </fr-table>
       </fr-card>
-    </fr-stack>
+    </div>
   </fr-page>
 </template>
 
@@ -71,7 +72,7 @@ import dayjs from "dayjs";
 import plantingUtils from "@/utils/plantings";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import {
-  FrAvatar, FrBtn, FrCard, FrChip, FrInline, FrList, FrListItem, FrPage, FrStack, FrTable, FrText,
+  FrAvatar, FrBtn, FrCard, FrChip, FrList, FrListItem, FrPage, FrStack, FrTable, FrText,
 } from "@feral-auth/vue-components";
 
 export default {
@@ -79,7 +80,7 @@ export default {
 
   components: {
     LoadErrors,
-    FrAvatar, FrBtn, FrCard, FrChip, FrInline, FrList, FrListItem, FrPage, FrStack, FrTable, FrText,
+    FrAvatar, FrBtn, FrCard, FrChip, FrList, FrListItem, FrPage, FrStack, FrTable, FrText,
   },
 
   computed: {
@@ -187,16 +188,25 @@ export default {
 </script>
 
 <style scoped>
+.year-layout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px; /* FrStack's, between the summaries */
+}
+
 .summary-card {
   min-width: 260px;
 }
 
-/* on a phone, each card has a line of its own: fill it */
-@media (max-width: 599px) {
-  .summary-card {
-    flex: 1 1 100%;
+/* too narrow for the table beside the summaries: one column, each card full width */
+@media (max-width: 959px) {
+  .year-layout {
+    grid-template-columns: minmax(0, 1fr);
   }
+}
 
+@media (max-width: 599px) {
   /* half the cells' padding, so the three columns fit */
   .carried-card :deep(th),
   .carried-card :deep(td) {
