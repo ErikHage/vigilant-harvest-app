@@ -66,8 +66,10 @@ describe('PlantingYearDetailsPage', () => {
 
         expect(wrapper.find('h1').text()).toBe('Planting Year 2026');
         expect(wrapper.findAll('h2').map(title => title.text()))
-            .toEqual(['Last Frost Date', 'Target Planting Date', 'Planting Status']);
-        expect(wrapper.findAll('.date').map(date => date.text())).toEqual(['May 1', 'May 17']);
+            .toEqual(['Key Dates', 'Planting Status']);
+        expect(wrapper.findAll('.key-dates dt').map(label => label.text())).toEqual(['Last frost', 'Target planting']);
+        expect(wrapper.find('.last-frost').text()).toBe('May 1');
+        expect(wrapper.find('.target-planting').text()).toBe('May 17');
     });
 
     // Not the store's list, nor the year's details, which the service fills
@@ -76,10 +78,10 @@ describe('PlantingYearDetailsPage', () => {
         const { wrapper } = await mountPage();
 
         expect(statusRows(wrapper)).toEqual([
-            ['Created Plantings', '0'],
-            ['Started Plantings', '1'],
-            ['Planted Plantings', '2'],
-            ['Retired Plantings', '1'],
+            ['Created', '0'],
+            ['Started', '1'],
+            ['Planted', '2'],
+            ['Retired', '1'],
         ]);
     });
 

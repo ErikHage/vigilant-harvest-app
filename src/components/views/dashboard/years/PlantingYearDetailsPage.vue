@@ -4,28 +4,30 @@
     <load-errors :messages="loadErrors"/>
 
     <fr-stack v-if="plantingYear">
-      <!-- side by side, as before, stacking on a narrow screen -->
-      <fr-grid :max-columns="2" :min-item-width="360">
-        <fr-card title="Last Frost Date" :heading-level="2">
-          <fr-text variant="h5" as="p" class="date">{{ formatDateString(plantingYear.lastFrostDate) }}</fr-text>
+      <!-- each card only as wide as it needs; they wrap onto a line each on a phone -->
+      <fr-inline wrap align="start">
+        <fr-card title="Key Dates" :heading-level="2" class="summary-card">
+          <dl class="key-dates">
+            <fr-text as="dt" variant="overline" muted>Last frost</fr-text>
+            <fr-text as="dd" class="date last-frost">{{ formatDateString(plantingYear.lastFrostDate) }}</fr-text>
+            <fr-text as="dt" variant="overline" muted>Target planting</fr-text>
+            <fr-text as="dd" class="date target-planting">{{ formatDateString(plantingYear.targetPlantingDate) }}</fr-text>
+          </dl>
         </fr-card>
-        <fr-card title="Target Planting Date" :heading-level="2">
-          <fr-text variant="h5" as="p" class="date">{{ formatDateString(plantingYear.targetPlantingDate) }}</fr-text>
-        </fr-card>
-      </fr-grid>
 
-      <fr-card title="Planting Status" :heading-level="2">
-        <fr-list>
-          <fr-list-item v-for="item in statusItems" :key="item.label" :title="item.label" class="status-row">
-            <template #prepend>
-              <fr-avatar :color="item.color" size="8"/>
-            </template>
-            <template #append>
-              <fr-text variant="h5" as="span" :color="item.color" class="count">{{ item.value }}</fr-text>
-            </template>
-          </fr-list-item>
-        </fr-list>
-      </fr-card>
+        <fr-card title="Planting Status" :heading-level="2" class="summary-card">
+          <fr-list>
+            <fr-list-item v-for="item in statusItems" :key="item.label" :title="item.label" class="status-row">
+              <template #prepend>
+                <fr-avatar :color="item.color" size="8"/>
+              </template>
+              <template #append>
+                <fr-text variant="h6" as="span" :color="item.color" class="count">{{ item.value }}</fr-text>
+              </template>
+            </fr-list-item>
+          </fr-list>
+        </fr-card>
+      </fr-inline>
     </fr-stack>
   </fr-page>
 </template>
@@ -36,7 +38,7 @@ import {usePlantingsStore, usePlantingYearsStore} from "@/store";
 import dayjs from "dayjs";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import {
-  FrAvatar, FrCard, FrGrid, FrList, FrListItem, FrPage, FrStack, FrText,
+  FrAvatar, FrCard, FrInline, FrList, FrListItem, FrPage, FrStack, FrText,
 } from "@feral-auth/vue-components";
 
 export default {
@@ -44,7 +46,7 @@ export default {
 
   components: {
     LoadErrors,
-    FrAvatar, FrCard, FrGrid, FrList, FrListItem, FrPage, FrStack, FrText,
+    FrAvatar, FrCard, FrInline, FrList, FrListItem, FrPage, FrStack, FrText,
   },
 
   computed: {
@@ -79,22 +81,22 @@ export default {
     statusItems() {
       return [
         {
-          label: 'Created Plantings',
+          label: 'Created',
           value: this.plantingsCounts["CREATED"] ?? 0,
           color: 'blue'
         },
         {
-          label: 'Started Plantings',
+          label: 'Started',
           value: this.plantingsCounts["STARTED"] ?? 0,
           color: 'orange'
         },
         {
-          label: 'Planted Plantings',
+          label: 'Planted',
           value: this.plantingsCounts["PLANTED"] ?? 0,
           color: 'green'
         },
         {
-          label: 'Retired Plantings',
+          label: 'Retired',
           value: this.plantingsCounts["RETIRED"] ?? 0,
           color: 'grey'
         }
@@ -130,3 +132,30 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.summary-card {
+  min-width: 260px;
+}
+
+/* on a phone, each card has a line of its own: fill it */
+@media (max-width: 599px) {
+  .summary-card {
+    flex: 1 1 100%;
+  }
+}
+
+/* each label beside its date */
+.key-dates {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 24px;
+  row-gap: 8px;
+  margin: 0;
+}
+
+.key-dates dd {
+  margin: 0;
+}
+</style>

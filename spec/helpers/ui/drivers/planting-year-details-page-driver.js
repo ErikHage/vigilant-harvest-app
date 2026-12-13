@@ -15,10 +15,12 @@ const statuses = ['CREATED', 'STARTED', 'PLANTED', 'RETIRED'];
 export function createPlantingYearDetailsPageDriver(page, serviceCalls, callControl) {
     const main = page.getByRole('main');
     const title = main.getByRole('heading', { level: 1 });
-    // Each date is in a card, under a heading that names it
-    const dateUnder = label => main.locator('.fr-card', {
-        has: page.getByRole('heading', { level: 2, name: label, exact: true }),
-    }).locator('.date');
+    // Both dates are in the Key Dates card, each beside its label
+    const keyDates = main.locator('.fr-card', {
+        has: page.getByRole('heading', { level: 2, name: 'Key Dates', exact: true }),
+    });
+    const lastFrost = keyDates.locator('.last-frost');
+    const targetPlanting = keyDates.locator('.target-planting');
     const counts = main.locator('.status-row');
 
     return {
@@ -37,8 +39,8 @@ export function createPlantingYearDetailsPageDriver(page, serviceCalls, callCont
         async showsYear({ plantingYear, lastFrostDate, targetPlantingDate }, byStatus) {
             const what = `the details of the planting year ${plantingYear}`;
 
-            await expectText(dateUnder('Last Frost Date'), shortDate(lastFrostDate), what);
-            await expectText(dateUnder('Target Planting Date'), shortDate(targetPlantingDate), what);
+            await expectText(lastFrost, shortDate(lastFrostDate), what);
+            await expectText(targetPlanting, shortDate(targetPlantingDate), what);
             await expectText(counts.locator('.count'), statuses.map(each => String(byStatus[each] ?? 0)), what);
         },
 
