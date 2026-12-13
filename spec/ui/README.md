@@ -143,7 +143,7 @@ The app restores a session from `localStorage`, so a reload stays signed on. Not
 What a test names is made up, and deleted afterwards.
 - `plotsPage.addPlot('plot: bed')` and `garden.hasPlot('plot: bed')` make a plot named `ui-bed-<random>`.
 - `garden.hasPlantingYear('year: spring')` makes a planting year from 8000 to 8999, picked at random from the worker's own slice of them: the years are split in 8, one slice for each worker running at once (`TEST_PARALLEL_INDEX`). Two workers picking the same year would fail one test with a 409, and its cleanup, which finds a year by number, would delete the other's journal and log entries.
-- Categories, subcategories, plants, schedules and maps are named `ui-<alias>-<random>` the same way, whether made on the page or through `garden`.
+- Categories, subcategories, plants, schedules and maps are named `ui-<alias>-<random>` the same way, whether made on the page or through `garden`. A made-up description starts with a name like that too, so a thing saved with its name in the wrong field still carries the prefix.
 - The world remembers each one under its alias *before* the step creates it, so a step that fails halfway is still cleaned up.
 - When the test ends, pass or fail, the world deletes everything it named, newest first, over the API, as the gardener, finding each by its unique name. It's best effort: what's gone is skipped, and a failure is a warning.
 - Newest first deletes a plant before its subcategory, and a subcategory before its category, which the service requires: it refuses to delete a category that has subcategories (409).
@@ -153,7 +153,7 @@ What a test names is made up, and deleted afterwards.
 - Plantings a step makes on the service's side are named too, before the step: each split, and the remainder the service splits off when fewer are planted out than were sown, `<name>(2 Remaining)`, as `planting: <alias>-remainder`.
 - It also ends the browser's own session in feral, since most tests never press Logout.
 
-**After the last test, a residue check fails the run** if anything with a `ui-` name, or a planting year from 8000 to 8999, is still there: plots, maps, plants, plantings, categories and subcategories, schedules, years. Harvests, journal and activity-log entries and schedule items hang off those. It throws from global teardown, which Playwright reports outside any test, and exits 1. (Setting `process.exitCode` there exits 0: Playwright sets its own.)
+**After the last test, a residue check fails the run** if anything with a `ui-` name, or a planting year from 8000 to 8999, is still there: plots, maps, plants, plantings, categories and subcategories, schedules, years. A map, plant or schedule whose description starts `ui-` counts too, whatever its name: cleanup finds a thing by its name, so one saved under the wrong name would otherwise be left behind unseen. Harvests, journal and activity-log entries and schedule items hang off those. It throws from global teardown, which Playwright reports outside any test, and exits 1. (Setting `process.exitCode` there exits 0: Playwright sets its own.)
 
 The service's acceptance suite uses `acc-` and 9000–9999, so neither suite's check flags the other's data.
 
@@ -169,10 +169,10 @@ DELETE FROM plantings WHERE planting_name LIKE 'ui-%' OR current_planting_year B
 DELETE FROM garden_journal WHERE planting_year BETWEEN 8000 AND 8999;
 DELETE FROM garden_activity_log WHERE planting_year BETWEEN 8000 AND 8999;
 DELETE FROM planting_years WHERE planting_year BETWEEN 8000 AND 8999;
-DELETE FROM plants WHERE friendly_name LIKE 'ui-%';
-DELETE FROM maps WHERE name LIKE 'ui-%';
+DELETE FROM plants WHERE friendly_name LIKE 'ui-%' OR plant_description LIKE 'ui-%';
+DELETE FROM maps WHERE name LIKE 'ui-%' OR description LIKE 'ui-%';
 DELETE FROM plots WHERE friendly_name LIKE 'ui-%';
-DELETE FROM activity_schedules WHERE name LIKE 'ui-%';
+DELETE FROM activity_schedules WHERE name LIKE 'ui-%' OR description LIKE 'ui-%';
 DELETE FROM plant_subcategories WHERE subcategory_name LIKE 'ui-%';
 DELETE FROM plant_categories WHERE category_name LIKE 'ui-%';
 

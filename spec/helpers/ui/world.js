@@ -317,6 +317,9 @@ export function createWorld(page) {
     }
 
     const madeUpName = alias => `${FIXTURE_PREFIX}${alias}-${suffix()}`;
+    // Made-up free text starts with a made-up name too, so a name saved from
+    // the wrong field still has the prefix, and the residue check finds it
+    const madeUpText = (alias, words) => `${madeUpName(alias)}: ${words}`;
 
     return {
         /** So a page object can be handed the driver it drives. */
@@ -366,7 +369,7 @@ export function createWorld(page) {
             remember('map', mapsByAlias, alias, {
                 name: madeUpName(alias),
                 formerNames: [],
-                description: 'Made up by the UI suite.',
+                description: madeUpText(alias, 'made up by the UI suite.'),
                 lengthInInches,
                 widthInInches,
                 layout,
@@ -400,7 +403,8 @@ export function createWorld(page) {
             const map = mapsByAlias.get(alias);
             map.formerNames.push(map.name);
             Object.assign(map, {
-                name: madeUpName(alias), description: 'Edited by the UI suite.', lengthInInches: 360, widthInInches: 240,
+                name: madeUpName(alias), description: madeUpText(alias, 'edited by the UI suite.'), lengthInInches: 360,
+                widthInInches: 240,
             });
             return this.mapNamed(alias);
         },
@@ -706,7 +710,7 @@ export function createWorld(page) {
                 subcategoryName,
                 lifespanType: 'Perennial',
                 tags,
-                description: 'Made up by the UI suite.\nOn two lines.',
+                description: madeUpText(alias, 'made up by the UI suite.\nOn two lines.'),
                 taxonomy: { family: 'Solanaceae', genus: 'Solanum', species: 'lycopersicum', cultivar: 'Brandywine' },
                 sowing: {
                     indoor: '6 weeks before last frost', direct: 'Not recommended', germinationDaysRange: '5-10',
@@ -780,7 +784,7 @@ export function createWorld(page) {
         /** As `newPlot`, for an activity schedule, with no items. */
         newSchedule(alias) {
             return remember('activitySchedule', schedulesByAlias, alias, {
-                name: madeUpName(alias), formerNames: [], description: 'Made up by the UI suite.',
+                name: madeUpName(alias), formerNames: [], description: madeUpText(alias, 'made up by the UI suite.'),
             });
         },
 
@@ -794,7 +798,7 @@ export function createWorld(page) {
             known(schedulesByAlias, alias, 'schedule', 'garden.hasSchedule');
             const schedule = schedulesByAlias.get(alias);
             schedule.formerNames.push(schedule.name);
-            Object.assign(schedule, { name: madeUpName(alias), description: 'Edited by the UI suite.' });
+            Object.assign(schedule, { name: madeUpName(alias), description: madeUpText(alias, 'edited by the UI suite.') });
             return copyOf(schedule);
         },
 

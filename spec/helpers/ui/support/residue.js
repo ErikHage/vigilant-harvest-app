@@ -13,6 +13,9 @@ export const FIXTURE_YEARS = { min: 8000, max: 8999 };
 
 const isFixtureName = name => typeof name === 'string' && name.startsWith(FIXTURE_PREFIX);
 const isFixtureYear = year => year >= FIXTURE_YEARS.min && year <= FIXTURE_YEARS.max;
+// Made-up descriptions start with the prefix too: a thing saved with its
+// fields mixed up, its name not the suite's, is still the suite's
+const isFixture = (name, description) => isFixtureName(name) || isFixtureName(description);
 
 /**
  * Each kind of thing the suite can leave behind, and how to see it in its
@@ -27,11 +30,12 @@ const kinds = [
     },
     {
         what: 'map', list: listMaps,
-        leftovers: maps => maps.filter(map => isFixtureName(map.name)).map(map => map.name),
+        leftovers: maps => maps.filter(map => isFixture(map.name, map.description)).map(map => map.name),
     },
     {
         what: 'plant', list: listPlants,
-        leftovers: plants => plants.filter(plant => isFixtureName(plant.friendlyName)).map(plant => plant.friendlyName),
+        leftovers: plants => plants.filter(plant => isFixture(plant.friendlyName, plant.description))
+            .map(plant => plant.friendlyName),
     },
     {
         what: 'planting', list: listPlantings,
@@ -50,7 +54,8 @@ const kinds = [
     },
     {
         what: 'activity schedule', list: listActivitySchedules,
-        leftovers: schedules => schedules.filter(schedule => isFixtureName(schedule.name)).map(schedule => schedule.name),
+        leftovers: schedules => schedules.filter(schedule => isFixture(schedule.name, schedule.description))
+            .map(schedule => schedule.name),
     },
     {
         what: 'planting year', list: listPlantingYears,
