@@ -88,6 +88,8 @@ describe('PlantEditPage', () => {
             const { wrapper } = await mountPage();
 
             expect(wrapper.find('h1').text()).toBe('Provider bush bean');
+            // the page's own subtitle, under its title: the library's test hook
+            expect(wrapper.find('.fr-page-title__subtitle').text()).toBe('Legumes');
             expect(inputLabelled(wrapper, 'Id').element.value).toBe('plant-1');
             expect(inputLabelled(wrapper, 'Created At').element.value)
                 .toBe(new Date('2026-03-01T13:00:00.000Z').toLocaleString());

@@ -1,5 +1,5 @@
 <template>
-  <fr-page :title="plant?.friendlyName">
+  <fr-page :title="plant?.friendlyName" :subtitle="plant ? `${plant.category} / ${plant.subcategory}` : undefined">
     <!-- outside the v-if="plant", so a plant that fails to load says so -->
     <load-errors :messages="loadErrors"/>
 
@@ -7,9 +7,7 @@
       <fr-spinner size="x-large"/>
     </fr-inline>
 
-    <!-- The category as the card's subtitle: FrPage has no subtitle. On a phone FrPage lines its
-         title up with what is in the cards, so a line between the two would stand out of line -->
-    <fr-card v-if="plant" :subtitle="`${plant.category} / ${plant.subcategory}`">
+    <fr-card v-if="plant">
       <!-- small: the seven tabs fit side by side on a wide screen. v-if: only the chosen tab is
            mounted -->
       <fr-tabs v-model="tab" :options="tabs" size="small" grow>

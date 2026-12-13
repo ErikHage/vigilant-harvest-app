@@ -1,5 +1,5 @@
 <template>
-  <fr-page :title="plant?.friendlyName">
+  <fr-page :title="plant?.friendlyName" :subtitle="plant?.category">
     <template v-if="plant" #actions>
       <fr-btn :disabled="!updateButtonEnabled" @click="updatePlant">Update</fr-btn>
       <fr-btn color="warning" :disabled="!updateButtonEnabled" @click="refreshData">Reset</fr-btn>
@@ -13,8 +13,7 @@
     </fr-inline>
 
     <fr-stack v-if="plant">
-      <!-- The category as the card's subtitle: FrPage has no subtitle (see the details page) -->
-      <fr-card :subtitle="plant.category">
+      <fr-card>
         <fr-stack>
           <fr-text-field :model-value="plantId" label="Id" disabled/>
           <fr-text-field :model-value="createdAt" label="Created At" disabled/>

@@ -48,11 +48,12 @@ describe('PlantDetailsPage', () => {
         expect(wrapper.text()).toBe('');
     });
 
-    it('shows the plant, with its category and subcategory', async () => {
+    // the page's own subtitle, under its title: the library's test hook
+    it('shows the plant, with its category and subcategory under its name', async () => {
         const { wrapper } = await mountPage();
 
         expect(wrapper.find('h1').text()).toBe('Provider bush bean');
-        expect(wrapper.text()).toContain('Legumes / Beans');
+        expect(wrapper.find('.fr-page-title__subtitle').text()).toBe('Legumes / Beans');
     });
 
     it('has the seven tabs, and opens on Details', async () => {
