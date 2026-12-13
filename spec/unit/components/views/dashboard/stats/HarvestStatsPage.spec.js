@@ -1,6 +1,8 @@
+import { FrCard } from '@feral-auth/vue-components';
 import HarvestStatsCard from '@/components/harvests/HarvestStatsCard.vue';
 import { useHarvestsStore } from '@/store';
 import { loadErrorsShown } from '../../../../../helpers/load-errors';
+import { onADesktop, onAPhone } from '../../../../../helpers/display';
 import {
     describeStatsTab, harvestStatsOf, mountStatsPage, showTab, statsTab, tabCards, tabSelect,
 } from '../../../../../helpers/stats-pages';
@@ -78,6 +80,23 @@ describe('HarvestStatsPage', () => {
     });
 
     // It showed the totals card, empty, with --- for its dates (B29)
+    // The planting's or plant's card sits inside the tabs' card: on a phone,
+    // its inset narrows too
+    it('insets the tabs as a card does, and less on a phone', async () => {
+        const tabsInset = wrapper => wrapper.findAllComponents(FrCard)
+            .find(card => card.classes('tabs-card')).props('padding');
+        const { wrapper } = await mountStatsPage({ harvestStats: bothLoaded });
+        expect(tabsInset(wrapper)).toBe('medium');
+
+        onAPhone();
+        try {
+            const { wrapper: onPhone } = await mountStatsPage({ harvestStats: bothLoaded });
+            expect(tabsInset(onPhone)).toBe('x-small');
+        } finally {
+            onADesktop();
+        }
+    });
+
     it('shows no totals before the stats load', async () => {
         const { wrapper } = await mountStatsPage();
 

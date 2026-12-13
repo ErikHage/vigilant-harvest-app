@@ -5,7 +5,8 @@
     <fr-stack>
       <harvest-stats-card v-if="totals" class="totals" :harvest-stats="totals"/>
 
-      <fr-card>
+      <!-- on a phone, a narrower inset, so the stats card inside has room -->
+      <fr-card :padding="$vuetify.display.xs ? 'x-small' : 'medium'" class="tabs-card">
         <!-- v-show: both tabs stay mounted, so each keeps its choice -->
         <fr-tabs v-model="tab" :options="kinds" option-label="title" option-value="tab">
           <template #default="{ tab: shown }">
@@ -93,9 +94,16 @@ export default {
 </script>
 
 <style scoped>
-/* the middle half of the page, as before */
+/* the middle half of the page, as before; the whole width on a tablet or a phone, where
+   half would wrap its dates */
 .totals {
   width: 50%;
   margin: 0 auto;
+}
+
+@media (max-width: 959px) {
+  .totals {
+    width: 100%;
+  }
 }
 </style>

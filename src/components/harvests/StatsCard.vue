@@ -1,5 +1,10 @@
 <template>
-  <fr-card :title="group.plantingName || group.plantName" :heading-level="3">
+  <!-- on a phone, a narrower inset, so the table has room -->
+  <fr-card
+      :title="group.plantingName || group.plantName"
+      :heading-level="3"
+      :padding="$vuetify.display.xs ? 'x-small' : 'medium'"
+      class="stats-group-card">
     <fr-stack>
       <fr-stack v-if="group.plantingName" gap="small" class="card-lines">
         <fr-inline gap="small">
@@ -89,3 +94,13 @@ export default {
   },
 }
 </script>
+
+<style scoped>
+/* on a phone, half the cells' padding, so the columns fit */
+@media (max-width: 599px) {
+  .stats-group-card :deep(th),
+  .stats-group-card :deep(td) {
+    padding: 0 8px;
+  }
+}
+</style>

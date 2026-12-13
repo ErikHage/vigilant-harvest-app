@@ -1,4 +1,6 @@
+import { FrCard } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
+import { onADesktop, onAPhone } from '../../../helpers/display';
 import { filedOn } from '../../../helpers/harvests';
 import StatsCard from '@/components/harvests/StatsCard.vue';
 
@@ -57,6 +59,19 @@ describe('StatsCard', () => {
         const wrapper = mountCard(plantRow);
 
         expect(titleLines(wrapper)).toEqual(['Provider bush bean']);
+    });
+
+    // It sits inside the stats page's tabs card: on a phone, each card's
+    // inset narrows, so the table has room
+    it("insets its contents as a card does, and less on a phone", () => {
+        expect(mountCard(plantingRow).findComponent(FrCard).props('padding')).toBe('medium');
+
+        onAPhone();
+        try {
+            expect(mountCard(plantingRow).findComponent(FrCard).props('padding')).toBe('x-small');
+        } finally {
+            onADesktop();
+        }
     });
 
     it('names the type over its column, even with only one', () => {
