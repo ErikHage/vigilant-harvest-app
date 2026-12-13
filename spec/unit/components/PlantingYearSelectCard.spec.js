@@ -1,4 +1,4 @@
-import { VSelect } from 'vuetify/components';
+import { FrBtn, FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../helpers/mount';
 import { buttonLabelled } from '../../helpers/fields';
 import PlantingYearSelectCard from '@/components/PlantingYearSelectCard.vue';
@@ -35,15 +35,15 @@ describe('PlantingYearSelectCard', () => {
     it('offers the available years', () => {
         const wrapper = mountCard();
 
-        expect(wrapper.findComponent(VSelect).props('items')).toEqual([2025, 2026]);
-        expect(wrapper.findComponent(VSelect).props('label')).toBe('Select Planting Year');
+        expect(wrapper.findComponent(FrSelect).props('options')).toEqual([2025, 2026]);
+        expect(wrapper.findComponent(FrSelect).props('label')).toBe('Select Planting Year');
     });
 
     it('disables Set until another year is chosen', async () => {
         const wrapper = mountCard();
         expect(buttonLabelled(wrapper, 'Set').attributes('disabled')).toBeDefined();
 
-        await wrapper.findComponent(VSelect).setValue(2025);
+        await wrapper.findComponent(FrSelect).setValue(2025);
 
         expect(buttonLabelled(wrapper, 'Set').attributes('disabled')).toBeUndefined();
     });
@@ -51,7 +51,7 @@ describe('PlantingYearSelectCard', () => {
     it('selects the chosen year on Set', async () => {
         const wrapper = mountCard();
 
-        await wrapper.findComponent(VSelect).setValue(2025);
+        await wrapper.findComponent(FrSelect).setValue(2025);
         await buttonLabelled(wrapper, 'Set').trigger('click');
 
         expect(wrapper.props('onSelectYearChange')).toHaveBeenCalledWith(2025);
@@ -61,7 +61,7 @@ describe('PlantingYearSelectCard', () => {
     it('keeps Set disabled for the same year, given as a string', async () => {
         const wrapper = mountCard({ selectedYear: 2026 });
 
-        await wrapper.findComponent(VSelect).setValue('2026');
+        await wrapper.findComponent(FrSelect).setValue('2026');
 
         expect(buttonLabelled(wrapper, 'Set').attributes('disabled')).toBeDefined();
     });
@@ -82,7 +82,7 @@ describe('PlantingYearSelectCard', () => {
     it('has no way to clear the year', () => {
         const wrapper = mountCard();
 
-        expect(wrapper.findAll('.v-btn').map(button => button.text())).toEqual(['Set']);
-        expect(wrapper.findComponent(VSelect).props('clearable')).toBe(false);
+        expect(wrapper.findAllComponents(FrBtn).map(button => button.text())).toEqual(['Set']);
+        expect(wrapper.findComponent(FrSelect).props('clearable')).toBe(false);
     });
 });

@@ -1,5 +1,5 @@
 import { createTestingPinia } from '@pinia/testing';
-import { VSelect } from 'vuetify/components';
+import { FrSelect } from '@feral-auth/vue-components';
 import DashboardDefaultPage from '@/components/views/dashboard/DashboardDefaultPage.vue';
 import PlantingYearSelectCard from '@/components/PlantingYearSelectCard.vue';
 import { useCommonStore } from '@/store';
@@ -18,7 +18,7 @@ describe('DashboardDefaultPage', () => {
     it('welcomes the user', () => {
         const { wrapper } = mountPage();
 
-        expect(wrapper.find('.headline').text()).toBe('Dashboard');
+        expect(wrapper.find('h1').text()).toBe('Dashboard');
         expect(wrapper.text()).toContain('You are logged in to the Vigilant Harvest Garden Tracker!');
     });
 
@@ -33,7 +33,7 @@ describe('DashboardDefaultPage', () => {
     it('selects the year chosen on the card', async () => {
         const { wrapper, store } = mountPage();
 
-        await wrapper.findComponent(VSelect).setValue('2025');
+        await wrapper.findComponent(FrSelect).setValue('2025');
         await buttonLabelled(wrapper, 'Set').trigger('click');
 
         expect(store.selectPlantingYear).toHaveBeenCalledWith('2025');

@@ -1,40 +1,37 @@
 <template>
-  <v-card>
-    <v-card-text>
-      <div>
-        <v-text-field
-            v-if="selectedYear != null"
-            density="compact"
-            disabled
-        >
-          <span :class="flashClass">Currently Selected: {{ selectedYear }}</span>
-        </v-text-field>
-      </div>
-      <div class="d-flex">
-        <v-btn
-            class="mr-4"
-            color="primary"
+  <fr-card>
+    <fr-stack>
+      <!-- stays v-text-field: FrTextField can't hold content (gap list) -->
+      <v-text-field
+          v-if="selectedYear != null"
+          density="compact"
+          hide-details
+          disabled
+      >
+        <span :class="flashClass">Currently Selected: {{ selectedYear }}</span>
+      </v-text-field>
+      <fr-inline>
+        <fr-btn
             :disabled="!isNewValueSelected"
             @click="handleSelectYear"
-        >Set
-        </v-btn>
-        <v-select
+        >Set</fr-btn>
+        <fr-select
             v-model="newSelectedYear"
-            :items="availableYears"
-            :item-title="(year) => year"
-            :item-value="(year) => year"
+            :options="availableYears"
             label="Select Planting Year"
-            density="compact"
-            variant="solo"
-        ></v-select>
-      </div>
-    </v-card-text>
-  </v-card>
+            class="year-select"/>
+      </fr-inline>
+    </fr-stack>
+  </fr-card>
 </template>
 
 <script>
+import { FrBtn, FrCard, FrInline, FrSelect, FrStack } from "@feral-auth/vue-components";
+
 export default {
   name: "PlantingYearSelectCard",
+
+  components: { FrBtn, FrCard, FrInline, FrSelect, FrStack },
 
   props: [
     'availableYears',
@@ -78,6 +75,10 @@ export default {
 </script>
 
 <style scoped>
+.year-select {
+  flex: 1;
+}
+
 .flash-green {
   background-color: #388E3C !important;
   transition: background-color 0.2s ease-in-out;
