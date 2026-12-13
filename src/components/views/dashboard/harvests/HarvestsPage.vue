@@ -30,7 +30,7 @@
                     v-for="total in plantGroup.totalsByType"
                     :key="total.harvestTypeId"
                     :color="getQuantityColor(total.quantity)"
-                    class="fixed-width-chip"
+                    class="fixed-width-chip vivid"
                     size="small"
                     :label="formatQuantity(total.quantity, total.harvestType)"/>
               </fr-inline>
@@ -297,6 +297,12 @@ export default {
   justify-content: center;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* The library pales a hue chip's text, and the tint drawn from it, toward the theme's text
+   colour. These keep the hue itself, as the Overview's chips do */
+.fr-chip.vivid:is(.text-blue, .text-cyan, .text-amber, .text-orange, .text-red) {
+  color: var(--fr-hue);
 }
 
 .breakdown {

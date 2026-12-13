@@ -209,6 +209,13 @@ describe('HarvestsPage', () => {
             expect(wrapper.findComponent(FrChip).props('color')).toBe(colour);
         });
 
+        // The library pales a hue chip; .vivid keeps the hue itself, as the Overview's chips do
+        it('keeps each total in its hue, not the paler one', async () => {
+            const { wrapper } = await mountPage();
+
+            expect(wrapper.findAllComponents(FrChip).every(chip => chip.classes('vivid'))).toBe(true);
+        });
+
         it("shows a plant's harvests by planting when clicked, and hides them again", async () => {
             const { wrapper } = await mountPage();
 
