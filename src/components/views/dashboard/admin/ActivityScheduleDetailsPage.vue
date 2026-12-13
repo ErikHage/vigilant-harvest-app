@@ -1,104 +1,90 @@
 <template>
-  <v-container fluid>
+  <!-- titled once the schedule is loaded: until then, the store's may be another's -->
+  <fr-page :title="activitySchedule ? activitySchedule.name : null">
     <!-- outside the v-if, so a schedule that fails to load says so -->
     <load-errors :messages="[scheduleLoadError, activityTypesLoadError]"/>
 
-    <v-row v-if="activitySchedule != null">
-      <v-col cols="12">
-
-        <v-row class="mb-4 align-center">
-          <v-col>
-            <fr-page-title :title="activitySchedule.name"/>
-          </v-col>
-        </v-row>
-
-        <v-card variant="tonal" class="mb-4">
-          <v-card-text>
-            <div class="d-flex align-start justify-space-between ga-4">
-              <div>
-                <div class="text-body-small text-disabled text-uppercase" style="letter-spacing:.05em">Description</div>
-                <div class="text-body-medium text-medium-emphasis">{{ activitySchedule.description }}</div>
-              </div>
-              <edit-schedule-dialog
-                  :activity-schedule="activitySchedule"
-                  :on-submit="onUpdateActivitySchedule"/>
+    <fr-stack v-if="activitySchedule != null">
+      <fr-card class="schedule-card">
+        <fr-stack>
+          <fr-inline justify="space-between" align="start">
+            <div>
+              <fr-text variant="overline" muted>Description</fr-text>
+              <fr-text variant="body2" muted class="description">{{ activitySchedule.description }}</fr-text>
             </div>
+            <edit-schedule-dialog
+                :activity-schedule="activitySchedule"
+                :on-submit="onUpdateActivitySchedule"/>
+          </fr-inline>
 
-            <v-divider class="my-3"/>
+          <fr-divider/>
 
-            <div class="d-flex ga-6">
-              <div>
-                <div class="text-body-small text-disabled text-uppercase" style="letter-spacing:.05em">Items</div>
-                <div class="text-body-medium text-medium-emphasis">{{ activitySchedule.items.length }}</div>
-              </div>
-            </div>
-          </v-card-text>
-        </v-card>
+          <div>
+            <fr-text variant="overline" muted>Items</fr-text>
+            <fr-text variant="body2" muted class="item-count">{{ activitySchedule.items.length }}</fr-text>
+          </div>
+        </fr-stack>
+      </fr-card>
 
-        <v-card variant="tonal">
-          <v-card-text>
-            <div class="d-flex align-center justify-space-between mb-4">
-              <span class="text-body-large font-weight-medium">Schedule items</span>
-              <AddScheduleItemDialog
-                  :activity-types="activityTypes"
-                  :on-submit="onAddScheduleItem"/>
-            </div>
+      <fr-card title="Schedule items" :heading-level="2">
+        <template #header-end>
+          <add-schedule-item-dialog
+              :activity-types="activityTypes"
+              :on-submit="onAddScheduleItem"/>
+        </template>
 
-            <v-table density="comfortable">
-              <thead>
-              <tr>
-                <th>Activity</th>
-                <th>Recurrence</th>
-                <th>Date(s)</th>
-                <th>Notes</th>
-                <th></th>
-              </tr>
-              </thead>
-              <tbody>
-              <tr v-if="activitySchedule.items.length === 0">
-                <td colspan="5" class="text-center text-medium-emphasis text-body-medium py-8">
-                  No items yet — add one to get started
-                </td>
-              </tr>
-              <tr v-for="item in activitySchedule.items" :key="item.entryId">
-                <td>
-                  <div class="font-weight-medium">{{ item.activityType }}</div>
-                  <div v-if="item.subType" class="text-body-small text-disabled">{{ item.subType }}</div>
-                </td>
-                <td>
-                  <div v-if="item.recurrenceRule">
-                    <div>{{ toRRuleString(item.recurrenceRule) }}</div>
-                    <code class="text-body-small text-disabled">{{ item.recurrenceRule }}</code>
-                  </div>
-                  <span v-else class="text-disabled">—</span>
-                </td>
-                <td class="text-no-wrap">
-                  {{ getItemDateRange(item) }}
-                </td>
-                <td>
-                  <span v-if="item.notes">{{ item.notes }}</span>
-                  <span v-else class="text-disabled">—</span>
-                </td>
-                <td class="text-right text-no-wrap">
-                  <div class="d-flex align-center justify-end ga-2">
-                    <EditScheduleItemDialog
-                        :activity-types="activityTypes"
-                        :schedule-item="item"
-                        :on-submit="onUpdateActivityScheduleItem"/>
-                    <DeleteScheduleItemDialog
-                        :schedule-item="item"
-                        :on-submit="onDeleteActivityScheduleItem"/>
-                  </div>
-                </td>
-              </tr>
-              </tbody>
-            </v-table>
-
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
-  </v-container>
+        <fr-table>
+          <thead>
+          <tr>
+            <th>Activity</th>
+            <th>Recurrence</th>
+            <th>Date(s)</th>
+            <th>Notes</th>
+            <th></th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr v-if="activitySchedule.items.length === 0">
+            <td colspan="5">
+              <fr-text variant="inherit" align="center" muted>No items yet — add one to get started</fr-text>
+            </td>
+          </tr>
+          <tr v-for="item in activitySchedule.items" :key="item.entryId">
+            <td>
+              <fr-text variant="inherit" as="p" weight="medium" class="activity">{{ item.activityType }}</fr-text>
+              <fr-text v-if="item.subType" variant="caption" as="p" muted class="subtype">{{ item.subType }}</fr-text>
+            </td>
+            <td>
+              <template v-if="item.recurrenceRule">
+                <fr-text variant="inherit" as="p" class="rule-words">{{ toRRuleString(item.recurrenceRule) }}</fr-text>
+                <fr-text variant="caption" as="p" muted class="rule"><code>{{ item.recurrenceRule }}</code></fr-text>
+              </template>
+              <fr-text v-else variant="inherit" muted>—</fr-text>
+            </td>
+            <td class="no-wrap">
+              {{ getItemDateRange(item) }}
+            </td>
+            <td>
+              <fr-text v-if="item.notes" variant="inherit">{{ item.notes }}</fr-text>
+              <fr-text v-else variant="inherit" muted>—</fr-text>
+            </td>
+            <td class="no-wrap">
+              <fr-inline gap="small" justify="end">
+                <edit-schedule-item-dialog
+                    :activity-types="activityTypes"
+                    :schedule-item="item"
+                    :on-submit="onUpdateActivityScheduleItem"/>
+                <delete-schedule-item-dialog
+                    :schedule-item="item"
+                    :on-submit="onDeleteActivityScheduleItem"/>
+              </fr-inline>
+            </td>
+          </tr>
+          </tbody>
+        </fr-table>
+      </fr-card>
+    </fr-stack>
+  </fr-page>
 </template>
 
 <script>
@@ -106,7 +92,9 @@ import {mapActions, mapState} from "pinia";
 import {useActivitySchedulesStore} from "@/store";
 import { RRule } from 'rrule';
 import LoadErrors from "@/components/utils/LoadErrors.vue";
-import { FrPageTitle } from "@feral-auth/vue-components";
+import {
+  FrCard, FrDivider, FrInline, FrPage, FrStack, FrTable, FrText,
+} from "@feral-auth/vue-components";
 import AddScheduleItemDialog from "@/components/admin/schedules/AddScheduleItemDialog.vue";
 import EditScheduleDialog from "@/components/admin/schedules/EditScheduleDialog.vue";
 import EditScheduleItemDialog from "@/components/admin/schedules/EditScheduleItemDialog.vue";
@@ -121,7 +109,7 @@ export default {
     EditScheduleItemDialog,
     EditScheduleDialog,
     AddScheduleItemDialog,
-    FrPageTitle,
+    FrCard, FrDivider, FrInline, FrPage, FrStack, FrTable, FrText,
     LoadErrors,
   },
 
@@ -195,3 +183,9 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.no-wrap {
+  white-space: nowrap;
+}
+</style>

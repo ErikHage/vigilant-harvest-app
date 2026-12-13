@@ -38,8 +38,8 @@ async function mountPage({ schedule = aSchedule({ items }), routeId = 'schedule-
 const rows = wrapper => wrapper.findAll('tbody tr').filter(row => row.findAll('td').length === 5).map(row => {
     const [activity, recurrence, dates, notes] = row.findAll('td');
     return [
-        activity.findAll('div').map(line => line.text()),
-        recurrence.find('code').exists() ? [recurrence.find(':scope > div > div').text(), recurrence.find('code').text()] : recurrence.text(),
+        activity.findAll('.activity, .subtype').map(line => line.text()),
+        recurrence.find('.rule').exists() ? [recurrence.find('.rule-words').text(), recurrence.find('.rule').text()] : recurrence.text(),
         dates.text(),
         notes.text(),
     ];
@@ -58,7 +58,8 @@ describe('ActivityScheduleDetailsPage', () => {
 
         expect(wrapper.find('h1').text()).toBe('Tomatoes');
         expect(wrapper.text()).toContain('Feed every two weeks');
-        expect(wrapper.findAll('.v-card')[0].text()).toContain('Items2');
+        expect(wrapper.find('.schedule-card .description').text()).toBe('Feed every two weeks');
+        expect(wrapper.find('.schedule-card .item-count').text()).toBe('2');
     });
 
     it('lists the items: activity, rule as text and as stored, dates and notes, with dashes for what they lack', async () => {

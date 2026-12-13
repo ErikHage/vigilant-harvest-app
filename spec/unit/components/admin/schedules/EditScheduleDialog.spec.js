@@ -16,9 +16,9 @@ function mountDialog({ errorHandler, ...props } = {}) {
     });
 }
 
-// Its button is a bare pencil icon, with no text
+// Its button is a bare pencil icon, named Edit schedule
 async function open(wrapper) {
-    await wrapper.find('.v-btn .mdi-pencil').trigger('click');
+    await buttonLabelled(wrapper, 'Edit schedule').trigger('click');
     await flushPromises();
     return dialogTitled('Edit Activity Schedule');
 }

@@ -1,51 +1,34 @@
 <template>
-  <v-dialog max-width="500px" persistent>
-    <template #activator="{ props }">
-      <v-btn v-bind="props" color="primary" size="small">
-        <v-icon>mdi-pencil</v-icon>
-      </v-btn>
+  <fr-dialog
+      v-model="show"
+      title="Edit Activity Schedule"
+      size="small"
+      persistent
+      confirm-text="Save"
+      :confirm-disabled="isSaveDisabled"
+      @confirm="handleSaveSchedule"
+      @cancel="handleOnCancel">
+    <template #activator>
+      <fr-icon-btn icon="mdi-pencil" label="Edit schedule" @click="show = true"/>
     </template>
 
-    <template #default="{ isActive }">
-      <v-card>
-        <v-card-title>
-          <span class="headline">Edit Activity Schedule</span>
-        </v-card-title>
-        <v-card-text>
-          <v-alert v-if="saveError" type="error" density="compact" class="mb-4">{{ saveError }}</v-alert>
-          <v-form ref="updateScheduleForm">
-            <v-text-field
-                v-model="form.activityScheduleName"
-                label="Activity Schedule Name"
-                density="compact"
-                variant="solo"
-                required
-            ></v-text-field>
-            <v-textarea
-                v-model="form.description"
-                label="Description"
-                density="compact"
-                variant="solo"
-                required
-            ></v-textarea>
-          </v-form>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn color="error" text @click="handleOnCancel(isActive)">Cancel</v-btn>
-          <v-btn color="primary" text :disabled="isSaveDisabled" @click="handleSaveSchedule(isActive)">Save</v-btn>
-        </v-card-actions>
-      </v-card>
-    </template>
-  </v-dialog>
+    <fr-stack>
+      <fr-alert v-if="saveError" color="danger" :text="saveError"/>
+      <fr-text-field v-model="form.activityScheduleName" label="Activity Schedule Name"/>
+      <fr-textarea v-model="form.description" label="Description"/>
+    </fr-stack>
+  </fr-dialog>
 </template>
 
 <script>
+import { FrAlert, FrDialog, FrIconBtn, FrStack, FrTextField, FrTextarea } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 import { hasText } from '@/utils/form-rules';
 
 export default {
   name: 'EditScheduleDialog',
+
+  components: { FrAlert, FrDialog, FrIconBtn, FrStack, FrTextField, FrTextarea },
 
   props: {
     activitySchedule: {
@@ -59,6 +42,7 @@ export default {
 
   data() {
     return {
+      show: false,
       saveError: '',
       form: {
         activityScheduleId: '',
@@ -81,7 +65,7 @@ export default {
       this.form.description = schedule.description;
     },
 
-    async handleSaveSchedule(isActive) {
+    async handleSaveSchedule() {
       this.saveError = '';
       try {
         await this.onSubmit({
@@ -93,14 +77,14 @@ export default {
         this.saveError = saveFailureMessage(err);
         return;
       }
-      isActive.value = false;
+      this.show = false;
     },
 
     // back to the schedule, so the next open doesn't show a cancelled edit
-    handleOnCancel(isActive) {
+    handleOnCancel() {
       this.saveError = '';
       this.resetForm(this.activitySchedule);
-      isActive.value = false;
+      this.show = false;
     },
   },
 

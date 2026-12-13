@@ -26,10 +26,10 @@ const itemUpdateUnder = scheduleId =>
 export function createActivityScheduleDetailsPageDriver(page, serviceCalls) {
     const main = page.getByRole('main');
     const dialog = page.getByRole('dialog');
-    const scheduleCard = main.locator('.v-card').first();
+    const scheduleCard = main.locator('.fr-card.schedule-card');
     const itemRow = notes => main.locator('tbody tr').filter({ hasText: notes });
     // The Items count, under its label
-    const itemCount = scheduleCard.locator('.text-body-small', { hasText: /^Items$/ }).locator('xpath=following-sibling::div[1]');
+    const itemCount = scheduleCard.locator('.item-count');
 
     // Fills an item dialog with `item`; each month-and-day pair is start, then end
     async function fillItem(item) {
@@ -64,7 +64,7 @@ export function createActivityScheduleDetailsPageDriver(page, serviceCalls) {
             const what = `the details of the schedule ${name}`;
 
             await expectText(main.getByRole('heading', { level: 1 }), name, what);
-            await expectText(scheduleCard.locator('.text-body-medium').first(), description, what);
+            await expectText(scheduleCard.locator('.description'), description, what);
             await expectText(itemCount, String(items), what);
         },
 
@@ -77,7 +77,7 @@ export function createActivityScheduleDetailsPageDriver(page, serviceCalls) {
         async editSchedule({ name, description }) {
             const what = `editing the schedule to ${name}`;
 
-            await openDialog('Edit Activity Schedule', scheduleCard.getByRole('button'));
+            await openDialog('Edit Activity Schedule', scheduleCard.getByRole('button', { name: 'Edit schedule', exact: true }));
             await dialog.getByRole('textbox', { name: 'Activity Schedule Name' }).fill(name);
             await dialog.getByRole('textbox', { name: 'Description' }).fill(description);
             await dialog.getByRole('button', { name: 'Save' }).click();
