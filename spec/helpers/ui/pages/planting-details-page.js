@@ -183,13 +183,13 @@ export function createPlantingDetailsPage(world, driver) {
         },
 
         /**
-         * With the form unlocked, confirming the target date's picker without
-         * picking a date keeps the `planting`'s target date.
+         * With the form unlocked, the target date's calendar opens marking the
+         * `planting`'s target date, and closing it without a pick keeps it.
          */
-        async checkTargetDateKeptByItsPicker(...args) {
+        async checkTargetDateKeptByItsCalendar(...args) {
             const params = parseDslArgs(args, { planting: planting() });
 
-            await driver.targetDatePickerKeepsTheDate(world.plantingNamed(params.planting));
+            await driver.targetDateCalendarKeepsTheDate(world.plantingNamed(params.planting));
         },
 
         /** Opens the details page of a planting that doesn't exist, by a made-up id. No parameters. */

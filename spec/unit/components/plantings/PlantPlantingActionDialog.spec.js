@@ -1,10 +1,9 @@
-import { flushPromises } from '@vue/test-utils';
 import { httpError } from '../../../helpers/http-errors';
 import { FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { buttonLabelled, inputLabelled } from '../../../helpers/fields';
+import { dayShown, pickDay } from '../../../helpers/date-fields';
 import { aSaveInFlight, isOpen, openAction, press } from '../../../helpers/action-dialogs';
-import DatePickerDialogActivator from '@/components/utils/DatePickerDialogActivator.vue';
 import PlantPlantingActionDialog from '@/components/plantings/PlantPlantingActionDialog.vue';
 
 const planting = { plantingId: 'planting-1', name: 'Early beans' };
@@ -24,8 +23,8 @@ function mountDialog({ now = '2026-05-10T10:00:00', ...props } = {}) {
 
 const open = wrapper => openAction(wrapper, 'Plant', 'Plant Planting');
 
-// The date, as the dialog shows it beside its calendar button
-const shownDate = dialog => dialog.find('.fr-inline .fr-text');
+// The date, as the dialog's field shows it
+const shownDate = dialog => dayShown(dialog, 'plant-transplant-date');
 const plotSelect = wrapper => wrapper.findComponent(FrSelect);
 
 // Opened, with a plot chosen, which Confirm needs
@@ -47,7 +46,7 @@ describe('PlantPlantingActionDialog', () => {
         expect(plotSelect(wrapper).props('options').map(plot => plot.friendlyName)).toEqual(['North bed', 'south bed']);
         expect(plotSelect(wrapper).props('modelValue')).toBeNull();
         expect(inputLabelled(dialog, 'Number Transplanted').element.value).toBe('0');
-        expect(shownDate(dialog).text()).toBe('Sun May 10 2026');
+        expect(shownDate(dialog)).toBe('May 10, 2026');
     });
 
     // It sorts the plots it was given, in place: the plots store's list (B21).
@@ -67,8 +66,7 @@ describe('PlantPlantingActionDialog', () => {
         const dialog = await open(wrapper);
         await plotSelect(wrapper).setValue('plot-1');
         await inputLabelled(dialog, 'Number Transplanted').setValue('20');
-        wrapper.findComponent(DatePickerDialogActivator).props('onSubmit')(new Date(2026, 4, 9));
-        await flushPromises();
+        await pickDay(dialog, 'plant-transplant-date', '2026-05-09');
         await dialog.find('textarea').setValue('Hardened off a week');
 
         await press(dialog, 'Confirm');
@@ -91,7 +89,7 @@ describe('PlantPlantingActionDialog', () => {
 
         const dialog = await open(wrapper);
 
-        expect(shownDate(dialog).text()).toBe('Mon May 11 2026');
+        expect(shownDate(dialog)).toBe('May 11, 2026');
     });
 
     it('sends a New York evening as that day', async () => {

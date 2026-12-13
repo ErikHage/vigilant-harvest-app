@@ -1,9 +1,8 @@
-import { flushPromises } from '@vue/test-utils';
 import { httpError } from '../../../helpers/http-errors';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { inputLabelled } from '../../../helpers/fields';
+import { dayShown, pickDay } from '../../../helpers/date-fields';
 import { aSaveInFlight, isOpen, openAction, press } from '../../../helpers/action-dialogs';
-import DatePickerDialogActivator from '@/components/utils/DatePickerDialogActivator.vue';
 import StartPlantingActionDialog from '@/components/plantings/StartPlantingActionDialog.vue';
 
 const planting = { plantingId: 'planting-1', name: 'Early beans' };
@@ -19,13 +18,11 @@ function mountDialog({ now = '2026-03-15T10:00:00', ...props } = {}) {
 
 const open = wrapper => openAction(wrapper, 'Start', 'Start Planting');
 
-// The date, as the dialog shows it beside its calendar button
-const shownDate = dialog => dialog.find('.fr-inline .fr-text');
+// The date, as the dialog's field shows it
+const shownDate = dialog => dayShown(dialog, 'start-sow-date');
 
-async function overrideDate(wrapper, date) {
-    wrapper.findComponent(DatePickerDialogActivator).props('onSubmit')(date);
-    await flushPromises();
-}
+// Picks `day`, YYYY-MM-DD, from the field's calendar
+const overrideDate = (dialog, day) => pickDay(dialog, 'start-sow-date', day);
 
 describe('StartPlantingActionDialog', () => {
     afterEach(() => {
@@ -35,7 +32,7 @@ describe('StartPlantingActionDialog', () => {
     it('starts on today, none sown, and no comment', async () => {
         const dialog = await open(mountDialog());
 
-        expect(shownDate(dialog).text()).toBe('Sun Mar 15 2026');
+        expect(shownDate(dialog)).toBe('Mar 15, 2026');
         expect(inputLabelled(dialog, 'Number Sown').element.value).toBe('0');
     });
 
@@ -43,7 +40,7 @@ describe('StartPlantingActionDialog', () => {
         const wrapper = mountDialog();
         const dialog = await open(wrapper);
         await inputLabelled(dialog, 'Number Sown').setValue('24');
-        await overrideDate(wrapper, new Date(2026, 2, 12));
+        await overrideDate(dialog, '2026-03-12');
         await dialog.find('textarea').setValue('Heat mat');
 
         await press(dialog, 'Confirm');
@@ -63,16 +60,16 @@ describe('StartPlantingActionDialog', () => {
 
         const dialog = await open(wrapper);
 
-        expect(shownDate(dialog).text()).toBe('Mon Mar 16 2026');
+        expect(shownDate(dialog)).toBe('Mar 16, 2026');
     });
 
     it('shows an overridden date', async () => {
         const wrapper = mountDialog();
         const dialog = await open(wrapper);
 
-        await overrideDate(wrapper, new Date(2026, 2, 12));
+        await overrideDate(dialog, '2026-03-12');
 
-        expect(shownDate(dialog).text()).toBe('Thu Mar 12 2026');
+        expect(shownDate(dialog)).toBe('Mar 12, 2026');
     });
 
     // The sow date is the user's own day, as YYYY-MM-DD, so a New York

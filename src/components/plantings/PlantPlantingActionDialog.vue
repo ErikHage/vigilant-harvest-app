@@ -21,29 +21,20 @@
           label="Select Plot"
           clearable/>
       <fr-text-field v-model.number="form.numberTransplanted" type="number" label="Number Transplanted"/>
-      <fr-field-group label="Date planted">
-        <fr-inline align="center">
-          <date-picker-dialog-activator
-              :on-submit="setDateValue"
-              title="Override Transplanted Date"
-              :date="form.transplantDate"/>
-          <fr-text variant="subtitle1">{{ formattedTransplantDate }}</fr-text>
-        </fr-inline>
-      </fr-field-group>
+      <fr-date-field v-model="transplantDay" id="plant-transplant-date" label="Date planted"/>
       <fr-textarea v-model="form.comment" label="Comment (optional)" rows="4"/>
     </fr-stack>
   </fr-dialog>
 </template>
 
 <script>
-import { FrAlert, FrBtn, FrDialog, FrFieldGroup, FrInline, FrSelect, FrStack, FrText, FrTextarea, FrTextField } from "@feral-auth/vue-components";
+import { FrAlert, FrBtn, FrDateField, FrDialog, FrSelect, FrStack, FrTextarea, FrTextField } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 
 import plantingUtils from '../../utils/plantings';
 import sorting from "@/utils/sorting";
 
-import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
-import { toLocalDate } from '@/utils/dates';
+import { fromLocalDate, toLocalDate } from '@/utils/dates';
 import { isChosen } from '@/utils/form-rules';
 
 const { plantingActions } = plantingUtils;
@@ -62,15 +53,12 @@ export default {
   components: {
     FrAlert,
     FrBtn,
+    FrDateField,
     FrDialog,
-    FrFieldGroup,
-    FrInline,
     FrSelect,
     FrStack,
-    FrText,
     FrTextarea,
     FrTextField,
-    DatePickerDialogActivator
   },
 
   props: {
@@ -101,8 +89,16 @@ export default {
       return isChosen(this.form.plotId);
     },
 
-    formattedTransplantDate() {
-      return this.form.transplantDate.toDateString();
+    // the field's day, which is the form's date
+    transplantDay: {
+      get() {
+        return toLocalDate(this.form.transplantDate);
+      },
+      set(day) {
+        if (day) {
+          this.form.transplantDate = fromLocalDate(day);
+        }
+      },
     },
 
     sortedPlots() {
@@ -136,9 +132,6 @@ export default {
       this.show = false;
     },
 
-    setDateValue(newDateValue) {
-      this.form.transplantDate = newDateValue;
-    },
   },
 
   watch: {

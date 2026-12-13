@@ -1,11 +1,10 @@
 import { reactive } from 'vue';
 import { flushPromises } from '@vue/test-utils';
-import { FrAutocomplete, FrFieldGroup, FrSelect, FrText } from '@feral-auth/vue-components';
+import { FrAutocomplete, FrDateField, FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { buttonLabelled, inputLabelled } from '../../../helpers/fields';
-import { dialogTitled } from '../../../helpers/dialogs';
+import { calendarDay, dayShown, openCalendar, pickDay } from '../../../helpers/date-fields';
 import { aPlanting } from '../../../helpers/plantings';
-import DatePickerDialogActivator from '@/components/utils/DatePickerDialogActivator.vue';
 import PlantingDetailsTab from '@/components/plantings/PlantingDetailsTab.vue';
 
 const plants = () => [
@@ -17,23 +16,26 @@ const plots = () => [
     { plotId: 'plot-1', friendlyName: 'North bed' },
 ];
 
-// The page passes its copy of the planting, which the tab edits in place
-function mountTab({ planting = aPlanting(), enableEdit = false, ...props } = {}) {
+// The page passes its copy of the planting, which the tab edits in place. A
+// test that opens a date's calendar attaches it, for the calendar's sake
+function mountTab({ planting = aPlanting(), enableEdit = false, attach = false, ...props } = {}) {
     const $router = { push: vi.fn() };
     const wrapper = mountWithPlugins(PlantingDetailsTab, {
         props: { planting, plants: plants(), plots: plots(), enableEdit, ...props },
         global: { mocks: { $router } },
+        ...(attach ? { attachTo: document.body } : {}),
     });
     return { wrapper, planting, $router };
 }
 
 const disabled = (wrapper, label) => inputLabelled(wrapper, label).attributes('disabled') !== undefined;
-const pickers = wrapper => Object.fromEntries(wrapper.findAllComponents(DatePickerDialogActivator)
-    .map(picker => [picker.props('title'), picker]));
-// Each date's group: its label, its calendar button and the date shown beside it
-const dateGroups = wrapper => wrapper.findAllComponents(FrFieldGroup)
-    .filter(group => group.findComponent(DatePickerDialogActivator).exists());
-const shownDates = wrapper => dateGroups(wrapper).map(group => group.findComponent(FrText).text());
+// Each date's field, by its label, and its id
+const dateIds = { 'Target Planting Date': 'target-planting-date', 'Date sown': 'sow-date', 'Date planted': 'transplant-date' };
+const dateFields = wrapper => Object.fromEntries(wrapper.findAllComponents(FrDateField)
+    .map(field => [field.props('label'), field]));
+const shownDates = wrapper => Object.values(dateIds).map(id => dayShown(wrapper, id));
+const openDates = wrapper => Object.entries(dateFields(wrapper))
+    .filter(([, field]) => !field.props('disabled')).map(([label]) => label);
 
 describe('PlantingDetailsTab', () => {
     let warn;
@@ -71,13 +73,15 @@ describe('PlantingDetailsTab', () => {
     it('shows the target, sow and planting dates as given', () => {
         const { wrapper } = mountTab();
 
-        expect(shownDates(wrapper)).toEqual(['2026-05-17', '2026-04-20', '2026-05-18']);
+        expect(shownDates(wrapper)).toEqual(['May 17, 2026', 'Apr 20, 2026', 'May 18, 2026']);
     });
 
     it('shows -- for a date not set', () => {
         const { wrapper } = mountTab({ planting: aPlanting({ sowDate: null, transplantDate: null, targetPlantingDate: null }) });
 
-        expect(shownDates(wrapper)).toEqual(['--', '--', '--']);
+        expect(shownDates(wrapper)).toEqual(['', '', '']);
+        expect(Object.values(dateIds).map(id => wrapper.find(`[id="${id}"]`).attributes('placeholder')))
+            .toEqual(['--', '--', '--']);
     });
 
     it.each([
@@ -111,32 +115,30 @@ describe('PlantingDetailsTab', () => {
         for (const label of ['Name', 'source', 'Lot#', 'Transplant Lead Time (weeks)', 'Number Sown', 'Number Planted']) {
             expect(disabled(wrapper, label)).toBe(true);
         }
-        expect(Object.values(pickers(wrapper)).every(picker => picker.props('disabled'))).toBe(true);
+        expect(openDates(wrapper)).toEqual([]);
     });
 
     // Name, source and lot are editable in every status; the rest only in the
     // status they belong to
     it.each([
-        ['CREATED', ['Name', 'source', 'Lot#', 'Transplant Lead Time (weeks)'], ['Set Target Planting Date']],
-        ['STARTED', ['Name', 'source', 'Lot#', 'Number Sown'], ['Set Target Planting Date', 'Set Sow Date']],
-        ['PLANTED', ['Name', 'source', 'Lot#', 'Number Planted'], ['Set Planting Date']],
+        ['CREATED', ['Name', 'source', 'Lot#', 'Transplant Lead Time (weeks)'], ['Target Planting Date']],
+        ['STARTED', ['Name', 'source', 'Lot#', 'Number Sown'], ['Target Planting Date', 'Date sown']],
+        ['PLANTED', ['Name', 'source', 'Lot#', 'Number Planted'], ['Date planted']],
         ['RETIRED', ['Name', 'source', 'Lot#'], []],
-    ])('when %s and unlocked, opens only its own fields', (status, openFields, openPickers) => {
+    ])('when %s and unlocked, opens only its own fields', (status, openFields, openDateFields) => {
         const { wrapper } = mountTab({ planting: aPlanting({ currentStatus: status }), enableEdit: true });
 
         const fields = ['Name', 'source', 'Lot#', 'Transplant Lead Time (weeks)', 'Number Sown', 'Number Planted'];
         expect(fields.filter(label => !disabled(wrapper, label))).toEqual(openFields);
-        expect(Object.entries(pickers(wrapper)).filter(([, picker]) => !picker.props('disabled')).map(([title]) => title))
-            .toEqual(openPickers);
+        expect(openDates(wrapper)).toEqual(openDateFields);
         expect(wrapper.findComponent(FrAutocomplete).props('disabled')).toBe(status !== 'CREATED');
         expect(wrapper.findComponent(FrSelect).props('disabled')).toBe(status !== 'PLANTED');
     });
 
-    it('greys out the dates it locks', () => {
+    it('greys out the dates it locks: their fields are disabled', () => {
         const { wrapper } = mountTab({ planting: aPlanting({ currentStatus: 'STARTED' }), enableEdit: true });
 
-        expect(dateGroups(wrapper).filter(group => group.findComponent(FrText).props('muted')).map(group => group.props('label')))
-            .toEqual(['Date planted']);
+        expect(Object.keys(dateIds).filter(label => disabled(wrapper, label))).toEqual(['Date planted']);
     });
 
     it('follows the page unlocking editing', async () => {
@@ -179,16 +181,17 @@ describe('PlantingDetailsTab', () => {
     });
 
     it.each([
-        ['Set Target Planting Date', 'targetPlantingDate', 'CREATED'],
-        ['Set Sow Date', 'sowDate', 'STARTED'],
-        ['Set Planting Date', 'transplantDate', 'PLANTED'],
-    ])('sets the date picked in %s', async (title, field, status) => {
-        const { wrapper, planting } = mountTab({ planting: aPlanting({ currentStatus: status }), enableEdit: true });
+        // a day in the month of the planting's date, where its calendar opens
+        ['Target Planting Date', 'targetPlantingDate', 'CREATED', '2026-05-02'],
+        ['Date sown', 'sowDate', 'STARTED', '2026-04-02'],
+        ['Date planted', 'transplantDate', 'PLANTED', '2026-05-02'],
+    ])('sets the day picked in %s, as YYYY-MM-DD', async (label, field, status, day) => {
+        const { wrapper, planting } = mountTab({ planting: aPlanting({ currentStatus: status }), enableEdit: true, attach: true });
 
-        pickers(wrapper)[title].props('onSubmit')(new Date(2026, 5, 2));
-        await flushPromises();
+        await pickDay(wrapper, dateIds[label], day);
 
-        expect(planting[field]).toEqual(new Date(2026, 5, 2));
+        expect(planting[field]).toBe(day);
+        wrapper.unmount();
     });
 
     it("goes to the planting's plant from the sprout button", async () => {
@@ -206,37 +209,34 @@ describe('PlantingDetailsTab', () => {
         expect(wrapper.find('.mdi-vector-square').exists()).toBe(false);
     });
 
-    // The service sends dates as YYYY-MM-DD strings, and the pickers take
-    // Dates: each gets its day's local midnight, so Vue has nothing to warn
-    // about (backlog B25)
-    it('gives the date pickers Dates', () => {
+    // The service sends dates as YYYY-MM-DD strings, which the date fields
+    // take as they are, so Vue has nothing to warn about (backlog B25)
+    it('gives the date fields their days, YYYY-MM-DD', () => {
         const { wrapper } = mountTab();
 
-        const given = Object.entries(pickers(wrapper)).map(([title, picker]) => [title, picker.props('date')]);
+        const given = Object.entries(dateFields(wrapper)).map(([label, field]) => [label, field.props('modelValue')]);
         expect(given).toEqual([
-            ['Set Target Planting Date', new Date(2026, 4, 17)],
-            ['Set Sow Date', new Date(2026, 3, 20)],
-            ['Set Planting Date', new Date(2026, 4, 18)],
+            ['Target Planting Date', '2026-05-17'],
+            ['Date sown', '2026-04-20'],
+            ['Date planted', '2026-05-18'],
         ]);
         expect(warn).not.toHaveBeenCalled();
     });
 
     // The page renders this tab before its copy of the planting is filled, so
-    // the pickers are created with no dates. Each opens on the planting's date
-    // as it is then, so confirming without a pick keeps it (backlog A21)
-    it("opens each picker on the planting's date, though it arrived later", async () => {
+    // the fields are created with no dates. Each calendar opens marking the
+    // planting's date as it is then (backlog A21)
+    it("opens each calendar on the planting's date, though it arrived later", async () => {
         // reactive, as the page's copy is, so the tab sees the date arrive
         const planting = reactive(aPlanting({ currentStatus: 'STARTED', sowDate: null }));
-        const { wrapper } = mountTab({ planting, enableEdit: true });
+        const { wrapper } = mountTab({ planting, enableEdit: true, attach: true });
         planting.sowDate = '2026-04-20';
         await flushPromises();
-        expect(shownDates(wrapper)[1]).toBe('2026-04-20');
+        expect(shownDates(wrapper)[1]).toBe('Apr 20, 2026');
 
-        await pickers(wrapper)['Set Sow Date'].find('button').trigger('click');
-        await flushPromises();
-        await buttonLabelled(dialogTitled('Set Sow Date'), 'Confirm').trigger('click');
-        await flushPromises();
+        await openCalendar(wrapper, 'sow-date');
 
-        expect(shownDates(wrapper)[1]).toBe('2026-04-20');
+        expect(calendarDay('sow-date', '2026-04-20').getAttribute('aria-pressed')).toBe('true');
+        wrapper.unmount();
     });
 });

@@ -1,17 +1,13 @@
-import { expectCount, expectDisabled, expectHidden, expectText, expectThat, expectUrl, expectValue, expectVisible } from './assertions';
+import {
+    expectAttribute, expectCount, expectDisabled, expectHidden, expectText, expectThat, expectUrl, expectValue, expectVisible,
+} from './assertions';
 import { loadErrorSays, messageSays } from './messages';
+import { openCalendar } from './date-field';
+import { dayOfShown, shownInDateField } from './days';
 import { chooseOption } from './select';
 import { escaped, openPath, urlOf } from './urls';
 
 const detailsUrl = new RegExp(`^${escaped(urlOf('dashboard/plantings/'))}[0-9a-f-]{36}/details$`);
-
-// The dialogs show their date as `Date.toDateString()`, "Wed Jul 01 2026";
-// the details tab as `YYYY-MM-DD`. Both are the browser's local day
-function asDay(dateString) {
-    const date = new Date(dateString);
-    const pad = n => String(n).padStart(2, '0');
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 
 /** A planting's details page, its action dialogs and its two tabs, as Playwright sees them. */
 export function createPlantingDetailsPageDriver(page, pageErrors) {
@@ -26,11 +22,11 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
     const numberField = name => main.getByRole('spinbutton', { name, exact: true });
     // A select's or autocomplete's chosen option is shown in its input's parent
     const chosenIn = (scope, name) => scope.getByRole('combobox', { name, exact: true }).locator('xpath=..');
-    // Each date is a group: its label, its calendar button, and the date beside it
-    const dateGroup = (scope, label) => scope.locator('.fr-field-group')
-        .filter({ has: page.locator('label', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) });
-    const dateAfter = label => dateGroup(main, label).locator('p');
-    const calendarAfter = label => dateGroup(main, label).getByRole('button');
+    // Each date is a date field, which shows its day as "Jul 1, 2026", and none
+    // as an empty field
+    const dateField = (scope, label) => scope.getByRole('textbox', { name: label, exact: true });
+    const dayIn = async (scope, label) => dayOfShown(await dateField(scope, label).inputValue());
+    const shownDay = day => (day ? shownInDateField(day) : '');
 
     const shownTab = main.getByRole('tabpanel');
     const harvestsTab = shownTab;
@@ -82,12 +78,12 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
                 years.length > 1 ? `${years[0]} - ${years[years.length - 1]}` : String(years[0]), what);
             await expectText(chosenIn(main, 'Select Plant'), planting.plantName, what);
             await expectValue(numberField('Transplant Lead Time (weeks)'), shown(planting.leadTimeWeeks), what);
-            await expectText(dateAfter('Target Planting Date'), planting.targetPlantingDate ?? '--', what);
+            await expectValue(dateField(main, 'Target Planting Date'), shownDay(planting.targetPlantingDate), what);
             await expectValue(numberField('Number Sown'), shown(planting.numberSown), what);
-            await expectText(dateAfter('Date sown'), planting.sowDate ?? '--', what);
+            await expectValue(dateField(main, 'Date sown'), shownDay(planting.sowDate), what);
             await expectText(chosenIn(main, 'Plot'), planting.plotName ?? '', what);
             await expectValue(numberField('Number Planted'), shown(planting.numberTransplanted), what);
-            await expectText(dateAfter('Date planted'), planting.transplantDate ?? '--', what);
+            await expectValue(dateField(main, 'Date planted'), shownDay(planting.transplantDate), what);
         },
 
         /** The actions offered, by their buttons' names, in order. */
@@ -100,7 +96,7 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
         async start(numberSown) {
             await openAction('Start', 'Start Planting');
             await dialog.getByRole('spinbutton', { name: 'Number Sown' }).fill(String(numberSown));
-            const day = asDay(await dateGroup(dialog, 'Date sown').locator('p').textContent());
+            const day = await dayIn(dialog, 'Date sown');
             await confirmAndClose('starting the planting');
             return day;
         },
@@ -116,7 +112,7 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
                 await chooseOption(page, dialog.getByRole('combobox', { name: 'Select Plot' }), plotName);
             }
             await dialog.getByRole('spinbutton', { name: 'Number Transplanted' }).fill(String(numberTransplanted));
-            return asDay(await dateGroup(dialog, 'Date planted').locator('p').textContent());
+            return dayIn(dialog, 'Date planted');
         },
 
         /** With no plot chosen, the Plant dialog withholds Confirm. */
@@ -249,17 +245,19 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
         },
 
         /**
-         * With the form unlocked, the target date's picker opens on the
-         * planting's date, so confirming it without picking keeps it.
+         * With the form unlocked, the target date's calendar opens marking the
+         * planting's date, and closing it without a pick keeps the date.
          */
-        async targetDatePickerKeepsTheDate({ name, targetPlantingDate }) {
-            const what = `confirming ${name}'s target date picker without picking`;
+        async targetDateCalendarKeepsTheDate({ name, targetPlantingDate }) {
+            const what = `opening ${name}'s target date calendar, and closing it without a pick`;
+            const target = dateField(main, 'Target Planting Date');
 
             await actionsCard.getByRole('checkbox').click();
-            await calendarAfter('Target Planting Date').click();
-            await expectVisible(dialog.getByText('Set Target Planting Date', { exact: true }), what);
-            await confirmAndClose(what);
-            await expectText(dateAfter('Target Planting Date'), targetPlantingDate, what);
+            const calendar = await openCalendar(page, target, what);
+            await expectAttribute(calendar.locator(`[id$="-day-${targetPlantingDate}"]`), 'aria-pressed', 'true', what);
+            await page.keyboard.press('Escape');
+            await expectHidden(calendar, what);
+            await expectValue(target, shownDay(targetPlantingDate), what);
         },
 
         /**

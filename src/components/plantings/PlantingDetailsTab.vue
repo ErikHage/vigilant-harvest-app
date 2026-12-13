@@ -5,16 +5,13 @@
           v-model="planting.name"
           label="Name"
           :disabled="isFieldEditDisabled()"/>
-      <fr-field-group label="Target Planting Date">
-        <fr-inline align="center">
-          <date-picker-dialog-activator
-              :on-submit="setTargetPlantingDateValue"
-              title="Set Target Planting Date"
-              :date="fromLocalDate(planting.targetPlantingDate)"
-              :disabled="isFieldEditDisabled(['CREATED', 'STARTED'])"/>
-          <fr-text variant="subtitle1" :muted="isFieldEditDisabled(['CREATED', 'STARTED'])">{{ formattedTargetPlantingDate }}</fr-text>
-        </fr-inline>
-      </fr-field-group>
+      <fr-date-field
+          :model-value="toLocalDate(planting.targetPlantingDate)"
+          id="target-planting-date"
+          label="Target Planting Date"
+          placeholder="--"
+          :disabled="isFieldEditDisabled(['CREATED', 'STARTED'])"
+          @update:model-value="planting.targetPlantingDate = $event"/>
     </fr-grid>
 
     <fr-grid :max-columns="2">
@@ -69,16 +66,13 @@
           label="Number Sown"
           type="number"
           :disabled="isFieldEditDisabled(['STARTED'])"/>
-      <fr-field-group label="Date sown">
-        <fr-inline align="center">
-          <date-picker-dialog-activator
-              :on-submit="setSowDateValue"
-              title="Set Sow Date"
-              :date="fromLocalDate(planting.sowDate)"
-              :disabled="isFieldEditDisabled(['STARTED'])"/>
-          <fr-text variant="subtitle1" :muted="isFieldEditDisabled(['STARTED'])">{{ formattedSowDate }}</fr-text>
-        </fr-inline>
-      </fr-field-group>
+      <fr-date-field
+          :model-value="toLocalDate(planting.sowDate)"
+          id="sow-date"
+          label="Date sown"
+          placeholder="--"
+          :disabled="isFieldEditDisabled(['STARTED'])"
+          @update:model-value="planting.sowDate = $event"/>
     </fr-grid>
 
     <fr-divider>Planting</fr-divider>
@@ -97,29 +91,24 @@
           label="Number Planted"
           type="number"
           :disabled="isFieldEditDisabled(['PLANTED'])"/>
-      <fr-field-group label="Date planted">
-        <fr-inline align="center">
-          <date-picker-dialog-activator
-              :on-submit="setPlantingDateValue"
-              title="Set Planting Date"
-              :date="fromLocalDate(planting.transplantDate)"
-              :disabled="isFieldEditDisabled(['PLANTED'])"/>
-          <fr-text variant="subtitle1" :muted="isFieldEditDisabled(['PLANTED'])">{{ formattedPlantingDate }}</fr-text>
-        </fr-inline>
-      </fr-field-group>
+      <fr-date-field
+          :model-value="toLocalDate(planting.transplantDate)"
+          id="transplant-date"
+          label="Date planted"
+          placeholder="--"
+          :disabled="isFieldEditDisabled(['PLANTED'])"
+          @update:model-value="planting.transplantDate = $event"/>
     </fr-grid>
   </fr-stack>
 </template>
 
 <script>
-import dayjs from 'dayjs';
 import {
-  FrAutocomplete, FrDivider, FrFieldGroup, FrGrid, FrIconBtn, FrInline, FrSelect, FrStack, FrText, FrTextField,
+  FrAutocomplete, FrDateField, FrDivider, FrGrid, FrIconBtn, FrInline, FrSelect, FrStack, FrTextField,
 } from "@feral-auth/vue-components";
 import plantingUtils from '@/utils/plantings';
 import sorting from "@/utils/sorting";
-import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
-import { fromLocalDate } from '@/utils/dates';
+import { toLocalDate } from '@/utils/dates';
 
 const {plantingStatusesList} = plantingUtils;
 
@@ -127,16 +116,14 @@ export default {
   name: "PlantingDetailsTab",
   components: {
     FrAutocomplete,
+    FrDateField,
     FrDivider,
-    FrFieldGroup,
     FrGrid,
     FrIconBtn,
     FrInline,
     FrSelect,
     FrStack,
-    FrText,
     FrTextField,
-    DatePickerDialogActivator,
   },
 
   props: {
@@ -161,23 +148,8 @@ export default {
       return this.planting ? new Date(this.planting.dateModified).toLocaleString() : '--';
     },
 
-    formattedPlantingDate() {
-      return this.planting.transplantDate ?
-          dayjs(this.planting.transplantDate).format('YYYY-MM-DD') :
-          '--';
-    },
 
-    formattedSowDate() {
-      return this.planting.sowDate ?
-          dayjs(this.planting.sowDate).format('YYYY-MM-DD') :
-          '--';
-    },
 
-    formattedTargetPlantingDate() {
-      return this.planting.targetPlantingDate ?
-          dayjs(this.planting.targetPlantingDate).format('YYYY-MM-DD') :
-          '--';
-    },
 
     sortedPlots() {
       return [...this.plots].sort(sorting.sortByFriendlyName);
@@ -211,8 +183,7 @@ export default {
   },
 
   methods: {
-    fromLocalDate,
-
+    toLocalDate,
 
     navigateToPlantDetails(plantId) {
       this.$router.push({
@@ -230,17 +201,6 @@ export default {
       return !allowedStatuses.includes(this.planting.currentStatus);
     },
 
-    setSowDateValue(newDateValue) {
-      this.planting.sowDate = newDateValue;
-    },
-
-    setPlantingDateValue(newDateValue) {
-      this.planting.transplantDate = newDateValue;
-    },
-
-    setTargetPlantingDateValue(newDateValue) {
-      this.planting.targetPlantingDate = newDateValue;
-    },
   },
 }
 </script>

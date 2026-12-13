@@ -13,28 +13,19 @@
     <fr-stack>
       <fr-alert v-if="saveError" color="danger" :text="saveError"/>
       <fr-text-field v-model.number="form.numberSown" type="number" label="Number Sown"/>
-      <fr-field-group label="Date sown">
-        <fr-inline align="center">
-          <date-picker-dialog-activator
-              :on-submit="setDateValue"
-              title="Override Sow Date"
-              :date="form.sowDate"/>
-          <fr-text variant="subtitle1">{{ formattedSowDate }}</fr-text>
-        </fr-inline>
-      </fr-field-group>
+      <fr-date-field v-model="sowDay" id="start-sow-date" label="Date sown"/>
       <fr-textarea v-model="form.comment" label="Comment (optional)" rows="4"/>
     </fr-stack>
   </fr-dialog>
 </template>
 
 <script>
-import { FrAlert, FrBtn, FrDialog, FrFieldGroup, FrInline, FrStack, FrText, FrTextarea, FrTextField } from "@feral-auth/vue-components";
+import { FrAlert, FrBtn, FrDateField, FrDialog, FrStack, FrTextarea, FrTextField } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 
 import plantingUtils from '../../utils/plantings';
 
-import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
-import { toLocalDate } from '@/utils/dates';
+import { fromLocalDate, toLocalDate } from '@/utils/dates';
 
 const { plantingActions } = plantingUtils;
 
@@ -51,14 +42,11 @@ export default {
   components: {
     FrAlert,
     FrBtn,
+    FrDateField,
     FrDialog,
-    FrFieldGroup,
-    FrInline,
     FrStack,
-    FrText,
     FrTextarea,
     FrTextField,
-    DatePickerDialogActivator
   },
 
   props: {
@@ -80,8 +68,16 @@ export default {
   },
 
   computed: {
-    formattedSowDate() {
-      return this.form.sowDate.toDateString();
+    // the field's day, which is the form's date
+    sowDay: {
+      get() {
+        return toLocalDate(this.form.sowDate);
+      },
+      set(day) {
+        if (day) {
+          this.form.sowDate = fromLocalDate(day);
+        }
+      },
     },
   },
 
@@ -110,9 +106,6 @@ export default {
       this.show = false;
     },
 
-    setDateValue(newDateValue) {
-      this.form.sowDate = newDateValue;
-    },
   },
 
   watch: {

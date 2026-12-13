@@ -149,16 +149,17 @@ test.describe('A planting\'s details page', () => {
         await plantingDetailsPage.checkHistoryShowsRename('planting: early');
     });
 
-    // The tab renders before the page has copied the planting, so the picker
-    // is created with no date: it opens on the planting's date (backlog A21)
-    test('keeps the target date when its picker is confirmed without a pick', async ({
+    // The tab renders before the page has copied the planting, so the field
+    // is created with no date: its calendar opens on the planting's date
+    // (backlog A21)
+    test('keeps the target date when its calendar is closed without a pick', async ({
         garden, plantingsPage, plantingDetailsPage,
     }) => {
         await garden.hasPlanting('planting: early', 'plant: sungold', 'year: spring');
         await view(plantingsPage, plantingDetailsPage, 'early');
         await plantingDetailsPage.checkShowsPlanting('planting: early');
 
-        await plantingDetailsPage.checkTargetDateKeptByItsPicker('planting: early');
+        await plantingDetailsPage.checkTargetDateKeptByItsCalendar('planting: early');
     });
 
     // A harvest is filed under the planting's current year, so a harvest
