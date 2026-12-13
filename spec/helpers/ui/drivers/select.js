@@ -15,9 +15,7 @@
  * From Vuetify 4 that scroll comes when the menu's opening transition ends,
  * so the list isn't settled while the menu is still animating.
  *
- * An FrSelect names its menu after its field (`<field id>-menu`), but its
- * combobox's aria-controls still names Vuetify's own id, which nothing has.
- * So the menu is found by either name.
+ * The menu is the one the combobox's aria-controls names, as a reader finds it.
  */
 export async function chooseOption(page, select, option) {
     await (await showOption(page, select, option)).click();
@@ -32,8 +30,7 @@ export async function chooseOption(page, select, option) {
 export async function showOption(page, select, option) {
     await select.locator('xpath=..').click();
     // The open select names its menu; a closing one may still be shown
-    const menu = page.locator(
-        `[id="${await select.getAttribute('aria-controls')}"], [id="${await select.getAttribute('id')}-menu"]`);
+    const menu = page.locator(`[id="${await select.getAttribute('aria-controls')}"]`);
     const list = menu.getByRole('listbox');
     const wanted = menu.getByRole('option', { name: option, exact: typeof option === 'string' });
 
