@@ -134,7 +134,7 @@ export const pickedDay = () => optional();
 /** A harvest's quantity as typed, a whole number or not: `1.5`. */
 export const typedQuantity = () => required();
 
-/** A day of the month, as the date picker shows it. */
+/** A day of the month, as a date field's calendar shows it. */
 export const day = () => required().asInteger();
 
 /** Plantings the test named, by alias, repeated or comma-separated; none if left out. */

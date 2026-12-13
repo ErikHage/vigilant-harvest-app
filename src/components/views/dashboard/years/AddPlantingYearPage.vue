@@ -14,52 +14,16 @@
               :model-value="newPlantingYear.plantingYear ?? ''"
               label="New Planting Year"
               readonly/>
-          <date-picker-dialog-activator
-              :on-submit="setLastFrostDateValue"
-              :date="newPlantingYear.lastFrostDate"
-              title="Set Last Frost Date"
-          >
-            <!-- on a click in the field's control: under a frozen test clock, Vue drops an outer
-                 listener's events. A v-text-field still: FrTextField has no click (gap list) -->
-            <template v-slot:activator="{ open }">
-              <v-text-field
-                  @click:control="open"
-                  @keydown.enter="open"
-                  :model-value="formattedLastFrostDate"
-                  class="date-field"
-                  label="Last Frost Date"
-                  prepend-inner-icon="mdi-calendar"
-                  placeholder="Not set"
-                  persistent-placeholder
-                  variant="solo"
-                  density="compact"
-                  hide-details
-                  readonly/>
-            </template>
-          </date-picker-dialog-activator>
-          <date-picker-dialog-activator
-              :on-submit="setTargetPlantingDateValue"
-              :date="newPlantingYear.targetPlantingDate"
-              title="Set Target Planting Date"
-          >
-            <!-- on a click in the field's control: under a frozen test clock, Vue drops an outer
-                 listener's events. A v-text-field still: FrTextField has no click (gap list) -->
-            <template v-slot:activator="{ open }">
-              <v-text-field
-                  @click:control="open"
-                  @keydown.enter="open"
-                  :model-value="formattedTargetPlantingDate"
-                  class="date-field"
-                  label="Target Planting Date"
-                  prepend-inner-icon="mdi-calendar"
-                  placeholder="Not set"
-                  persistent-placeholder
-                  variant="solo"
-                  density="compact"
-                  hide-details
-                  readonly/>
-            </template>
-          </date-picker-dialog-activator>
+          <fr-date-field
+              v-model="newPlantingYear.lastFrostDate"
+              id="last-frost-date"
+              label="Last Frost Date"
+              placeholder="Not set"/>
+          <fr-date-field
+              v-model="newPlantingYear.targetPlantingDate"
+              id="year-target-planting-date"
+              label="Target Planting Date"
+              placeholder="Not set"/>
         </fr-stack>
       </fr-card>
 
@@ -133,21 +97,18 @@
 import {mapActions, mapState} from "pinia";
 import {usePlantingsStore, usePlantingYearsStore, usePlantsStore} from "@/store";
 import {
-  FrBtn, FrCard, FrCheckbox, FrChip, FrGrid, FrInline, FrPage, FrStack, FrTable, FrText, FrTextField,
+  FrBtn, FrCard, FrCheckbox, FrChip, FrDateField, FrGrid, FrInline, FrPage, FrStack, FrTable, FrText, FrTextField,
 } from "@feral-auth/vue-components";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
-import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
 import NoCarryForwardDialog from "@/components/years/NoCarryForwardDialog.vue";
-import dayjs from "dayjs";
 import plantingUtils from "@/utils/plantings";
-import { toLocalDate } from '@/utils/dates';
 import { isChosen } from '@/utils/form-rules';
 
 export default {
   name: "AddPlantingYearPage",
   components: {
-    DatePickerDialogActivator, LoadErrors, NoCarryForwardDialog,
-    FrBtn, FrCard, FrCheckbox, FrChip, FrGrid, FrInline, FrPage, FrStack, FrTable, FrText, FrTextField,
+    LoadErrors, NoCarryForwardDialog,
+    FrBtn, FrCard, FrCheckbox, FrChip, FrDateField, FrGrid, FrInline, FrPage, FrStack, FrTable, FrText, FrTextField,
   },
 
   data() {
@@ -191,19 +152,6 @@ export default {
         usePlantingsStore().yearPlantingsLoadError,
         usePlantsStore().plantsLoadError,
       ];
-    },
-
-    // empty until picked, so the field shows its "Not set" placeholder
-    formattedLastFrostDate() {
-      return this.newPlantingYear?.lastFrostDate ?
-          dayjs(this.newPlantingYear.lastFrostDate).format('YYYY-MM-DD') :
-          '';
-    },
-
-    formattedTargetPlantingDate() {
-      return this.newPlantingYear?.targetPlantingDate ?
-          dayjs(this.newPlantingYear.targetPlantingDate).format('YYYY-MM-DD') :
-          '';
     },
 
     nothingToCarryForward() {
@@ -266,14 +214,6 @@ export default {
       return plantingUtils.plantingStatusTone(value);
     },
 
-    setLastFrostDateValue(date) {
-      this.newPlantingYear.lastFrostDate = date;
-    },
-
-    setTargetPlantingDateValue(date) {
-      this.newPlantingYear.targetPlantingDate = date;
-    },
-
     onClickPlanting(plantingId) {
       this.$router.push({
         name: 'PlantingDetailsPage',
@@ -319,8 +259,6 @@ export default {
             previousPlantingYear,
             carryForwardPlantingIds: this.selectedPlantingIds,
           }),
-          lastFrostDate: toLocalDate(this.newPlantingYear.lastFrostDate),
-          targetPlantingDate: toLocalDate(this.newPlantingYear.targetPlantingDate),
         });
         this.$router.push({
           name: 'PlantingYearsPage',
@@ -346,10 +284,6 @@ export default {
 </script>
 
 <style scoped>
-.date-field :deep(input) {
-  cursor: pointer;
-}
-
 .create-row {
   margin-top: 16px;
 }

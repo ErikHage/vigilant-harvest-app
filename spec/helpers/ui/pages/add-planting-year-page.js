@@ -82,7 +82,7 @@ export function createAddPlantingYearPage(world, driver) {
 
         /**
          * Picks the last frost date and the target planting date by their days
-         * of the month the pickers open on, `frost` and `target`, then creates
+         * of the month the calendars open on, `frost` and `target`, then creates
          * the year, called `year`, the year after the one `after` names. With
          * nothing selected to carry forward, it asks to confirm that first.
          */

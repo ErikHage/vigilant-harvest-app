@@ -1,20 +1,21 @@
 import {
     expectChecked, expectDisabled, expectEnabled, expectHidden, expectText, expectValue, expectVisible,
 } from './assertions';
+import { openCalendar } from './date-field';
+import { dayOfShown } from './days';
 import { createRoutedPageDriver } from './routed-page-driver';
 
-/** The page that adds a planting year, and its two date pickers, as Playwright sees them. */
+/** The page that adds a planting year, and its two date fields, as Playwright sees them. */
 export function createAddPlantingYearPageDriver(page) {
     const main = page.getByRole('main');
-    const dialog = page.getByRole('dialog');
     const create = main.getByRole('button', { name: 'Create New Planting Year' });
-    // read-only fields; a date's field opens its picker
+    // the years' fields are read-only; a date's field opens its calendar
     const field = label => main.getByRole('textbox', { name: label, exact: true });
     const carried = main.getByRole('table').getByRole('row');
     const carryForward = name => main.getByRole('checkbox', { name: `Carry forward ${name}`, exact: true });
     const selectAll = main.getByRole('button', { name: 'Select all', exact: true });
     const deselectAll = main.getByRole('button', { name: 'Deselect all', exact: true });
-    // the date pickers are dialogs too, but never open with this one
+    // the calendars are dialogs too, but never open with this one
     const noCarryForward = page.getByRole('dialog').filter({ hasText: 'Carry nothing forward?' });
     const confirmation = noCarryForward.getByRole('textbox', { name: 'Confirmation' });
     const createWithoutPlantings = noCarryForward.getByRole('button', { name: 'Create without plantings' });
@@ -106,25 +107,24 @@ export function createAddPlantingYearPageDriver(page) {
         },
 
         /**
-         * Picks a date in the picker the `label` field opens, by its day, in the month
-         * the picker opens on. Each day's button is named in full, "Tuesday,
-         * April 15, 8228"; the picker shows a few of the months either side
-         * too, so pick a day from 8 to 21, which only the month itself shows.
+         * Picks a date from the calendar the `label` field opens, by its day,
+         * in the month the calendar opens on. Each day's button is
+         * `<field id>-day-<YYYY-MM-DD>`; a calendar may show a few days of
+         * the months either side too, so pick a day from 8 to 21, which only
+         * the month itself shows.
          */
         async pickDate(label, day) {
             const what = `picking the ${label}`;
 
-            await field(label).click();
-            await expectVisible(dialog.getByText(`Set ${label}`, { exact: true }), what);
-            await dialog.getByRole('button', { name: new RegExp(`^(Today, )?\\w+, \\w+ ${day}, \\d+$`) }).click();
-            await dialog.getByRole('button', { name: 'Confirm' }).click();
-            await expectHidden(dialog, what);
+            const calendar = await openCalendar(page, field(label), what);
+            await calendar.locator(`[id$="-${String(day).padStart(2, '0')}"][id*="-day-"]`).click();
+            await expectHidden(calendar, what);
         },
 
-        /** The date picked beside `label`, as the page shows it, `YYYY-MM-DD`, once one is. */
+        /** The date picked in `label`, `YYYY-MM-DD`, once one is. The field shows it as "May 10, 2027". */
         async dateShown(label) {
-            await expectValue(field(label), /^\d{4}-\d{2}-\d{2}$/, `the ${label} picked`);
-            return field(label).inputValue();
+            await expectValue(field(label), /^\w{3} \d{1,2}, \d{4}$/, `the ${label} picked`);
+            return dayOfShown(await field(label).inputValue());
         },
 
         /** With no dates picked, the add page withholds Create. */

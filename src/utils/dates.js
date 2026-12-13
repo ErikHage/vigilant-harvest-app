@@ -14,8 +14,8 @@ export function toLocalDateTime(date) {
     return date == null ? date : dayjs(date).format('YYYY-MM-DDTHH:mm:ss');
 }
 
-// A day the service sent, as the Date of its local midnight, for a component
-// that takes a Date, such as a date picker
+// A day, as the Date of its local midnight, for a form that keeps a Date,
+// such as a date field's pick in a dialog
 export function fromLocalDate(date) {
     return date == null ? date : dayjs(date).toDate();
 }

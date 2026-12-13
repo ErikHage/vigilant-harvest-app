@@ -1,10 +1,11 @@
 import { flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
 import AddPlantingYearPage from '@/components/views/dashboard/years/AddPlantingYearPage.vue';
-import DatePickerDialogActivator from '@/components/utils/DatePickerDialogActivator.vue';
+import { FrDateField } from '@feral-auth/vue-components';
 import { usePlantingsStore, usePlantingYearsStore, usePlantsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
-import { buttonLabelled, fieldLabelled, inputLabelled, typeInto } from '../../../../../helpers/fields';
+import { buttonLabelled, inputLabelled, typeInto } from '../../../../../helpers/fields';
+import { calendarDay, dayShown, openCalendar, pickDay } from '../../../../../helpers/date-fields';
 import { tableHeaders, tableRows } from '../../../../../helpers/tables';
 import { dialogTitled, findDialog } from '../../../../../helpers/dialogs';
 import { loadErrorsShown } from '../../../../../helpers/load-errors';
@@ -60,11 +61,12 @@ async function mountPage({
     };
 }
 
-// Picks a date in one of the page's two date pickers, as the picker's Confirm does
-async function pickDate(wrapper, title, date) {
-    const picker = wrapper.findAllComponents(DatePickerDialogActivator)
-        .find(component => component.props('title') === title);
-    picker.props('onSubmit')(date);
+// Sets a date in one of the page's two date fields, by its label, as a pick
+// from its calendar does. A calendar opens on today's month, so a test
+// that picks from it picks a day in November 2026
+async function pickDate(wrapper, label, day) {
+    const field = wrapper.findAllComponents(FrDateField).find(component => component.props('label') === label);
+    field.vm.$emit('update:modelValue', day);
     await flushPromises();
 }
 
@@ -82,8 +84,8 @@ const selected = wrapper => ['Asparagus bed', 'Mystery'].filter(name => carryFor
 
 // Both dates picked, so Create is on
 async function pickDates(wrapper) {
-    await pickDate(wrapper, 'Set Last Frost Date', new Date(2027, 4, 10));
-    await pickDate(wrapper, 'Set Target Planting Date', new Date(2027, 4, 17));
+    await pickDate(wrapper, 'Last Frost Date', '2027-05-10');
+    await pickDate(wrapper, 'Target Planting Date', '2027-05-17');
 }
 
 async function clickCreate(wrapper) {
@@ -148,8 +150,8 @@ describe('AddPlantingYearPage', () => {
 
     it('proposes this calendar year, carrying nothing forward, with no years', async () => {
         const { wrapper, plantingYearsStore, plantingsStore } = mounted = await mountPage({ years: [] });
-        await pickDate(wrapper, 'Set Last Frost Date', new Date(2026, 4, 10));
-        await pickDate(wrapper, 'Set Target Planting Date', new Date(2026, 4, 17));
+        await pickDate(wrapper, 'Last Frost Date', '2026-05-10');
+        await pickDate(wrapper, 'Target Planting Date', '2026-05-17');
 
         expect(inputLabelled(wrapper, 'Previous Planting Year').element.value).toBe('');
         expect(inputLabelled(wrapper, 'New Planting Year').element.value).toBe('2026');
@@ -166,8 +168,8 @@ describe('AddPlantingYearPage', () => {
 
     it("proposes nothing, and doesn't offer Create, when the years don't load", async () => {
         const { wrapper, plantingsStore } = mounted = await mountPage({ yearsLoad: false });
-        await pickDate(wrapper, 'Set Last Frost Date', new Date(2027, 4, 10));
-        await pickDate(wrapper, 'Set Target Planting Date', new Date(2027, 4, 17));
+        await pickDate(wrapper, 'Last Frost Date', '2027-05-10');
+        await pickDate(wrapper, 'Target Planting Date', '2027-05-17');
 
         expect(inputLabelled(wrapper, 'New Planting Year').element.value).toBe('');
         expect(plantingsStore.plantingsOfYear).not.toHaveBeenCalled();
@@ -199,17 +201,23 @@ describe('AddPlantingYearPage', () => {
         expect(buttonLabelled(wrapper, 'Select all').attributes('disabled')).toBeDefined();
     });
 
-    // A date is picked from its field, which opens the picker on the date already picked
-    it('opens the date picker from its field', async () => {
+    it("picks each date from its field's calendar", async () => {
         const { wrapper } = mounted = await mountPage();
-        await pickDate(wrapper, 'Set Last Frost Date', new Date(2027, 4, 10));
 
-        // a v-text-field still, from the gap list: FrTextField has no click
-        await fieldLabelled(wrapper, 'Last Frost Date').find('.v-field').trigger('click');
-        await flushPromises();
+        await pickDay(wrapper, 'last-frost-date', '2026-11-20');
+        await pickDay(wrapper, 'year-target-planting-date', '2026-11-27');
 
-        expect(dialogTitled('Set Last Frost Date')).toBeDefined();
-        expect(findDialog('Set Target Planting Date')).toBeUndefined();
+        expect(dayShown(wrapper, 'last-frost-date')).toBe('Nov 20, 2026');
+        expect(dayShown(wrapper, 'year-target-planting-date')).toBe('Nov 27, 2026');
+    });
+
+    it('opens a calendar on the date already picked', async () => {
+        const { wrapper } = mounted = await mountPage();
+        await pickDate(wrapper, 'Last Frost Date', '2027-05-10');
+
+        await openCalendar(wrapper, 'last-frost-date');
+
+        expect(calendarDay('last-frost-date', '2027-05-10').getAttribute('aria-pressed')).toBe('true');
     });
 
     it('selects none of them at first', async () => {
@@ -321,17 +329,17 @@ describe('AddPlantingYearPage', () => {
         expect($router.push).toHaveBeenCalledWith({ name: 'PlantingDetailsPage', params: { plantingId: 'planting-1' } });
     });
 
-    it('shows each date once it is picked, and -- before', async () => {
+    it('shows each date once it is picked, and Not set before', async () => {
         const { wrapper } = mounted = await mountPage();
         const shown = () => ['Last Frost Date', 'Target Planting Date']
             .map(label => inputLabelled(wrapper, label).element.value);
         expect(shown()).toEqual(['', '']);
         expect(inputLabelled(wrapper, 'Last Frost Date').attributes('placeholder')).toBe('Not set');
 
-        await pickDate(wrapper, 'Set Last Frost Date', new Date(2027, 4, 10));
-        await pickDate(wrapper, 'Set Target Planting Date', new Date(2027, 4, 17));
+        await pickDate(wrapper, 'Last Frost Date', '2027-05-10');
+        await pickDate(wrapper, 'Target Planting Date', '2027-05-17');
 
-        expect(shown()).toEqual(['2027-05-10', '2027-05-17']);
+        expect(shown()).toEqual(['May 10, 2027', 'May 17, 2027']);
     });
 
     it('adds the year with the picked dates, then goes to the years page', async () => {
@@ -397,10 +405,10 @@ describe('AddPlantingYearPage', () => {
         const create = () => buttonLabelled(wrapper, 'Create New Planting Year');
         expect(create().attributes('disabled')).toBeDefined();
 
-        await pickDate(wrapper, 'Set Last Frost Date', new Date(2027, 4, 10));
+        await pickDate(wrapper, 'Last Frost Date', '2027-05-10');
         expect(create().attributes('disabled')).toBeDefined();
 
-        await pickDate(wrapper, 'Set Target Planting Date', new Date(2027, 4, 17));
+        await pickDate(wrapper, 'Target Planting Date', '2027-05-17');
         expect(create().attributes('disabled')).toBeUndefined();
     });
 });
