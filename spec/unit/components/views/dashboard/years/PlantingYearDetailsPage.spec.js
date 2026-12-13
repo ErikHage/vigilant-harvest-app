@@ -1,7 +1,7 @@
 import { createTestingPinia } from '@pinia/testing';
 import { nextTick } from 'vue';
 import { flushPromises } from '@vue/test-utils';
-import { FrListItem } from '@feral-auth/vue-components';
+import { FrChip, FrListItem } from '@feral-auth/vue-components';
 import PlantingYearDetailsPage from '@/components/views/dashboard/years/PlantingYearDetailsPage.vue';
 import { usePlantingsStore, usePlantingYearsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
@@ -13,11 +13,12 @@ const year2026 = {
     targetPlantingDate: '2026-05-17',
     details: { createdPlantings: 9, startedPlantings: 9, plantedPlantings: 9, retiredPlantings: 9 },
 };
+// Two carried forward into 2026, one of them twice; two new in it
 const plantings = [
-    { plantingId: 'planting-1', currentStatus: 'PLANTED' },
-    { plantingId: 'planting-2', currentStatus: 'PLANTED' },
-    { plantingId: 'planting-3', currentStatus: 'STARTED' },
-    { plantingId: 'planting-4', currentStatus: 'RETIRED' },
+    { plantingId: 'planting-1', name: 'Rhubarb', currentStatus: 'PLANTED', plantingYears: [2025, 2026] },
+    { plantingId: 'planting-2', name: 'Walking onions', currentStatus: 'PLANTED', plantingYears: [2024, 2025, 2026] },
+    { plantingId: 'planting-3', name: 'Sungold', currentStatus: 'STARTED', plantingYears: [2026] },
+    { plantingId: 'planting-4', name: 'Garlic', currentStatus: 'RETIRED', plantingYears: [2026, 2027] },
 ];
 
 // `plantingYear` is what the store holds when the page opens on
@@ -32,11 +33,21 @@ async function mountPage({ year = '2026', plantingYear = year2026, yearPlantings
     });
     const plantingsStore = usePlantingsStore(pinia);
     plantingsStore.plantingsOfYear.mockResolvedValue(yearPlantings);
+    const $router = { push: vi.fn() };
     const wrapper = mountWithPlugins(PlantingYearDetailsPage, {
-        global: { plugins: [pinia], mocks: { $route: { params: { year } } } },
+        global: { plugins: [pinia], mocks: { $route: { params: { year } }, $router } },
     });
     await flushPromises();
-    return { wrapper, plantingYearsStore: usePlantingYearsStore(pinia), plantingsStore };
+    return { wrapper, plantingYearsStore: usePlantingYearsStore(pinia), plantingsStore, $router };
+}
+
+// Each carried-forward row's name, status and first year
+function carriedRows(wrapper) {
+    return wrapper.findAll('.carried-row').map(row => [
+        row.find('.planting-name').text(),
+        row.findComponent(FrChip).props('label'),
+        row.find('.since').text(),
+    ]);
 }
 
 // Each status row's label and count
@@ -66,7 +77,7 @@ describe('PlantingYearDetailsPage', () => {
 
         expect(wrapper.find('h1').text()).toBe('Planting Year 2026');
         expect(wrapper.findAll('h2').map(title => title.text()))
-            .toEqual(['Key Dates', 'Planting Status']);
+            .toEqual(['Key Dates', 'Planting Status', 'Carried Forward']);
         expect(wrapper.findAll('.key-dates dt').map(label => label.text())).toEqual(['Last frost', 'Target planting']);
         expect(wrapper.find('.last-frost').text()).toBe('May 1');
         expect(wrapper.find('.target-planting').text()).toBe('May 17');
@@ -83,6 +94,41 @@ describe('PlantingYearDetailsPage', () => {
             ['Planted', '2'],
             ['Retired', '1'],
         ]);
+    });
+
+    // The service keeps no year a planting came from, so a planting of this
+    // year with an earlier one was carried forward, and shows the first
+    it('lists the plantings that belong to an earlier year too, oldest first', async () => {
+        const { wrapper } = await mountPage();
+
+        expect(carriedRows(wrapper)).toEqual([
+            ['Walking onions', 'PLANTED', '2024'],
+            ['Rhubarb', 'PLANTED', '2025'],
+        ]);
+        expect(wrapper.find('.none-carried').exists()).toBe(false);
+    });
+
+    it('colours each carried-forward status as the other pages do', async () => {
+        const { wrapper } = await mountPage({ yearPlantings: [
+            { plantingId: 'p-1', name: 'Rhubarb', currentStatus: 'RETIRED', plantingYears: [2025, 2026] },
+        ] });
+
+        expect(wrapper.find('.carried-row').findComponent(FrChip).props('color')).toBe('danger');
+    });
+
+    it('opens a carried-forward planting by its name', async () => {
+        const { wrapper, $router } = await mountPage();
+
+        await wrapper.findAll('.carried-row')[1].find('.planting-name').trigger('click');
+
+        expect($router.push).toHaveBeenCalledWith({ name: 'PlantingDetailsPage', params: { plantingId: 'planting-1' } });
+    });
+
+    it('says when nothing was carried forward', async () => {
+        const { wrapper } = await mountPage({ yearPlantings: [plantings[2], plantings[3]] });
+
+        expect(wrapper.findAll('.carried-row')).toHaveLength(0);
+        expect(wrapper.find('.none-carried').text()).toBe('Nothing was carried forward into 2026.');
     });
 
     it('counts 0 for each status with no plantings', async () => {

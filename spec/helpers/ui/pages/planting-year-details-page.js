@@ -1,6 +1,6 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
-import { tally, year } from '../params';
+import { plantings, tally, year } from '../params';
 import { shellComponents } from './routed-page';
 
 /**
@@ -30,6 +30,24 @@ export function createPlantingYearDetailsPage(world, driver) {
             await driver.showsYear(world.plantingYearNamed(params.year), {
                 CREATED: params.created, STARTED: params.started, PLANTED: params.planted, RETIRED: params.retired,
             });
+        },
+
+        /**
+         * It lists the `planting`s (those the test named) as carried forward
+         * into the `year`, and no others, each since the `since` year.
+         */
+        async checkListsCarriedForward(...args) {
+            const params = parseDslArgs(args, { year: year(), planting: plantings(), since: year() });
+
+            await driver.listsCarriedForward(params.planting.map(alias => world.plantingNamed(alias).name),
+                world.plantingYearNamed(params.since).plantingYear);
+        },
+
+        /** It says nothing was carried forward into the `year`. */
+        async checkListsNothingCarriedForward(...args) {
+            const params = parseDslArgs(args, { year: year() });
+
+            await driver.listsNothingCarriedForward(world.plantingYearNamed(params.year).plantingYear);
         },
 
         /**

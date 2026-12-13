@@ -23,6 +23,7 @@ test.describe('The planting years pages', () => {
 
         await plantingYearDetailsPage.checkIsShownFor('year: spring');
         await plantingYearDetailsPage.checkShowsYear('year: spring', 'created: 1', 'started: 1');
+        await plantingYearDetailsPage.checkListsNothingCarriedForward('year: spring');
     });
 
     // The page proposes the year after the latest, passing over any more than
@@ -58,6 +59,7 @@ test.describe('The planting years pages', () => {
         await plantingYearsPage.viewYear('year: next');
         await plantingYearDetailsPage.checkIsShownFor('year: next');
         await plantingYearDetailsPage.checkShowsYear('year: next', 'planted: 1');
+        await plantingYearDetailsPage.checkListsCarriedForward('year: next', 'planting: early', 'since: last');
     });
 
     // Carrying nothing forward is rare, and loses the perennials, so it is
@@ -85,6 +87,7 @@ test.describe('The planting years pages', () => {
         await plantingYearsPage.viewYear('year: next');
         await plantingYearDetailsPage.checkIsShownFor('year: next');
         await plantingYearDetailsPage.checkShowsYear('year: next');
+        await plantingYearDetailsPage.checkListsNothingCarriedForward('year: next');
     });
 
     // Carrying a planting forward left its current year behind, and the

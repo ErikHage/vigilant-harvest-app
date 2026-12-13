@@ -22,6 +22,8 @@ export function createPlantingYearDetailsPageDriver(page, serviceCalls, callCont
     const lastFrost = keyDates.locator('.last-frost');
     const targetPlanting = keyDates.locator('.target-planting');
     const counts = main.locator('.status-row');
+    const carried = main.locator('.fr-card.carried-card');
+    const carriedRows = carried.locator('.carried-row');
 
     return {
         /** At the year's URL, titled with the year. */
@@ -42,6 +44,22 @@ export function createPlantingYearDetailsPageDriver(page, serviceCalls, callCont
             await expectText(lastFrost, shortDate(lastFrostDate), what);
             await expectText(targetPlanting, shortDate(targetPlantingDate), what);
             await expectText(counts.locator('.count'), statuses.map(each => String(byStatus[each] ?? 0)), what);
+        },
+
+        /** Its carried-forward list names these plantings, and no others, each since `since`. */
+        async listsCarriedForward(names, since) {
+            const what = 'the plantings carried forward into the year';
+
+            await expectText(carriedRows.locator('.planting-name'), names, what);
+            await expectText(carriedRows.locator('.since'), names.map(() => String(since)), what);
+        },
+
+        /** Its carried-forward list says nothing was carried into `plantingYear`. */
+        async listsNothingCarriedForward(plantingYear) {
+            const what = 'the plantings carried forward into the year';
+
+            await expectText(carried.locator('.none-carried'), `Nothing was carried forward into ${plantingYear}.`, what);
+            await expectText(carriedRows, [], what);
         },
 
         /**

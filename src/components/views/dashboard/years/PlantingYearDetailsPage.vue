@@ -28,6 +28,38 @@
           </fr-list>
         </fr-card>
       </fr-inline>
+
+      <fr-card title="Carried Forward" :heading-level="2" class="carried-card">
+        <fr-table>
+          <thead>
+          <tr>
+            <th>Planting</th>
+            <th class="fit">Status</th>
+            <th class="fit">Since</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr v-if="carriedForward.length === 0">
+            <td colspan="3">
+              <fr-text variant="inherit" muted class="none-carried">
+                Nothing was carried forward into {{ plantingYear.plantingYear }}.
+              </fr-text>
+            </td>
+          </tr>
+          <tr v-for="planting in carriedForward" :key="planting.plantingId" class="carried-row">
+            <td>
+              <fr-btn variant="text" class="planting-name" @click="openPlanting(planting.plantingId)">
+                {{ planting.name }}
+              </fr-btn>
+            </td>
+            <td class="fit">
+              <fr-chip size="small" :color="statusTone(planting.currentStatus)" :label="planting.currentStatus"/>
+            </td>
+            <td class="fit"><fr-text variant="inherit" class="since">{{ planting.since }}</fr-text></td>
+          </tr>
+          </tbody>
+        </fr-table>
+      </fr-card>
     </fr-stack>
   </fr-page>
 </template>
@@ -36,9 +68,10 @@
 import {mapActions, mapState} from "pinia";
 import {usePlantingsStore, usePlantingYearsStore} from "@/store";
 import dayjs from "dayjs";
+import plantingUtils from "@/utils/plantings";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import {
-  FrAvatar, FrCard, FrInline, FrList, FrListItem, FrPage, FrStack, FrText,
+  FrAvatar, FrBtn, FrCard, FrChip, FrInline, FrList, FrListItem, FrPage, FrStack, FrTable, FrText,
 } from "@feral-auth/vue-components";
 
 export default {
@@ -46,7 +79,7 @@ export default {
 
   components: {
     LoadErrors,
-    FrAvatar, FrCard, FrInline, FrList, FrListItem, FrPage, FrStack, FrText,
+    FrAvatar, FrBtn, FrCard, FrChip, FrInline, FrList, FrListItem, FrPage, FrStack, FrTable, FrText,
   },
 
   computed: {
@@ -76,6 +109,18 @@ export default {
         acc[currentStatus] = (acc[currentStatus] ?? 0) + 1
         return acc
       }, {})
+    },
+
+    // the year's plantings that belong to an earlier year too: carrying one
+    // forward adds the new year to its years. The service keeps no year it
+    // came from, so each shows the first it was in. A split copies its
+    // source's years, so shows here too
+    carriedForward() {
+      const year = Number(this.year);
+      return this.plantings
+          .map(planting => ({ ...planting, since: Math.min(...(planting.plantingYears ?? [year])) }))
+          .filter(planting => planting.since < year)
+          .sort((a, b) => a.since - b.since || a.name.localeCompare(b.name));
     },
 
     statusItems() {
@@ -113,6 +158,14 @@ export default {
       'plantingsOfYear',
     ]),
 
+    statusTone(status) {
+      return plantingUtils.plantingStatusTone(status);
+    },
+
+    openPlanting(plantingId) {
+      this.$router.push({ name: 'PlantingDetailsPage', params: { plantingId } });
+    },
+
     formatDateString(dateString) {
       return dayjs(dateString).format('MMM D');
     },
@@ -143,6 +196,30 @@ export default {
   .summary-card {
     flex: 1 1 100%;
   }
+
+  /* half the cells' padding, so the three columns fit */
+  .carried-card :deep(th),
+  .carried-card :deep(td) {
+    padding: 0 8px;
+  }
+}
+
+/* a long name wraps rather than pushing the other columns off a phone:
+   FrBtn keeps its label on one line */
+.planting-name {
+  height: auto;
+  min-height: 36px;
+}
+
+.planting-name :deep(.v-btn__content) {
+  white-space: normal;
+  text-align: start;
+}
+
+/* status and year as narrow as they read, so a phone fits all three columns */
+.fit {
+  width: 1%;
+  white-space: nowrap;
 }
 
 /* each label beside its date */
