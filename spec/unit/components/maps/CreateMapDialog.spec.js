@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils';
 import CreateMapDialog from '@/components/maps/CreateMapDialog.vue';
 import { mountWithPlugins } from '../../../helpers/mount';
-import { buttonLabelled, fieldLabelled, typeInto } from '../../../helpers/fields';
+import { buttonLabelled, fieldLabelled, hintOf, typeInto } from '../../../helpers/fields';
 import { dialogTitled } from '../../../helpers/dialogs';
 import { aSaveInFlight, isOpen, openAction, press } from '../../../helpers/action-dialogs';
 import { apiError, httpError, serviceErrorBody } from '../../../helpers/http-errors';
@@ -64,9 +64,8 @@ describe('CreateMapDialog', () => {
 
         await fillIn(dialog);
 
-        // Vuetify's class: an Fr* field's hint has no fr-* class
-        expect(fieldLabelled(dialog, 'Length (inches)').find('.v-messages').text()).toBe(`12' 6", west to east`);
-        expect(fieldLabelled(dialog, 'Width (inches)').find('.v-messages').text()).toBe("3', north to south");
+        expect(hintOf(dialog, 'Length (inches)')).toBe(`12' 6", west to east`);
+        expect(hintOf(dialog, 'Width (inches)')).toBe("3', north to south");
     });
 
     it('saves the map as numbers, closes, and opens empty again', async () => {

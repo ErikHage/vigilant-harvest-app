@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
 import { createVuetify } from 'vuetify';
 import * as components from 'vuetify/components';
@@ -52,10 +52,11 @@ async function mountApp({ showAppBar = true, plantingYear = 2026, path = '/dashb
     return { wrapper, router, store: useAuthenticationStore(pinia), common: useCommonStore(pinia) };
 }
 
-// jsdom never finishes a snackbar's leave transition, so only the active ones count. Vuetify's
-// classes: FrSnackbarQueue gives a toast's content no fr-* class, and only Vuetify's class tells
-// an active toast from a leaving one
-const activeToasts = () => [...document.querySelectorAll('.v-snackbar--active .v-snackbar__content')].map(toast => toast.textContent.trim());
+// Each shown toast's text, by the library's hooks: a toast is fr-snackbar-queue__toast, its
+// text [role="status"]. A dismissed toast stays in the page, hidden, so only the visible count
+const activeToasts = () => [...document.querySelectorAll('.fr-snackbar-queue__toast')]
+    .filter(toast => new DOMWrapper(toast).isVisible())
+    .map(toast => toast.querySelector('[role="status"]').textContent.trim());
 
 const drawerLinks = wrapper => wrapper.findAll('nav#app-nav .fr-app-navigation-drawer__item').map(link => link.attributes('aria-label'));
 
@@ -157,8 +158,7 @@ describe('App', () => {
             const { wrapper } = await mountApp({ path: '/dashboard/plants/p-1/details', plants: { plantsById } });
             const crumbs = wrapper.find('header .fr-breadcrumbs');
 
-            // Vuetify's class: FrBreadcrumbs gives an item no fr-* class or role
-            expect(crumbs.findAll('.v-breadcrumbs-item').map(item => item.text()))
+            expect(crumbs.findAll('.fr-breadcrumbs__item').map(item => item.text()))
                 .toEqual(['Garden', 'Plants', 'Big Thai Hot Pepper']);
             expect(crumbs.findAll('a').map(link => link.attributes('href')))
                 .toEqual(['/dashboard/garden', '/dashboard/plants']);
