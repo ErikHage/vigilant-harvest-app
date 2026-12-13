@@ -20,6 +20,13 @@ export function createLoginPage(world, driver) {
             await driver.logIn(world.credentialsFor(params.user));
         },
 
+        /** The sign-on card's title and SSO button are centred in it. No parameters. */
+        async checkCentresSignOn(...args) {
+            parseDslArgs(args, {});
+
+            await driver.centresSignOn();
+        },
+
         /** Clicks SSO, to sign on through feral's login page. No parameters. */
         async chooseSso(...args) {
             parseDslArgs(args, {});

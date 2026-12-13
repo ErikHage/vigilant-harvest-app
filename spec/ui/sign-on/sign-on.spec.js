@@ -27,6 +27,27 @@ test.describe('Signing on', () => {
     });
 });
 
+// The Fr card left them at its start (until the follow-ups of 2026-12-12)
+test.describe('The login page', () => {
+    test('centres the sign-on card\'s title and button', async ({ loginPage }) => {
+        await loginPage.open();
+        await loginPage.checkIsShown();
+
+        await loginPage.checkCentresSignOn();
+    });
+
+    test.describe('on a phone', () => {
+        test.use({ viewport: { width: 390, height: 844 } });
+
+        test('centres the sign-on card\'s title and button', async ({ loginPage }) => {
+            await loginPage.open();
+            await loginPage.checkIsShown();
+
+            await loginPage.checkCentresSignOn();
+        });
+    });
+});
+
 test.describe('Logging out', () => {
     test('goes to the login page, and a later visit to the dashboard stays there', async ({ loginPage, dashboardPage }) => {
         await loginPage.logIn('user: gardener');

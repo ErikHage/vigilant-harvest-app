@@ -88,6 +88,11 @@ export default {
   align-self: stretch;
 }
 
+/* the title and the button centred, as the old card had them */
+.sso-card {
+  text-align: center;
+}
+
 /* the card's title wraps on a phone, where it would end in an ellipsis */
 .sso-card :deep(.v-card-title) {
   white-space: normal;

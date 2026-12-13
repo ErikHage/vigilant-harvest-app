@@ -41,6 +41,29 @@ export function createLoginPageDriver(page, serviceCalls) {
             await openPath(page, `landing?sso=${encodeURIComponent(ssoToken)}`);
         },
 
+        /**
+         * The sign-on card's title and SSO button are centred in it: each
+         * one's middle within a pixel of the card's. The title is measured by
+         * its text, since its element spans the card.
+         */
+        async centresSignOn() {
+            const what = 'the login page\'s sign-on card';
+
+            await expectVisible(ssoButton, what);
+            const middles = await page.locator('.fr-card.sso-card').evaluate(card => {
+                const middle = box => (box.left + box.right) / 2;
+                const text = document.createRange();
+                text.selectNodeContents(card.querySelector('h2'));
+                return {
+                    card: middle(card.getBoundingClientRect()),
+                    title: middle(text.getBoundingClientRect()),
+                    button: middle(card.querySelector('button').getBoundingClientRect()),
+                };
+            });
+            const centred = Math.abs(middles.title - middles.card) <= 1 && Math.abs(middles.button - middles.card) <= 1;
+            expectThat(centred, 'the title and the button centred in the card', JSON.stringify(middles), what);
+        },
+
         /** Clicks SSO, which sends the browser to feral's login page. */
         async chooseSso() {
             await ssoButton.click();
