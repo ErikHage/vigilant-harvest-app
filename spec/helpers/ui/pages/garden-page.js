@@ -1,6 +1,6 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
-import { planting, quantity, typedQuantity } from '../params';
+import { pickedDay, planting, quantity, typedQuantity } from '../params';
 import { routedPageSteps, shellComponents } from './routed-page';
 
 /** The garden page, which shows the chosen year's planted plantings by plot, in words. */
@@ -21,14 +21,15 @@ export function createGardenPage(world, driver) {
 
         /**
          * Enters a harvest of `quantity` for the `planting` (planted, in a plot)
-         * through Add Harvests, of its plant's default type, and saves it to
-         * the confirm dialog, which shows it. Doesn't confirm.
+         * through Add Harvests, of its plant's default type, `on` a day picked
+         * from the calendar, or the day it offers, and saves it to the confirm
+         * dialog, which shows it. Doesn't confirm.
          */
         async enterHarvest(...args) {
-            const params = parseDslArgs(args, { planting: planting(), quantity: quantity() });
+            const params = parseDslArgs(args, { planting: planting(), quantity: quantity(), on: pickedDay() });
 
-            await driver.enterHarvest(world.plantingNamed(params.planting), params.quantity);
-            world.recordHarvest(params.planting, params.quantity);
+            await driver.enterHarvest(world.plantingNamed(params.planting), params.quantity, params.on);
+            world.recordHarvest(params.planting, params.quantity, params.on ?? null);
         },
 
         /**

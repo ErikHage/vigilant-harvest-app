@@ -27,15 +27,7 @@
         @confirm="confirmHarvests"
         @cancel="closeDialog">
       <fr-stack>
-        <fr-field-group label="Harvest date">
-          <fr-inline align="center">
-            <date-picker-dialog-activator
-                :on-submit="confirmHarvestDateOverrideDialog"
-                title="Override Harvest Date"
-                :date="selectedHarvestDate"/>
-            <fr-text variant="subtitle1">{{ selectedHarvestDate.toDateString() }}</fr-text>
-          </fr-inline>
-        </fr-field-group>
+        <fr-date-field v-model="harvestDay" id="harvest-date" label="Harvest date"/>
 
         <fr-alert v-if="saveErrorMessage" color="danger" :text="saveErrorMessage"/>
 
@@ -99,29 +91,26 @@ import {mapActions, mapState} from "pinia";
 import {useCommonStore, useHarvestsStore, usePlantingsStore, usePlantsStore, usePlotsStore} from "@/store";
 import sorting from "@/utils/sorting";
 import {
-  FrAlert, FrBtn, FrDialog, FrFieldGroup, FrGrid, FrInline, FrPage, FrSelect, FrStack, FrText, FrTextField,
+  FrAlert, FrBtn, FrDateField, FrDialog, FrGrid, FrPage, FrSelect, FrStack, FrText, FrTextField,
 } from "@feral-auth/vue-components";
 import HarvestSummary from "@/components/harvests/HarvestSummary.vue";
-import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
 import ConfirmHarvestsDialog from "@/components/garden/ConfirmHarvestsDialog.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import harvestUtils from "@/utils/harvest-utils";
-import { toLocalDate } from '@/utils/dates';
+import { fromLocalDate, toLocalDate } from '@/utils/dates';
 
 export default {
   name: 'GardenPage',
 
   components: {
     ConfirmHarvestsDialog,
-    DatePickerDialogActivator,
     LoadErrors,
     HarvestSummary,
     FrAlert,
     FrBtn,
+    FrDateField,
     FrDialog,
-    FrFieldGroup,
     FrGrid,
-    FrInline,
     FrPage,
     FrSelect,
     FrStack,
@@ -146,6 +135,18 @@ export default {
   }),
 
   computed: {
+    // the field's day, which is the harvest date's
+    harvestDay: {
+      get() {
+        return toLocalDate(this.selectedHarvestDate);
+      },
+      set(day) {
+        if (day) {
+          this.selectedHarvestDate = fromLocalDate(day);
+        }
+      },
+    },
+
     ...mapState(useCommonStore, {
       plantingYear: 'plantingYear',
     }),
@@ -296,10 +297,6 @@ export default {
 
     isRecordNotRetired(harvestFormRecord) {
       return harvestFormRecord.currentStatus !== 'RETIRED';
-    },
-
-    confirmHarvestDateOverrideDialog(date) {
-      this.selectedHarvestDate = date;
     },
 
     closeDialog() {

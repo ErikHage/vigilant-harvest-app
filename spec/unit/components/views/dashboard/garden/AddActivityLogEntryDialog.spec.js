@@ -1,11 +1,10 @@
 import { flushPromises } from '@vue/test-utils';
 import { httpError } from '../../../../../helpers/http-errors';
-// The picker is a v-date-picker still, from the gap list: the library has no one-date picker
-import { VDatePicker } from 'vuetify/components';
 import { FrSelect } from '@feral-auth/vue-components';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled } from '../../../../../helpers/fields';
 import { dialogTitled } from '../../../../../helpers/dialogs';
+import { calendarDay, dayShown, openCalendar, pickDay } from '../../../../../helpers/date-fields';
 import { aSaveInFlight, isOpen, openAction, press } from '../../../../../helpers/action-dialogs';
 import AddActivityLogEntryDialog from '@/components/views/dashboard/garden/AddActivityLogEntryDialog.vue';
 
@@ -32,24 +31,14 @@ const open = wrapper => openAction(wrapper, 'Log Activity', 'Log Activity');
 const select = (wrapper, label) => wrapper.findAllComponents(FrSelect).find(s => s.props('label') === label);
 
 // The date, as the dialog shows it beside its calendar button
-const shownDate = dialog => dialog.find('.fr-inline .fr-text');
+// The entry date, as the dialog's field shows it
+const shownDate = dialog => dayShown(dialog, 'activity-entry-date');
 
 async function choose(wrapper, label, value) {
     await select(wrapper, label).setValue(value);
     await flushPromises();
 }
 
-// Picks a date through the dialog's own date picker, as a user would
-async function pickDate(wrapper, dialog, date) {
-    // the calendar button, named for the date it sets
-    await buttonLabelled(dialog, 'Entry Date').trigger('click');
-    await flushPromises();
-    if (date) {
-        wrapper.findComponent(VDatePicker).vm.$emit('update:modelValue', date);
-        await flushPromises();
-    }
-    await press(dialogTitled('Entry Date'), 'Confirm');
-}
 
 describe('AddActivityLogEntryDialog', () => {
     afterEach(() => {
@@ -60,7 +49,7 @@ describe('AddActivityLogEntryDialog', () => {
         const wrapper = mountDialog();
         const dialog = await open(wrapper);
 
-        expect(shownDate(dialog).text()).toBe('2026-07-04');
+        expect(shownDate(dialog)).toBe('Jul 4, 2026');
         expect(select(wrapper, 'Activity').props('options')).toEqual(activityTypes);
         expect(select(wrapper, 'Activity').props('modelValue')).toBeNull();
         // The activity is the type itself: the tests choose it, so check the select hands back one
@@ -100,7 +89,7 @@ describe('AddActivityLogEntryDialog', () => {
     it('submits the date, the activity by name, its subtype and the comments, and closes', async () => {
         const wrapper = mountDialog();
         const dialog = await open(wrapper);
-        await pickDate(wrapper, dialog, new Date(2026, 6, 1));
+        await pickDay(dialog, 'activity-entry-date', '2026-07-01');
         await choose(wrapper, 'Activity', activityTypes[0]);
         await choose(wrapper, 'SubType', 'CalMag');
         await dialog.find('textarea').setValue('Tomatoes only');
@@ -141,7 +130,7 @@ describe('AddActivityLogEntryDialog', () => {
     it('starts afresh after a submit', async () => {
         const wrapper = mountDialog();
         let dialog = await open(wrapper);
-        await pickDate(wrapper, dialog, new Date(2026, 6, 1));
+        await pickDay(dialog, 'activity-entry-date', '2026-07-01');
         await choose(wrapper, 'Activity', activityTypes[0]);
         await choose(wrapper, 'SubType', 'CalMag');
         await dialog.find('textarea').setValue('Tomatoes only');
@@ -149,7 +138,7 @@ describe('AddActivityLogEntryDialog', () => {
 
         dialog = await open(wrapper);
 
-        expect(shownDate(dialog).text()).toBe('2026-07-04');
+        expect(shownDate(dialog)).toBe('Jul 4, 2026');
         expect(select(wrapper, 'Activity').props('modelValue')).toBeNull();
         expect(select(wrapper, 'SubType').props('modelValue')).toBeNull();
         expect(dialog.find('textarea').element.value).toBe('');
@@ -183,21 +172,23 @@ describe('AddActivityLogEntryDialog', () => {
         expect(buttonLabelled(dialog, 'Confirm').attributes('disabled')).toBeUndefined();
     });
 
-    // After a submit the dialog goes back to today, and so does its picker,
-    // so confirming it without a pick keeps today (backlog A21)
+    // After a submit the dialog goes back to today, and so does its calendar,
+    // which marks today, not the day last picked (backlog A21)
     it('opens its picker on today after a submit', async () => {
         const wrapper = mountDialog();
         let dialog = await open(wrapper);
-        await pickDate(wrapper, dialog, new Date(2026, 6, 1));
+        await pickDay(dialog, 'activity-entry-date', '2026-07-01');
         await choose(wrapper, 'Activity', activityTypes[0]);
         await press(dialog, 'Confirm');
 
         expect(wrapper.props('onSubmit')).toHaveBeenCalled();
 
         dialog = await open(wrapper);
-        await pickDate(wrapper, dialog);
+        await openCalendar(dialog, 'activity-entry-date');
 
-        expect(shownDate(dialog).text()).toBe('2026-07-04');
+        expect(shownDate(dialog)).toBe('Jul 4, 2026');
+        expect(calendarDay('activity-entry-date', '2026-07-04').getAttribute('aria-pressed')).toBe('true');
+        expect(calendarDay('activity-entry-date', '2026-07-01').getAttribute('aria-pressed')).toBe('false');
     });
 
     // Not the day the page was opened (backlog A22)
@@ -207,7 +198,7 @@ describe('AddActivityLogEntryDialog', () => {
 
         const dialog = await open(wrapper);
 
-        expect(shownDate(dialog).text()).toBe('2026-07-05');
+        expect(shownDate(dialog)).toBe('Jul 5, 2026');
     });
 
     it('waits for the save, open', async () => {

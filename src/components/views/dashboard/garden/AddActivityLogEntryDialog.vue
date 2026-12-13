@@ -14,15 +14,7 @@
 
     <fr-stack>
       <fr-alert v-if="saveError" color="danger" :text="saveError"/>
-      <fr-field-group label="Entry Date">
-        <fr-inline align="center">
-          <date-picker-dialog-activator
-              :on-submit="setDateValue"
-              title="Entry Date"
-              :date="entryDate.toDate()"/>
-          <fr-text variant="subtitle1">{{ entryDate.format('YYYY-MM-DD') }}</fr-text>
-        </fr-inline>
-      </fr-field-group>
+      <fr-date-field v-model="entryDay" id="activity-entry-date" label="Entry Date"/>
       <fr-select
           v-model="activityType"
           :options="activityTypes"
@@ -38,11 +30,10 @@
 </template>
 
 <script>
-import { FrAlert, FrBtn, FrDialog, FrFieldGroup, FrInline, FrSelect, FrStack, FrText, FrTextarea } from "@feral-auth/vue-components";
+import { FrAlert, FrBtn, FrDateField, FrDialog, FrSelect, FrStack, FrTextarea } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 import dayjs from 'dayjs';
 
-import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
 import { toLocalDateTime } from '@/utils/dates';
 import { isChosen } from '@/utils/form-rules';
 
@@ -50,15 +41,12 @@ export default {
   name: "AddActivityLogEntryDialog",
 
   components: {
-    DatePickerDialogActivator,
     FrAlert,
     FrBtn,
+    FrDateField,
     FrDialog,
-    FrFieldGroup,
-    FrInline,
     FrSelect,
     FrStack,
-    FrText,
     FrTextarea,
   },
 
@@ -90,6 +78,19 @@ export default {
   },
 
   computed: {
+    // the field's day; a pick is that day's midnight, as the old picker's was,
+    // and the entry keeps the time it was opened at until then
+    entryDay: {
+      get() {
+        return this.entryDate.format('YYYY-MM-DD');
+      },
+      set(day) {
+        if (day) {
+          this.entryDate = dayjs(day);
+        }
+      },
+    },
+
     // what the service requires: an activity
     canConfirm() {
       return isChosen(this.activityType);
@@ -104,10 +105,6 @@ export default {
   },
 
   methods: {
-    setDateValue(date) {
-      this.entryDate = dayjs(date);
-    },
-
     resetData() {
       this.entryDate = dayjs();
       this.activityType = null;

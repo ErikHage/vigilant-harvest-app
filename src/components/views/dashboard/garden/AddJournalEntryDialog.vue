@@ -13,26 +13,17 @@
 
     <fr-stack>
       <fr-alert v-if="saveError" color="danger" :text="saveError"/>
-      <fr-field-group label="Entry Date">
-        <fr-inline align="center">
-          <date-picker-dialog-activator
-              :on-submit="setDateValue"
-              title="Entry Date"
-              :date="entryDate.toDate()"/>
-          <fr-text variant="subtitle1">{{ entryDate.format('YYYY-MM-DD') }}</fr-text>
-        </fr-inline>
-      </fr-field-group>
+      <fr-date-field v-model="entryDay" id="journal-entry-date" label="Entry Date"/>
       <fr-textarea v-model="entryText" label="Journal entry..." rows="10"/>
     </fr-stack>
   </fr-dialog>
 </template>
 
 <script>
-import { FrAlert, FrBtn, FrDialog, FrFieldGroup, FrInline, FrStack, FrText, FrTextarea } from "@feral-auth/vue-components";
+import { FrAlert, FrBtn, FrDateField, FrDialog, FrStack, FrTextarea } from "@feral-auth/vue-components";
 import { saveFailureMessage } from '@/utils/save-failures';
 import dayjs from 'dayjs';
 
-import DatePickerDialogActivator from "@/components/utils/DatePickerDialogActivator.vue";
 import { toLocalDateTime } from '@/utils/dates';
 import { hasText } from '@/utils/form-rules';
 
@@ -40,14 +31,11 @@ export default {
   name: "AddJournalEntryDialog",
 
   components: {
-    DatePickerDialogActivator,
     FrAlert,
     FrBtn,
+    FrDateField,
     FrDialog,
-    FrFieldGroup,
-    FrInline,
     FrStack,
-    FrText,
     FrTextarea,
   },
 
@@ -72,6 +60,19 @@ export default {
   },
 
   computed: {
+    // the field's day; a pick is that day's midnight, as the old picker's was,
+    // and the entry keeps the time it was opened at until then
+    entryDay: {
+      get() {
+        return this.entryDate.format('YYYY-MM-DD');
+      },
+      set(day) {
+        if (day) {
+          this.entryDate = dayjs(day);
+        }
+      },
+    },
+
     // the service takes an empty entry, which shows as a blank one
     canConfirm() {
       return hasText(this.entryText);
@@ -79,10 +80,6 @@ export default {
   },
 
   methods: {
-    setDateValue(date) {
-      this.entryDate = dayjs(date);
-    },
-
     resetData() {
       this.entryDate = dayjs();
       this.entryText = '';

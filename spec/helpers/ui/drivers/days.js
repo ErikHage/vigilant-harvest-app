@@ -33,5 +33,15 @@ export const dateString = day => {
     return `${WEEKDAYS[date.getUTCDay()]} ${MONTHS[date.getUTCMonth()]} ${String(date.getUTCDate()).padStart(2, '0')} ${date.getUTCFullYear()}`;
 };
 
+/** A day as FrDateField shows it, `Jul 1, 2026`, as `YYYY-MM-DD`. */
+export const dayOfShown = shown => {
+    const [, month, date, year] = shown.trim().match(/^(\w{3}) (\d{1,2}), (\d{4})$/)
+        ?? (() => { throw new Error(`not a day as a date field shows one: "${shown}"`); })();
+    return `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, '0')}-${date.padStart(2, '0')}`;
+};
+
+/** As FrDateField shows it: `Jul 1, 2026`. */
+export const shownInDateField = day => `${MONTHS[utc(day).getUTCMonth()]} ${utc(day).getUTCDate()}, ${utc(day).getUTCFullYear()}`;
+
 /** As dayjs's `MMM D` shows it: `Mar 20`. */
 export const monthAndDay = day => `${MONTHS[utc(day).getUTCMonth()]} ${utc(day).getUTCDate()}`;

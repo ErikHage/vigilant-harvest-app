@@ -1,4 +1,5 @@
 import { expectDisabled, expectHidden, expectText, expectVisible } from './assertions';
+import { dayOfShown } from './days';
 import { createRoutedPageDriver } from './routed-page-driver';
 import { chooseOption } from './select';
 
@@ -7,9 +8,8 @@ export function createActivityLogPageDriver(page) {
     const main = page.getByRole('main');
     const dialog = page.getByRole('dialog');
     const confirm = dialog.getByRole('button', { name: 'Confirm' });
-    // The dialog's date: a group labelled Entry Date, under its title
-    const entryDate = dialog.locator('.fr-field-group')
-        .filter({ has: page.locator('label', { hasText: /^\s*Entry Date\s*$/ }) }).locator('p');
+    // The dialog's date field
+    const entryDate = dialog.getByRole('textbox', { name: 'Entry Date', exact: true });
     // A day's entries have no role: found by class
     const shownEntries = main.locator('.activity-entry');
 
@@ -30,7 +30,7 @@ export function createActivityLogPageDriver(page) {
             const what = `logging ${activityType}`;
 
             await openDialog(what);
-            const day = (await entryDate.textContent()).trim();
+            const day = dayOfShown(await entryDate.inputValue());
             await chooseOption(page, dialog.getByRole('combobox', { name: 'Activity', exact: true }), activityType);
             await chooseOption(page, dialog.getByRole('combobox', { name: 'SubType', exact: true }), subType);
             await dialog.getByRole('textbox', { name: 'Comments' }).fill(comments);

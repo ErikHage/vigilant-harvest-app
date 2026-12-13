@@ -1,13 +1,13 @@
 import { expectHidden, expectText, expectVisible } from './assertions';
+import { dayOfShown } from './days';
 import { createRoutedPageDriver } from './routed-page-driver';
 
 /** The garden journal, for the chosen year: a timeline of days, and a day's entries. */
 export function createJournalPageDriver(page) {
     const main = page.getByRole('main');
     const dialog = page.getByRole('dialog');
-    // The entry dialog's date: a group labelled Entry Date, under its title
-    const entryDate = dialog.locator('.fr-field-group')
-        .filter({ has: page.locator('label', { hasText: /^\s*Entry Date\s*$/ }) }).locator('p');
+    // The entry dialog's date field
+    const entryDate = dialog.getByRole('textbox', { name: 'Entry Date', exact: true });
 
     return {
         ...createRoutedPageDriver(page, {
@@ -22,7 +22,7 @@ export function createJournalPageDriver(page) {
 
             await main.getByRole('button', { name: 'Record Entry' }).click();
             await expectVisible(dialog.getByText('Record Journal Entry', { exact: true }), what);
-            const day = (await entryDate.textContent()).trim();
+            const day = dayOfShown(await entryDate.inputValue());
             await dialog.getByRole('textbox', { name: 'Journal entry...' }).fill(text);
             await dialog.getByRole('button', { name: 'Confirm' }).click();
             await expectHidden(dialog, what);

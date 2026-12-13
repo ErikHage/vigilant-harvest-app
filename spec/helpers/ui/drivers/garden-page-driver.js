@@ -1,5 +1,7 @@
 import { expectCount, expectDisabled, expectEnabled, expectHidden, expectText, expectVisible } from './assertions';
 import { createRoutedPageDriver } from './routed-page-driver';
+import { pickDay } from './date-field';
+import { dateString, dayOfShown } from './days';
 import { chooseOption } from './select';
 
 // A harvest's quantity as the page shows it: the number, then the type
@@ -18,19 +20,22 @@ export function createGardenPageDriver(page, callControl) {
     const plotCard = plotName => main.locator('.fr-card').filter({
         has: page.getByRole('heading', { level: 2, name: plotName, exact: true }),
     });
-    // The entry dialog's date: a group labelled Harvest date, under its title
-    const harvestDate = dialog.locator('.fr-field-group')
-        .filter({ has: page.locator('label', { hasText: /^\s*Harvest date\s*$/ }) }).locator('p');
+    // The entry dialog's date field
+    const harvestDate = dialog.getByRole('textbox', { name: 'Harvest date', exact: true });
     const addHarvests = main.getByRole('button', { name: 'Add Harvests' });
     const save = dialog.getByRole('button', { name: 'Save' });
     const harvestRow = name => dialog.locator('.harvest-row', { hasText: name });
 
     // Opens Add Harvests, chooses the planting's plot, and types `typed` as its
     // quantity. Returns the harvest date the dialog shows
-    async function typeQuantity({ plotName, name, harvestType }, typed, what) {
+    async function typeQuantity({ plotName, name, harvestType }, typed, what, day) {
         await addHarvests.click();
         await expectVisible(dialog.getByText('Add Harvests', { exact: true }), what);
-        const date = (await harvestDate.textContent()).trim();
+        if (day) {
+            await pickDay(page, harvestDate, day, what);
+        }
+        // as the confirm dialog's title shows it
+        const date = dateString(dayOfShown(await harvestDate.inputValue()));
         await chooseOption(page, dialog.getByRole('combobox', { name: 'Select Plot' }), plotName);
         const row = harvestRow(name);
         await expectText(row.getByRole('combobox', { name: 'Type', exact: true }).locator('xpath=..'), harvestType, what);
@@ -70,13 +75,14 @@ export function createGardenPageDriver(page, callControl) {
          * Enters `quantity` for the planting, in its plot, through Add Harvests,
          * with the type the dialog offers first, its plant's default, then
          * saves, and checks the confirm dialog shows it. Doesn't confirm.
-         * Returns the harvest date the dialog shows, as `toDateString()`.
+         * Picks `day`, `YYYY-MM-DD`, from the date field's calendar first, if
+         * given. Returns the harvest date the dialog shows, as `toDateString()`.
          */
-        async enterHarvest(planting, quantity) {
+        async enterHarvest(planting, quantity, day) {
             const { name, harvestType } = planting;
             const what = `entering a harvest of ${name}`;
 
-            const date = await typeQuantity(planting, quantity, what);
+            const date = await typeQuantity(planting, quantity, what, day);
             await save.click();
             await expectVisible(confirmDialog.getByText(`Confirm Harvests [${date}]`, { exact: true }), what);
             await expectText(confirmDialog.locator('.fr-chip'), [`+${harvestShown(quantity, harvestType)}`], what);

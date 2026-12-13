@@ -37,6 +37,22 @@ test.describe('The garden', () => {
         await gardenPage.checkShowsPlanting('planting: early');
     });
 
+    // Later in the month than the beforeEach's July 1, so the day picked is
+    // an earlier one in the month the calendar opens on
+    test('enters a harvest on a day picked from the calendar', async ({ browserClock, gardenPage, harvestsPage }) => {
+        await browserClock.setTo('time: 2026-07-10T12:00:00-04:00');
+        await gardenPage.open();
+        await gardenPage.checkIsShown();
+
+        await gardenPage.enterHarvest('planting: early', 'quantity: 3', 'on: 2026-07-07');
+        await gardenPage.confirmHarvests();
+
+        await harvestsPage.open();
+        await harvestsPage.checkIsShown();
+        await harvestsPage.timeline.checkDays('days: 2026-07-07');
+        await harvestsPage.checkShowsHarvest('planting: early', 'on: 2026-07-07');
+    });
+
     test('offers Add Harvests only once the garden has loaded', async ({ gardenPage }) => {
         await gardenPage.openWhileItLoads();
         await gardenPage.checkIsShown();

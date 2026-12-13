@@ -3,13 +3,13 @@ import { createTestingPinia } from '@pinia/testing';
 import { FrSelect, FrTextField } from '@feral-auth/vue-components';
 import GardenPage from '@/components/views/dashboard/garden/GardenPage.vue';
 import HarvestSummary from '@/components/harvests/HarvestSummary.vue';
-import DatePickerDialogActivator from '@/components/utils/DatePickerDialogActivator.vue';
 import ConfirmHarvestsDialog from '@/components/garden/ConfirmHarvestsDialog.vue';
 import { ApiError } from '@/api/error-handler';
 import { useHarvestsStore, usePlantingsStore, usePlantsStore, usePlotsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled } from '../../../../../helpers/fields';
 import { dialogTitled, findDialog } from '../../../../../helpers/dialogs';
+import { dayShown, pickDay } from '../../../../../helpers/date-fields';
 import { aPlant } from '../../../../../helpers/plants';
 import { aPlanting } from '../../../../../helpers/plantings';
 import { serviceErrorBody } from '../../../../../helpers/http-errors';
@@ -82,7 +82,8 @@ const summaries = wrapper => wrapper.findAllComponents(HarvestSummary);
 
 // The Add Harvests dialog, and its date: the first field group, beside its picker
 const entryDialog = () => findDialog('Add Harvests');
-const shownDate = dialog => dialog.find('.fr-field-group').text();
+// The harvest date, as the dialog's field shows it
+const shownDate = dialog => dayShown(dialog, 'harvest-date');
 
 async function openEntry(wrapper) {
     await buttonLabelled(wrapper, 'Add Harvests').trigger('click');
@@ -381,37 +382,35 @@ describe('GardenPage', () => {
 
             const dialog = await openEntry(wrapper);
 
-            expect(shownDate(dialog)).toContain('Sat Jul 04 2026');
+            expect(shownDate(dialog)).toBe('Jul 4, 2026');
         });
 
         it('can be overridden', async () => {
             const { wrapper } = await mountPage();
             const dialog = await openEntry(wrapper);
 
-            wrapper.findComponent(DatePickerDialogActivator).props('onSubmit')(new Date(2026, 6, 1));
-            await flushPromises();
+            await pickDay(dialog, 'harvest-date', '2026-07-01');
 
-            expect(shownDate(dialog)).toContain('Wed Jul 01 2026');
+            expect(shownDate(dialog)).toBe('Jul 1, 2026');
         });
 
         // (backlog A13)
         it('goes back to today after Cancel', async () => {
             const { wrapper } = await mountPage();
             let dialog = await openEntry(wrapper);
-            wrapper.findComponent(DatePickerDialogActivator).props('onSubmit')(new Date(2026, 6, 1));
-            await flushPromises();
-            expect(shownDate(dialog)).toContain('Wed Jul 01 2026');
+            await pickDay(dialog, 'harvest-date', '2026-07-01');
+            expect(shownDate(dialog)).toBe('Jul 1, 2026');
             await press(dialog, 'Cancel');
 
             dialog = await openEntry(wrapper);
 
-            expect(shownDate(dialog)).toContain('Sat Jul 04 2026');
+            expect(shownDate(dialog)).toBe('Jul 4, 2026');
         });
 
         it('goes back to today after a save', async () => {
             const { wrapper, harvests } = await mountPage();
             const dialog = await openEntry(wrapper);
-            wrapper.findComponent(DatePickerDialogActivator).props('onSubmit')(new Date(2026, 6, 1));
+            await pickDay(dialog, 'harvest-date', '2026-07-01');
             await choosePlot(wrapper, northBed);
             await enterQuantity(dialog, 'Early beans', '2');
             await press(dialog, 'Save');
@@ -420,7 +419,7 @@ describe('GardenPage', () => {
 
             const reopened = await openEntry(wrapper);
 
-            expect(shownDate(reopened)).toContain('Sat Jul 04 2026');
+            expect(shownDate(reopened)).toBe('Jul 4, 2026');
         });
 
         // Not the day the page was opened (backlog A22)
@@ -430,7 +429,7 @@ describe('GardenPage', () => {
 
             const dialog = await openEntry(wrapper);
 
-            expect(shownDate(dialog)).toContain('Sun Jul 05 2026');
+            expect(shownDate(dialog)).toBe('Jul 5, 2026');
         });
     });
 
@@ -454,7 +453,7 @@ describe('GardenPage', () => {
         it('saves the type chosen in the form, and an overridden date', async () => {
             const { wrapper, harvests } = await mountPage();
             const dialog = await openEntry(wrapper);
-            wrapper.findComponent(DatePickerDialogActivator).props('onSubmit')(new Date(2026, 6, 1));
+            await pickDay(dialog, 'harvest-date', '2026-07-01');
             await choosePlot(wrapper, northBed);
             await typeSelects(wrapper)[0].setValue(3);
             await enterQuantity(dialog, 'Early beans', '12');
