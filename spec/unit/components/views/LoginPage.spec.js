@@ -42,6 +42,13 @@ describe('LoginPage', () => {
         expect(buttonLabelled(wrapper, 'SSO').exists()).toBe(true);
     });
 
+    // on a phone, rather than end in an ellipsis
+    it("wraps the sign-on card's title", async () => {
+        const { wrapper } = await mountLoginPage();
+
+        expect(wrapper.find('h2').element.closest('.fr-card').classList).toContain('fr-card--wrap-title');
+    });
+
     it('sends the browser to sign on when SSO is pressed', async () => {
         const { wrapper, store } = await mountLoginPage();
 

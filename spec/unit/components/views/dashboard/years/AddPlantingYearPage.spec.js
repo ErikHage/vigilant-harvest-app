@@ -194,6 +194,14 @@ describe('AddPlantingYearPage', () => {
         expect(tableHeaders(wrapper)).toEqual(['', 'Planting', 'Plant', 'Lifespan', 'Status']);
     });
 
+    // on a phone, rather than end in an ellipsis
+    it("wraps the table card's long title", async () => {
+        const { wrapper } = mounted = await mountPage();
+
+        const card = wrapper.findAll('.fr-card').find(c => c.text().includes('Plantings to carry forward (planted)'));
+        expect(card.classes()).toContain('fr-card--wrap-title');
+    });
+
     it('says when the year before had nothing planted', async () => {
         const { wrapper } = mounted = await mountPage({ plantings: [] });
 

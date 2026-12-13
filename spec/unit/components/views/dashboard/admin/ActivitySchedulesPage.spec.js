@@ -59,6 +59,14 @@ describe('ActivitySchedulesPage', () => {
         expect(count(wrapper)).toBe('2 of 2 activity schedules');
     });
 
+    // as the link it replaced did, rather than squeezing the description
+    it("wraps a long name in its button, from the button's start", async () => {
+        const { wrapper } = await mountPage();
+
+        const name = wrapper.find('tbody tr td .fr-btn');
+        expect(name.classes()).toEqual(expect.arrayContaining(['fr-btn--wrap', 'fr-btn--start']));
+    });
+
     it('filters by name or description, in any case', async () => {
         const { wrapper } = await mountPage();
 

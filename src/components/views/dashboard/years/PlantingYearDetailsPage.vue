@@ -49,7 +49,7 @@
           </tr>
           <tr v-for="planting in carriedForward" :key="planting.plantingId" class="carried-row">
             <td>
-              <fr-btn variant="text" class="planting-name" @click="openPlanting(planting.plantingId)">
+              <fr-btn variant="text" align="start" wrap class="planting-name" @click="openPlanting(planting.plantingId)">
                 {{ planting.name }}
               </fr-btn>
             </td>
@@ -212,18 +212,6 @@ export default {
   .carried-card :deep(td) {
     padding: 0 8px;
   }
-}
-
-/* a long name wraps rather than pushing the other columns off a phone:
-   FrBtn keeps its label on one line */
-.planting-name {
-  height: auto;
-  min-height: 36px;
-}
-
-.planting-name :deep(.v-btn__content) {
-  white-space: normal;
-  text-align: start;
 }
 
 /* status and year as narrow as they read, so a phone fits all three columns */

@@ -19,7 +19,7 @@
           <tbody>
           <tr v-for="schedule in filteredSchedules" :key="schedule.activityScheduleId">
             <td>
-              <fr-btn variant="text" class="schedule-name" @click="onClickScheduleDetails(schedule.activityScheduleId)">{{ schedule.name }}</fr-btn>
+              <fr-btn variant="text" align="start" wrap @click="onClickScheduleDetails(schedule.activityScheduleId)">{{ schedule.name }}</fr-btn>
             </td>
             <td>{{ schedule.description }}</td>
           </tr>
@@ -108,17 +108,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-/* a long name wraps, as the link it replaced did, rather than squeezing the description:
-   FrBtn keeps its label on one line */
-.schedule-name {
-  height: auto;
-  min-height: 36px;
-}
-
-.schedule-name :deep(.v-btn__content) {
-  white-space: normal;
-  text-align: start;
-}
-</style>

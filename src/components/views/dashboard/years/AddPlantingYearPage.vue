@@ -27,7 +27,7 @@
         </fr-stack>
       </fr-card>
 
-      <fr-card title="Plantings to carry forward (planted)" class="carry-card">
+      <fr-card title="Plantings to carry forward (planted)" wrap-title>
         <fr-stack>
           <fr-inline>
             <fr-btn
@@ -286,10 +286,5 @@ export default {
 <style scoped>
 .create-row {
   margin-top: 16px;
-}
-
-/* the long title wraps on a phone, as before: FrCard's would end in an ellipsis */
-.carry-card :deep(.v-card-title) {
-  white-space: normal;
 }
 </style>

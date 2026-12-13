@@ -5,7 +5,7 @@
       <fr-text variant="h3" align="center">An Online Garden Tracker</fr-text>
       <fr-image :src="getAssetPath('ai-owl.jpg')" alt="Logo" :width="500" class="logo"/>
 
-      <fr-card title="Authenticate with Identity Provider" :heading-level="2" class="sso-card">
+      <fr-card title="Authenticate with Identity Provider" :heading-level="2" class="sso-card" wrap-title>
         <fr-btn @click="goToAuthentication">SSO</fr-btn>
       </fr-card>
     </fr-stack>
@@ -91,10 +91,5 @@ export default {
 /* the title and the button centred, as the old card had them */
 .sso-card {
   text-align: center;
-}
-
-/* the card's title wraps on a phone, where it would end in an ellipsis */
-.sso-card :deep(.v-card-title) {
-  white-space: normal;
 }
 </style>

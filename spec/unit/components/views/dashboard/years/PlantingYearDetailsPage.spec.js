@@ -124,6 +124,14 @@ describe('PlantingYearDetailsPage', () => {
         expect($router.push).toHaveBeenCalledWith({ name: 'PlantingDetailsPage', params: { plantingId: 'planting-1' } });
     });
 
+    // rather than pushing the other columns off a phone
+    it("wraps a long planting name in its button, from the button's start", async () => {
+        const { wrapper } = await mountPage();
+
+        const name = wrapper.find('.carried-row .planting-name');
+        expect(name.classes()).toEqual(expect.arrayContaining(['fr-btn--wrap', 'fr-btn--start']));
+    });
+
     it('says when nothing was carried forward', async () => {
         const { wrapper } = await mountPage({ yearPlantings: [plantings[2], plantings[3]] });
 
