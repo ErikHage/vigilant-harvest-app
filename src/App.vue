@@ -20,7 +20,8 @@
       <fr-breadcrumbs :items="crumbs"/>
     </template>
     <template v-if="plantingYear !== null" #toolbar-center>
-      <v-toolbar-title class="planting-year">{{ plantingYear }}</v-toolbar-title>
+      <!-- the size of a toolbar title, but not a heading: the page has its own -->
+      <fr-text variant="h6" as="div" class="planting-year">{{ plantingYear }}</fr-text>
     </template>
     <!-- The name is a placeholder: the app doesn't read the user's from the token -->
     <template #toolbar>
@@ -42,7 +43,9 @@
 <script>
 import { nextTick } from "vue";
 import { mapActions, mapState } from "pinia";
-import { FrAppFrame, FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem } from "@feral-auth/vue-components";
+import {
+  FrAppFrame, FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem, FrText,
+} from "@feral-auth/vue-components";
 import {
   useActivitySchedulesStore,
   useAuthenticationStore,
@@ -59,7 +62,7 @@ import { activeViewFor, crumbsFor, sectionsFor } from "@/utils/navigation";
 export default {
   name: 'App',
 
-  components: { FrAppFrame, FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem },
+  components: { FrAppFrame, FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem, FrText },
 
   computed: {
     // The frame follows the route, not the store: the guard lets only

@@ -169,7 +169,7 @@ describe('App', () => {
                 const { wrapper } = await mountApp({ path: '/dashboard/plants/p-1/details', plants: { plantsById } });
 
                 expect(wrapper.find('.fr-breadcrumbs').exists()).toBe(false);
-                expect(wrapper.find('.v-app-bar .planting-year').text()).toBe('2026');
+                expect(wrapper.find('header .planting-year').text()).toBe('2026');
             } finally {
                 onADesktop();
             }
@@ -191,7 +191,7 @@ describe('App', () => {
         it('shows the planting year in the toolbar', async () => {
             const { wrapper } = await mountApp({ plantingYear: 2026 });
 
-            expect(wrapper.find('.v-app-bar .planting-year').text()).toBe('2026');
+            expect(wrapper.find('header .planting-year').text()).toBe('2026');
         });
 
         it('shows no planting year with none selected', async () => {

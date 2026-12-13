@@ -16,7 +16,7 @@ export function createAppBarDriver(page, serviceCalls) {
     const bar = page.getByRole('banner');
     const userMenuButton = bar.getByRole('button', { name: /^Account: / });
     const logoutItem = page.locator('.fr-app-user-menu').getByText('Logout', { exact: true });
-    // Vuetify's toolbar titles have no role; the year's has its own class
+    // Text, with no role: the year has its own class
     const year = bar.locator('.planting-year');
     const anyControl = bar.getByRole('link').or(bar.getByRole('button'));
     const themeMenuButton = bar.getByRole('button', { name: 'Theme', exact: true });
