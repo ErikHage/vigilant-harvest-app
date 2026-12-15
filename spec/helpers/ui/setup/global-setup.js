@@ -45,8 +45,8 @@ export default async function globalSetup() {
     }
     if (plots.status !== 200) {
         throw new Error(`vigilant-harvest-service refused the gardener's token (${describe(plots)}). `
-            + 'Its SESSION_PUBLIC_KEY must be the public half of the key feral signs the '
-            + 'application\'s tokens with.');
+            + 'Its FERAL_APPLICATION_ID (in its .env) must be UI_APPLICATION_ID, and its '
+            + 'FERAL_AUTH_URL must reach feral, which it fetches the application\'s public keys from.');
     }
 
     const app = await probeApp(appUrl);
