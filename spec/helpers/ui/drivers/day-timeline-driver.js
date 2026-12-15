@@ -1,4 +1,4 @@
-import { expectDisabled, expectEnabled, expectText } from './assertions';
+import { expectDisabled, expectEnabled, expectEventually, expectText } from './assertions';
 import { escaped } from './urls';
 
 const exactly = text => new RegExp(`^\\s*${escaped(text)}\\s*$`);
@@ -46,6 +46,27 @@ export function createDayTimelineDriver(page) {
 
             await (older ? expectEnabled : expectDisabled)(main.getByRole('button', { name: 'Older' }), what);
             await (newer ? expectEnabled : expectDisabled)(main.getByRole('button', { name: 'Newer' }), what);
+        },
+
+        /**
+         * The list of days is taller inside than its box, so it scrolls, and
+         * the document is no taller than the window. FrDiary's `fill` sizes
+         * itself after it mounts, so both are waited for.
+         */
+        async scrollsDaysWithinPage() {
+            const what = 'the timeline, with more days than fit the window';
+            const list = main.getByRole('list', { name: 'Days', exact: true });
+
+            await expectEventually(
+                () => list.evaluate(el => el.scrollHeight > el.clientHeight),
+                'the list of days to scroll in its own column',
+                what,
+            );
+            await expectEventually(
+                () => page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight),
+                'the page to fit the window, not to scroll',
+                what,
+            );
         },
 
         async older() {

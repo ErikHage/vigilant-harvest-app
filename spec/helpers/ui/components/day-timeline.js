@@ -63,6 +63,16 @@ export function createDayTimeline(world, driver) {
             await driver.offersOlderAndNewer(params.older === 'yes', params.newer === 'yes');
         },
 
+        /**
+         * The days scroll in their own column, and the page fits the window:
+         * a long timeline doesn't make the page long. No parameters.
+         */
+        async checkDaysScrollWithinPage(...args) {
+            parseDslArgs(args, {});
+
+            await driver.scrollsDaysWithinPage();
+        },
+
         /** Clicks Older, for the day before. No parameters. */
         async older(...args) {
             parseDslArgs(args, {});

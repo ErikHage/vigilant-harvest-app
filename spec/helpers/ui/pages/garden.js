@@ -1,7 +1,7 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
 import {
-    active, arrangedStatus, category, entry, harvestType, item, layout, leap, map, mapInches, on, optionalPlot, optionalYear, plant, planting, plantings, plot,
+    active, arrangedStatus, category, count, entry, harvestType, item, layout, leap, map, mapInches, on, optionalPlot, optionalYear, plant, planting, plantings, plot,
     quantity, schedule, schedules, subcategory, tags, year,
 } from '../params';
 
@@ -81,6 +81,22 @@ export function createGarden(world, driver) {
             const params = parseDslArgs(args, { entry: entry(), year: year(), on: on() });
 
             await driver.createJournalEntry(world.newJournalEntry(params.entry, params.year, params.on));
+        },
+
+        /**
+         * There is a journal entry on each of `days` days in a row, starting
+         * `from` a day, `YYYY-MM-DD`, in 2026, in the `year` the test named:
+         * a timeline with no gaps, as long as a test needs. Each entry is
+         * called by its day.
+         */
+        async hasJournalEntries(...args) {
+            const params = parseDslArgs(args, { year: year(), from: on(), days: count() });
+
+            const start = new Date(`${params.from}T00:00:00Z`);
+            for (let i = 0; i < params.days; i++) {
+                const day = new Date(start.getTime() + i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+                await driver.createJournalEntry(world.newJournalEntry(day, params.year, day));
+            }
         },
 
         /**

@@ -110,6 +110,18 @@ test.describe('The journal and activity log', () => {
         await journalPage.checkShowsEntry('entry: planted');
     });
 
+    // FrDiary's one-line rule lost to VRow's wrap before library 1.5.3, so
+    // its columns grew to every day and the page scrolled instead
+    test('scrolls a long timeline in its own column, keeping the page to the window', async ({
+        garden, journalPage,
+    }) => {
+        await garden.hasJournalEntries('year: spring', 'from: 2026-06-01', 'days: 25');
+        await journalPage.open();
+        await journalPage.checkIsShown();
+
+        await journalPage.timeline.checkDaysScrollWithinPage();
+    });
+
     test('logs an activity, shown on its day with its type, subtype and comments', async ({ activityLogPage }) => {
         await activityLogPage.open();
         await activityLogPage.checkIsShown();
