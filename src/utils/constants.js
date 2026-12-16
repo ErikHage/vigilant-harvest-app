@@ -3,6 +3,9 @@ export const assetBasePath = import.meta.env.VITE_ASSET_BASE_PATH;
 
 export const feralAuthenticationAppUrl = import.meta.env.VITE_AUTH_APP_BASE_URL;
 
+// The application's registered redirect URI, for signing on with PKCE
+export const pkceRedirectUri = import.meta.env.VITE_PKCE_REDIRECT_URI;
+
 export const feralAuthenticationServiceUrl = {
     v0: import.meta.env.VITE_AUTH_SERVICE_V0_BASE_URL,
 };
@@ -19,6 +22,11 @@ export const views = {
     landing: {
         name: 'LandingPage',
         path: '/landing',
+    },
+    // Where feral-authentication sends a PKCE sign-on back to
+    callback: {
+        name: 'CallbackPage',
+        path: '/callback',
     },
     dashboard: {
         name: 'DashboardPage',

@@ -26,6 +26,7 @@ export default mergeConfig(viteConfig, defineConfig({
       VITE_APPLICATION_ID: 'test-application-id',
       VITE_ASSET_BASE_PATH: '/assets-test',
       VITE_AUTH_APP_BASE_URL: 'https://app.test/auth',
+      VITE_PKCE_REDIRECT_URI: 'https://vh.test/apps/vigilant-harvest/callback',
       VITE_AUTH_SERVICE_V0_BASE_URL: 'https://api.test/feral-authentication-service/v0',
       VITE_VIGILANT_HARVEST_SERVICE_V0_BASE_URL: 'https://api.test/vigilant-harvest-service/v0',
     },

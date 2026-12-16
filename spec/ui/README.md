@@ -132,9 +132,9 @@ Signing on is a step, `loginPage.logIn('user: gardener')`. It does what feral's 
 2. it asks feral to log that session in to the app (`GET /login/:applicationId`), which answers with the app's URL and a single sign-on token as `?sso=`;
 3. it ends the session from step 1, and brings the token to the app's own `landing?sso=<token>`.
 
-From there the app does the rest: it exchanges the token, keeps the session token in `localStorage`, and goes to the dashboard. So every test runs the app's own sign-on code, and only feral's pages are skipped. Step 2's URL host isn't used, so the test doesn't depend on the URL feral has registered for the app.
+From there the app does the rest: it exchanges the token, keeps the session token in `localStorage`, and goes to the dashboard. So every test runs the app's single sign-on code, and only feral's pages are skipped. Step 2's URL host isn't used, so the test doesn't depend on the URL feral has registered for the app. The SSO button signs on with PKCE instead (below), but the landing page still takes `?sso=`, so this way in still works.
 
-One spec, `sign-on/round-trip.spec.js`, signs on as a person does instead: the SSO button, feral's own login page (`feralLoginPage`), and back. It needs feral's app running too, and the URL feral has registered for the app to be its landing page.
+One spec, `sign-on/round-trip.spec.js`, signs on as a person does instead: the SSO button, feral's `/authorize` and its login page (`feralLoginPage`), and back to the app's `/callback` with a code, which the app redeems for a token. That's the authorization code flow with PKCE. It needs feral's app running too, and the redirect URI feral has registered for the app to be its callback, `http://localhost:5174/apps/vigilant-harvest/callback`, as `VITE_PKCE_REDIRECT_URI` in `.env.development` says. Without one, feral's `/authorize` says the app can't sign the user in, and the spec fails on feral's page.
 
 The app restores a session from `localStorage`, so a reload stays signed on. Nothing is shared between tests: each signs on for itself.
 

@@ -15,7 +15,8 @@ import harvestTypesApi from "@/api/harvest-types-api";
 import harvestUtils from "@/utils/harvest-utils";
 import { loadFailure, notify, notifyFailure } from "./notifications";
 
-import {applicationId, feralAuthenticationAppUrl} from "@/utils/constants";
+import {applicationId, feralAuthenticationAppUrl, pkceRedirectUri} from "@/utils/constants";
+import { challengeFor, createState, createVerifier, rememberSignOnRequest } from "@/utils/pkce";
 import plantingYearsApi from "@/api/planting-years-api";
 import planningApi from "@/api/planning-api";
 import activitySchedulesApi from "@/api/activity-schedules-api";
@@ -66,9 +67,36 @@ export const useCommonStore = defineStore('common', {
 
 export const useAuthenticationStore = defineStore('authentication', {
     actions: {
-        redirectForSso() {
-            // send to feral-auth with query param of application id "app=appId"
-            window.location.href = `${feralAuthenticationAppUrl}/login?app=${applicationId}`;
+        // Signs on with PKCE: to feral-authentication's /authorize, which
+        // signs the user in and sends the browser back to the callback page
+        async startSignOn() {
+            const verifier = createVerifier();
+            const state = createState();
+            rememberSignOnRequest({ verifier, state });
+
+            const query = new URLSearchParams({
+                response_type: 'code',
+                client_id: applicationId,
+                redirect_uri: pkceRedirectUri,
+                code_challenge: await challengeFor(verifier),
+                code_challenge_method: 'S256',
+                state,
+            });
+            window.location.href = `${feralAuthenticationAppUrl}/authorize?${query}`;
+        },
+        // Whether the code redeemed for a token, which is then stored
+        async authenticateWithCode(code, verifier) {
+            try {
+                const actorToken = await authenticationApi.exchangeCode(code, verifier);
+                storageUtils.setTokenInLocalStorage(actorToken);
+                this.isAuthenticated = true;
+                this.showAppBar = true;
+                return true;
+            } catch (err) {
+                console.log(err);
+                this.isAuthenticated = false;
+                return false;
+            }
         },
         async authenticate(ssoToken) {
             try {

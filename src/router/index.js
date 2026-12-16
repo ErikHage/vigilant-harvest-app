@@ -5,6 +5,7 @@ import {views} from '@/utils/constants';
 
 import LandingPage from "@/components/views/LandingPage.vue";
 import LoginPage from "@/components/views/LoginPage.vue";
+import CallbackPage from "@/components/views/CallbackPage.vue";
 import DashboardPage from "@/components/views/DashboardPage.vue";
 import DashboardDefaultPage from "@/components/views/dashboard/DashboardDefaultPage.vue";
 import PlantsPage from "@/components/views/dashboard/plants/PlantsPage.vue";
@@ -44,6 +45,14 @@ const routes = [
         path: views.landing.path,
         name: views.landing.name,
         component: LandingPage,
+        meta: {
+            requiresAuthenticated: false,
+        },
+    },
+    {
+        path: views.callback.path,
+        name: views.callback.name,
+        component: CallbackPage,
         meta: {
             requiresAuthenticated: false,
         },

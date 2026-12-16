@@ -54,7 +54,7 @@ describe('LoginPage', () => {
 
         await buttonLabelled(wrapper, 'SSO').trigger('click');
 
-        expect(store.redirectForSso).toHaveBeenCalledTimes(1);
+        expect(store.startSignOn).toHaveBeenCalledTimes(1);
     });
 
     it('stays put, without asking the service, when no token is stored', async () => {

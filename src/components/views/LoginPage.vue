@@ -36,14 +36,14 @@ export default {
   methods: {
     getAssetPath,
     ...mapActions(useAuthenticationStore, [
-      'redirectForSso',
+      'startSignOn',
       'clearToken',
       'tokenPresent',
       'verifyToken',
     ]),
 
     goToAuthentication() {
-      this.redirectForSso();
+      this.startSignOn();
     },
 
     redirectToDashboard() {

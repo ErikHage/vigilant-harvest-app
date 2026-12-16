@@ -3,9 +3,10 @@ import { useAuthenticationStore } from '@/store';
 import authenticationApi from '@/api/authentication-api';
 import { httpError } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
+import { challengeFor, takeSignOnRequest } from '@/utils/pkce';
 
 // Automocked, so the module keeps its real exports: verifySsoToken,
-// verifyActorToken and logout
+// exchangeCode, verifyActorToken and logout
 vi.mock('@/api/authentication-api');
 
 // jsdom can't navigate to another page, and its window.location can't be
@@ -65,12 +66,74 @@ describe('useAuthenticationStore', () => {
         });
     });
 
-    describe('redirectForSso', () => {
-        it("sends the browser to the auth app's login page, naming this application", () => {
-            store.redirectForSso();
+    describe('startSignOn', () => {
+        // The query of the auth app's /authorize, where the browser was sent
+        async function signOnRequest() {
+            await store.startSignOn();
+            const [path, query] = window.location.hash.split('?');
+            expect(path).toBe('#feral-auth/authorize');
+            return Object.fromEntries(new URLSearchParams(query));
+        }
 
-            expect(window.location.href).toBe(
-                `${window.location.origin}/#feral-auth/login?app=test-application-id`);
+        afterEach(() => {
+            sessionStorage.clear();
+            window.history.replaceState({}, '', '/');
+        });
+
+        it("sends the browser to the auth app's /authorize, for this application and its redirect URI", async () => {
+            const request = await signOnRequest();
+
+            expect(request).toEqual({
+                response_type: 'code',
+                client_id: 'test-application-id',
+                redirect_uri: 'https://vh.test/apps/vigilant-harvest/callback',
+                code_challenge: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+                code_challenge_method: 'S256',
+                state: expect.stringMatching(/^[A-Za-z0-9_-]+$/),
+            });
+        });
+
+        // The tab keeps the verifier, and the portal sees only its challenge
+        it('keeps the verifier whose challenge it sends, under the state it sends', async () => {
+            const request = await signOnRequest();
+
+            const verifier = takeSignOnRequest(request.state);
+            expect(verifier).not.toBeNull();
+            expect(await challengeFor(verifier)).toBe(request.code_challenge);
+            expect(request).not.toHaveProperty('code_verifier');
+        });
+
+        it('makes a new verifier and state each time', async () => {
+            const first = await signOnRequest();
+            const second = await signOnRequest();
+
+            expect(second.state).not.toBe(first.state);
+            expect(second.code_challenge).not.toBe(first.code_challenge);
+        });
+    });
+
+    describe('authenticateWithCode', () => {
+        it('redeems the code, stores the actor token, and logs in', async () => {
+            authenticationApi.exchangeCode.mockResolvedValue('actor-token');
+
+            const signedOn = await store.authenticateWithCode('a-code', 'a-verifier');
+
+            expect(authenticationApi.exchangeCode).toHaveBeenCalledWith('a-code', 'a-verifier');
+            expect(signedOn).toBe(true);
+            expect(localStorage.getItem(tokenKey)).toBe('actor-token');
+            expect(store.isAuthenticated).toBe(true);
+            expect(store.showAppBar).toBe(true);
+        });
+
+        it('stores nothing, and stays logged out, when the code is refused', async () => {
+            vi.spyOn(console, 'log').mockImplementation(() => {});
+            authenticationApi.exchangeCode.mockRejectedValue(new Error('refused'));
+
+            const signedOn = await store.authenticateWithCode('a-code', 'a-verifier');
+
+            expect(signedOn).toBe(false);
+            expect(localStorage.getItem(tokenKey)).toBeNull();
+            expect(store.isAuthenticated).toBe(false);
         });
     });
 

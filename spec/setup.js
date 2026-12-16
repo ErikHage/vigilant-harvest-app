@@ -1,3 +1,4 @@
+import { webcrypto } from 'node:crypto';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { appToast } from '@/store/notifications';
 
@@ -9,6 +10,12 @@ class ResizeObserverStub {
 }
 
 globalThis.ResizeObserver = globalThis.ResizeObserver || ResizeObserverStub;
+
+// Signing on with PKCE hashes its verifier with crypto.subtle, which every
+// browser has, but jsdom's crypto lacks. Node's is the same Web Crypto API
+if (!globalThis.crypto?.subtle) {
+    Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
+}
 
 // Vuetify 4's overlays (dialogs, menus) follow the visual viewport, which
 // jsdom doesn't implement. This one is the window, never zoomed or scrolled

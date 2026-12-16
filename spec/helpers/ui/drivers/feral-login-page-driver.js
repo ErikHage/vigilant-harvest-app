@@ -1,4 +1,4 @@
-import { expectUrl, expectVisible } from './assertions';
+import { expectThat, expectUrl, expectVisible } from './assertions';
 import { escaped } from './urls';
 import { applicationId, authAppUrl } from '../setup/config';
 
@@ -11,12 +11,25 @@ export function createFeralLoginPageDriver(page) {
     const submitButton = main.getByRole('button', { name: 'Submit' });
 
     return {
-        /** Opened for the app: its URL names the app's application. */
+        /**
+         * Opened for the app: feral's guard sent the app's PKCE request here,
+         * to carry on with once logged in. The request names the app's
+         * application, and sends a challenge in place of the verifier.
+         */
         async isShownForTheApp() {
             const what = "showing feral's login page, to sign on to the app";
 
-            await expectUrl(page, new RegExp(`^${escaped(authAppUrl)}login\\?app=${escaped(applicationId)}$`), what);
+            await expectUrl(page, new RegExp(`^${escaped(authAppUrl)}login\\?redirect=`), what);
             await expectVisible(submitButton, what);
+            const redirect = new URL(page.url()).searchParams.get('redirect');
+            const request = new URL(redirect, authAppUrl);
+            const sent = Object.fromEntries(request.searchParams);
+            expectThat(request.pathname.endsWith('/authorize') && sent.client_id === applicationId
+                && sent.response_type === 'code' && sent.code_challenge_method === 'S256'
+                && /^[A-Za-z0-9_-]{43}$/.test(sent.code_challenge ?? '') && Boolean(sent.state)
+                && !('code_verifier' in sent),
+            `feral to carry on to /authorize, for application ${applicationId}, with an S256 challenge and a state`,
+            redirect, what);
         },
 
         /** Types the credentials and submits; where that leads is the destination's to check. */

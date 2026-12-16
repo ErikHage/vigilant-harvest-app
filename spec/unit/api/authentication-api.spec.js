@@ -21,6 +21,36 @@ describe('authenticationApi', () => {
         vi.restoreAllMocks();
     });
 
+    describe('exchangeCode', () => {
+        it('redeems the code with the verifier, as a form, for this application and its redirect URI', async () => {
+            axios.post.mockResolvedValue({ data: { access_token: 'actor-token', token_type: 'Bearer' } });
+
+            const token = await authenticationApi.exchangeCode('a-code', 'a-verifier');
+
+            const [url, body] = axios.post.mock.calls[0];
+            expect(url).toBe(`${authServiceUrl}/token`);
+            // URLSearchParams, which axios sends form-encoded
+            expect(body).toBeInstanceOf(URLSearchParams);
+            expect(Object.fromEntries(body)).toEqual({
+                grant_type: 'authorization_code',
+                code: 'a-code',
+                code_verifier: 'a-verifier',
+                client_id: 'test-application-id',
+                redirect_uri: 'https://vh.test/apps/vigilant-harvest/callback',
+            });
+            expect(token).toBe('actor-token');
+        });
+
+        it('rejects with an ApiError when the code is refused', async () => {
+            axios.post.mockRejectedValue(httpError(400));
+
+            const failure = await authenticationApi.exchangeCode('a-code', 'a-verifier').catch(err => err);
+
+            expect(failure).toBeInstanceOf(ApiError);
+            expect(failure.status).toBe(400);
+        });
+    });
+
     describe('verifySsoToken', () => {
         it('exchanges the SSO token for an actor token, for this application', async () => {
             axios.post.mockResolvedValue({ data: { token: 'actor-token' } });

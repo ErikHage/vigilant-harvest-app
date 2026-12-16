@@ -4,6 +4,7 @@ import { useAuthenticationStore } from '@/store';
 import authenticationApi from '@/api/authentication-api';
 import LoginPage from '@/components/views/LoginPage.vue';
 import LandingPage from '@/components/views/LandingPage.vue';
+import CallbackPage from '@/components/views/CallbackPage.vue';
 import DashboardPage from '@/components/views/DashboardPage.vue';
 import DashboardDefaultPage from '@/components/views/dashboard/DashboardDefaultPage.vue';
 import GardenPage from '@/components/views/dashboard/garden/GardenPage.vue';
@@ -60,6 +61,7 @@ describe('router', () => {
         it.each([
             ['/', 'Login', LoginPage],
             ['/landing', 'LandingPage', LandingPage],
+            ['/callback', 'CallbackPage', CallbackPage],
         ])('resolves %s to %s', (path, name, component) => {
             const route = router.resolve(path);
 
@@ -127,7 +129,7 @@ describe('router', () => {
             setActivePinia(createPinia());
         }
 
-        it.each(['/', '/landing', '/landing?sso=sso-token'])('lets anyone open %s', async path => {
+        it.each(['/', '/landing', '/landing?sso=sso-token', '/callback?code=c&state=s'])('lets anyone open %s', async path => {
             await router.push(path);
 
             expect(router.currentRoute.value.fullPath).toBe(path);
