@@ -3,10 +3,10 @@ import { useAuthenticationStore } from '@/store';
 import authenticationApi from '@/api/authentication-api';
 import { httpError } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
-import { challengeFor, takeSignOnRequest } from '@/utils/pkce';
+import { PkceSignOnError, challengeFor } from '@feral-auth/pkce-client';
 
 // Automocked, so the module keeps its real exports: verifySsoToken,
-// exchangeCode, verifyActorToken and logout
+// verifyActorToken and logout
 vi.mock('@/api/authentication-api');
 
 // jsdom can't navigate to another page, and its window.location can't be
@@ -93,16 +93,6 @@ describe('useAuthenticationStore', () => {
             });
         });
 
-        // The tab keeps the verifier, and the portal sees only its challenge
-        it('keeps the verifier whose challenge it sends, under the state it sends', async () => {
-            const request = await signOnRequest();
-
-            const verifier = takeSignOnRequest(request.state);
-            expect(verifier).not.toBeNull();
-            expect(await challengeFor(verifier)).toBe(request.code_challenge);
-            expect(request).not.toHaveProperty('code_verifier');
-        });
-
         it('makes a new verifier and state each time', async () => {
             const first = await signOnRequest();
             const second = await signOnRequest();
@@ -112,26 +102,71 @@ describe('useAuthenticationStore', () => {
         });
     });
 
-    describe('authenticateWithCode', () => {
-        it('redeems the code, stores the actor token, and logs in', async () => {
-            authenticationApi.exchangeCode.mockResolvedValue('actor-token');
+    // @feral-auth/pkce-client checks the state and the request itself. These
+    // check that the store gives it this app's configuration, and keeps the token
+    describe('completeSignOn', () => {
+        // feral-authentication-service's /token answers this, through fetch
+        function tokenEndpointAnswers(status, body) {
+            const fetch = vi.fn(async () => new Response(JSON.stringify(body), {
+                status,
+                headers: { 'content-type': 'application/json' },
+            }));
+            vi.stubGlobal('fetch', fetch);
+            return fetch;
+        }
 
-            const signedOn = await store.authenticateWithCode('a-code', 'a-verifier');
+        // The answer to a sign-on this store started, as feral-authentication sends it back
+        async function answerWithCode() {
+            await store.startSignOn();
+            const request = Object.fromEntries(new URLSearchParams(window.location.hash.split('?')[1]));
+            return { request, search: `?code=a-code&state=${request.state}` };
+        }
 
-            expect(authenticationApi.exchangeCode).toHaveBeenCalledWith('a-code', 'a-verifier');
-            expect(signedOn).toBe(true);
+        afterEach(() => {
+            vi.unstubAllGlobals();
+            sessionStorage.clear();
+            window.history.replaceState({}, '', '/');
+        });
+
+        it("redeems the code at the service's /token, for this application, with the verifier it kept", async () => {
+            const fetch = tokenEndpointAnswers(200, { access_token: 'actor-token', token_type: 'Bearer', expires_in: 3600 });
+            const { request, search } = await answerWithCode();
+
+            await store.completeSignOn(search);
+
+            const [url, init] = fetch.mock.calls[0];
+            expect(url).toBe('https://api.test/feral-authentication-service/v0/token');
+            const form = Object.fromEntries(new URLSearchParams(init.body));
+            expect(form).toEqual({
+                grant_type: 'authorization_code',
+                code: 'a-code',
+                code_verifier: expect.any(String),
+                client_id: 'test-application-id',
+                redirect_uri: 'https://vh.test/apps/vigilant-harvest/callback',
+            });
+            expect(await challengeFor(form.code_verifier)).toBe(request.code_challenge);
+        });
+
+        it('stores the actor token, and logs in', async () => {
+            tokenEndpointAnswers(200, { access_token: 'actor-token', token_type: 'Bearer', expires_in: 3600 });
+            const { search } = await answerWithCode();
+
+            await store.completeSignOn(search);
+
             expect(localStorage.getItem(tokenKey)).toBe('actor-token');
             expect(store.isAuthenticated).toBe(true);
             expect(store.showAppBar).toBe(true);
         });
 
-        it('stores nothing, and stays logged out, when the code is refused', async () => {
-            vi.spyOn(console, 'log').mockImplementation(() => {});
-            authenticationApi.exchangeCode.mockRejectedValue(new Error('refused'));
+        it('stores nothing, stays logged out, and rejects with the reason, when the code is refused', async () => {
+            tokenEndpointAnswers(400, { error: 'invalid_grant', error_description: 'the code is used' });
+            const { search } = await answerWithCode();
 
-            const signedOn = await store.authenticateWithCode('a-code', 'a-verifier');
+            const failure = await store.completeSignOn(search).catch(err => err);
 
-            expect(signedOn).toBe(false);
+            expect(failure).toBeInstanceOf(PkceSignOnError);
+            expect(failure.reason).toBe('rejected');
+            expect(failure.error).toBe('invalid_grant');
             expect(localStorage.getItem(tokenKey)).toBeNull();
             expect(store.isAuthenticated).toBe(false);
         });

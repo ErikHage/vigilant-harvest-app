@@ -1,103 +1,82 @@
 import { flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
+import { PkceSignOnError } from '@feral-auth/pkce-client';
 import CallbackPage from '@/components/views/CallbackPage.vue';
 import { useAuthenticationStore } from '@/store';
 import { rememberDestination } from '@/utils/sign-on-destination';
-import { rememberSignOnRequest } from '@/utils/pkce';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { buttonLabelled } from '../../../helpers/fields';
 
 // The page as feral-authentication sends the browser back to it, with
-// `query`, after this tab started a sign-on with state "the-state".
-// `redeems` is whether the service takes the code
-async function arriveWith(query, { redeems = true, started = true } = {}) {
-    if (started) {
-        rememberSignOnRequest({ verifier: 'the-verifier', state: 'the-state' });
-    }
+// `search`. `completes` is what the store's completeSignOn resolves or
+// rejects with: @feral-auth/pkce-client, under it, has its own tests
+async function arriveWith(search, completes = Promise.resolve()) {
+    window.history.replaceState({}, '', `/callback${search}`);
     const pinia = createTestingPinia();
     const store = useAuthenticationStore(pinia);
-    store.authenticateWithCode.mockResolvedValue(redeems);
+    store.completeSignOn.mockReturnValue(completes);
     const $router = { replace: vi.fn() };
 
     const wrapper = mountWithPlugins(CallbackPage, {
-        global: { plugins: [pinia], mocks: { $router, $route: { query } } },
+        global: { plugins: [pinia], mocks: { $router } },
     });
     await flushPromises();
     return { wrapper, store, $router };
 }
 
+const refusedWith = (reason, error) =>
+    Promise.reject(new PkceSignOnError(reason, `refused: ${reason}`, { error }));
+
 const failureOf = wrapper => wrapper.findComponent({ name: 'FrAlert' });
 
 describe('CallbackPage', () => {
-    beforeEach(() => {
-        vi.spyOn(console, 'log').mockImplementation(() => {});
-    });
-
     afterEach(() => {
         sessionStorage.clear();
+        window.history.replaceState({}, '', '/');
         vi.restoreAllMocks();
     });
 
-    describe('with a code for the sign-on this tab started', () => {
-        it('redeems the code with the verifier, and goes to the dashboard', async () => {
-            const { store, $router } = await arriveWith({ code: 'a-code', state: 'the-state' });
+    describe('when the sign-on completes', () => {
+        it("completes it with the page's query string, and goes to the dashboard", async () => {
+            const { store, $router } = await arriveWith('?code=a-code&state=the-state');
 
-            expect(store.authenticateWithCode).toHaveBeenCalledWith('a-code', 'the-verifier');
+            expect(store.completeSignOn).toHaveBeenCalledWith('?code=a-code&state=the-state');
             expect($router.replace).toHaveBeenCalledWith('/dashboard');
         });
 
         it('goes where the visit was going when the guard sent it to sign on', async () => {
             rememberDestination('/dashboard/plants');
 
-            const { $router } = await arriveWith({ code: 'a-code', state: 'the-state' });
+            const { $router } = await arriveWith('?code=a-code&state=the-state');
 
             expect($router.replace).toHaveBeenCalledWith('/dashboard/plants');
         });
-
-        it('says so, and stays, when the code is refused', async () => {
-            const { wrapper, $router } = await arriveWith({ code: 'a-code', state: 'the-state' }, { redeems: false });
-
-            expect(failureOf(wrapper).text()).toContain('the code was refused');
-            expect($router.replace).not.toHaveBeenCalled();
-        });
     });
 
-    describe('with no code to redeem', () => {
+    describe("when it doesn't", () => {
         it.each([
-            ['another state', { code: 'a-code', state: 'another-state' }, {},
-                'this answer is not for a sign-on this tab started'],
-            ['no state', { code: 'a-code' }, {}, 'this answer is not for a sign-on this tab started'],
-            ['no sign-on started in this tab', { code: 'a-code', state: 'the-state' }, { started: false },
-                'this answer is not for a sign-on this tab started'],
-            ['no code', { state: 'the-state' }, {}, 'feral-authentication sent no code'],
-        ])('redeems nothing, and says why, for %s', async (_, query, options, reason) => {
-            const { wrapper, store, $router } = await arriveWith(query, options);
+            ['refused', 'access_denied', "feral-authentication refused: you don't have access to Vigilant Harvest"],
+            ['refused', 'invalid_request', 'feral-authentication refused: invalid_request'],
+            ['unknown_request', undefined, 'this answer is not for a sign-on this tab started'],
+            ['no_code', undefined, 'feral-authentication sent no code'],
+            ['rejected', 'invalid_grant', 'the code was refused'],
+            ['unavailable', undefined, "feral-authentication couldn't be reached"],
+        ])('says why, and stays, for %s %s', async (reason, error, message) => {
+            const { wrapper, $router } = await arriveWith('?state=the-state', refusedWith(reason, error));
 
-            expect(store.authenticateWithCode).not.toHaveBeenCalled();
             expect(failureOf(wrapper).text()).toContain("Couldn't sign you on");
-            expect(failureOf(wrapper).text()).toContain(reason);
+            expect(failureOf(wrapper).text()).toContain(message);
             expect($router.replace).not.toHaveBeenCalled();
         });
 
-        it.each([
-            ['access_denied', "feral-authentication refused: you don't have access to Vigilant Harvest"],
-            ['invalid_request', 'feral-authentication refused: invalid_request'],
-        ])("shows feral-authentication's error %s", async (error, message) => {
-            const { wrapper, store } = await arriveWith({ error, state: 'the-state' });
+        it('says something went wrong for any other failure', async () => {
+            const { wrapper } = await arriveWith('?code=a-code&state=the-state', Promise.reject(new Error('boom')));
 
-            expect(store.authenticateWithCode).not.toHaveBeenCalled();
-            expect(failureOf(wrapper).text()).toContain(message);
-        });
-
-        // So a second visit to the same answer can't use it
-        it('forgets the request all the same', async () => {
-            await arriveWith({ error: 'access_denied', state: 'the-state' });
-
-            expect(sessionStorage.getItem('sign-on-request')).toBeNull();
+            expect(failureOf(wrapper).text()).toContain('something went wrong');
         });
 
         it('offers to sign on again', async () => {
-            const { wrapper, store } = await arriveWith({ error: 'access_denied', state: 'the-state' });
+            const { wrapper, store } = await arriveWith('?state=the-state', refusedWith('no_code'));
 
             await buttonLabelled(wrapper, 'Sign on again').trigger('click');
 
@@ -106,14 +85,7 @@ describe('CallbackPage', () => {
     });
 
     it('says it is signing on while the code is redeemed', async () => {
-        rememberSignOnRequest({ verifier: 'the-verifier', state: 'the-state' });
-        const pinia = createTestingPinia();
-        useAuthenticationStore(pinia).authenticateWithCode.mockReturnValue(new Promise(() => {}));
-
-        const wrapper = mountWithPlugins(CallbackPage, {
-            global: { plugins: [pinia], mocks: { $router: { replace: vi.fn() }, $route: { query: { code: 'c', state: 'the-state' } } } },
-        });
-        await flushPromises();
+        const { wrapper } = await arriveWith('?code=a-code&state=the-state', new Promise(() => {}));
 
         expect(wrapper.text()).toContain('Signing you on');
         expect(failureOf(wrapper).exists()).toBe(false);

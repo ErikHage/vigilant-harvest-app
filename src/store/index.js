@@ -15,8 +15,7 @@ import harvestTypesApi from "@/api/harvest-types-api";
 import harvestUtils from "@/utils/harvest-utils";
 import { loadFailure, notify, notifyFailure } from "./notifications";
 
-import {applicationId, feralAuthenticationAppUrl, pkceRedirectUri} from "@/utils/constants";
-import { challengeFor, createState, createVerifier, rememberSignOnRequest } from "@/utils/pkce";
+import { signOnClient } from "@/utils/sign-on";
 import plantingYearsApi from "@/api/planting-years-api";
 import planningApi from "@/api/planning-api";
 import activitySchedulesApi from "@/api/activity-schedules-api";
@@ -70,32 +69,20 @@ export const useAuthenticationStore = defineStore('authentication', {
         // Signs on with PKCE: to feral-authentication's /authorize, which
         // signs the user in and sends the browser back to the callback page
         async startSignOn() {
-            const verifier = createVerifier();
-            const state = createState();
-            rememberSignOnRequest({ verifier, state });
-
-            const query = new URLSearchParams({
-                response_type: 'code',
-                client_id: applicationId,
-                redirect_uri: pkceRedirectUri,
-                code_challenge: await challengeFor(verifier),
-                code_challenge_method: 'S256',
-                state,
-            });
-            window.location.href = `${feralAuthenticationAppUrl}/authorize?${query}`;
+            await signOnClient().startSignOn();
         },
-        // Whether the code redeemed for a token, which is then stored
-        async authenticateWithCode(code, verifier) {
+        // Completes the sign-on from the query string that feral-authentication
+        // sent the browser back with, and stores the token. Rejects with the
+        // client's PkceSignOnError when it can't
+        async completeSignOn(search) {
             try {
-                const actorToken = await authenticationApi.exchangeCode(code, verifier);
-                storageUtils.setTokenInLocalStorage(actorToken);
+                const { accessToken } = await signOnClient().completeSignOn(search);
+                storageUtils.setTokenInLocalStorage(accessToken);
                 this.isAuthenticated = true;
                 this.showAppBar = true;
-                return true;
             } catch (err) {
-                console.log(err);
                 this.isAuthenticated = false;
-                return false;
+                throw err;
             }
         },
         async authenticate(ssoToken) {
