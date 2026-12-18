@@ -4,6 +4,7 @@ import mapsApi from '@/api/maps-api';
 import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors';
 import { aMap, aMapWithPlots } from '../../helpers/maps';
 import { lastMessage, messages } from '../../helpers/notifications';
+import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/maps-api');
 
@@ -16,7 +17,7 @@ describe('useMapsStore', () => {
 
     beforeEach(() => {
         localStorage.clear();
-        localStorage.setItem('vigilant-token', 'a-token');
+        signedOnWith('a-token');
         setActivePinia(createPinia());
         store = useMapsStore();
         vi.useFakeTimers();

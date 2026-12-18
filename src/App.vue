@@ -41,7 +41,6 @@
 </template>
 
 <script>
-import { nextTick } from "vue";
 import { mapActions, mapState } from "pinia";
 import {
   FrAppFrame, FrAppShell, FrAppUserMenu, FrBreadcrumbs, FrListItem, FrText,
@@ -55,7 +54,6 @@ import {
   usePlantingYearsStore,
   usePlantsStore,
 } from "@/store";
-import { notify } from "@/store/notifications";
 import { views } from "@/utils/constants";
 import { activeViewFor, crumbsFor, sectionsFor } from "@/utils/navigation";
 
@@ -68,7 +66,7 @@ export default {
     // The frame follows the route, not the store: the guard lets only
     // someone signed on reach these pages. Switching frames remounts the
     // page, so following the store would remount the landing page as it
-    // signs on (verifying its one-time token again), and a dashboard page as
+    // signs on (starting its sign-on again), and a dashboard page as
     // it logs out (loading it again with no token)
     isSignedOnPage() {
       return this.$route.matched.some(record => record.meta.requiresAuthenticated);
@@ -129,13 +127,8 @@ export default {
     ]),
 
     async logoutUser() {
-      const warning = await this.logout();
+      await this.logout();
       await this.$router.push(views.login.path);
-      if (warning) {
-        // Once the signed-out frame has replaced FrAppShell, whose toasts go with it
-        await nextTick();
-        notify('error', warning);
-      }
     },
   },
 }

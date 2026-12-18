@@ -3,6 +3,7 @@ import { useHarvestsStore } from '@/store';
 import harvestsApi from '@/api/harvests-api';
 import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
+import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/harvests-api');
 
@@ -14,7 +15,7 @@ describe('useHarvestsStore', () => {
 
     beforeEach(() => {
         localStorage.clear();
-        localStorage.setItem('vigilant-token', 'a-token');
+        signedOnWith('a-token');
         setActivePinia(createPinia());
         store = useHarvestsStore();
         vi.useFakeTimers();

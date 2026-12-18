@@ -2,10 +2,12 @@ import { test } from '../../helpers/ui/ui-test';
 
 test.describe('The route guard', () => {
     // Signing on returns to where the visit was going (backlog A9)
-    test('sends a visit that isn\'t signed on to the login page, to return after', async ({ loginPage, plotsPage }) => {
+    test('sends a visit that isn\'t signed on to feral to sign on, to return after', async ({
+        loginPage, feralLoginPage, plotsPage,
+    }) => {
         await plotsPage.open();
 
-        await loginPage.checkIsShownToReturnTo('path: dashboard/plots');
+        await feralLoginPage.checkIsShownForTheApp();
 
         await loginPage.logIn('user: gardener');
         await plotsPage.checkIsShown();
@@ -30,9 +32,9 @@ test.describe('A path the app has no page for', () => {
     });
 
     // It used to show without signing on, since nothing marked it protected
-    test('says so under the dashboard, once signed on', async ({ unknownPage, loginPage }) => {
+    test('says so under the dashboard, once signed on', async ({ unknownPage, loginPage, feralLoginPage }) => {
         await unknownPage.open('path: dashboard/no-such-page');
-        await loginPage.checkIsShownToReturnTo('path: dashboard/no-such-page');
+        await feralLoginPage.checkIsShownForTheApp();
 
         await loginPage.logIn('user: gardener');
 

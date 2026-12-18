@@ -3,6 +3,7 @@ import { useActivitySchedulesStore } from '@/store';
 import activitySchedulesApi from '@/api/activity-schedules-api';
 import { httpError } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
+import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/activity-schedules-api');
 
@@ -16,7 +17,7 @@ describe('useActivitySchedulesStore', () => {
 
     beforeEach(() => {
         localStorage.clear();
-        localStorage.setItem('vigilant-token', 'a-token');
+        signedOnWith('a-token');
         setActivePinia(createPinia());
         store = useActivitySchedulesStore();
         vi.useFakeTimers();

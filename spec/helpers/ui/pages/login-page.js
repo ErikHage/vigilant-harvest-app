@@ -1,6 +1,6 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
-import { path, token, user } from '../params';
+import { user } from '../params';
 import { routedPageSteps, shellComponents } from './routed-page';
 
 /** The login page, in words. Where a sign-on leads is checked by the destination page. */
@@ -10,9 +10,10 @@ export function createLoginPage(world, driver) {
         ...routedPageSteps(driver),
 
         /**
-         * Signs on as `user` (the reserved `gardener`): feral issues a single
-         * sign-on token, and the browser brings it to the app's landing page,
-         * as it would coming back from feral's login page.
+         * Signs on as `user` (the reserved `gardener`) from the app's landing
+         * page, as from feral's applications page: the app signs on with
+         * PKCE, and the driver plays feral's /authorize page, skipping only
+         * feral's own pages.
          */
         async logIn(...args) {
             const params = parseDslArgs(args, { user: user() });
@@ -34,18 +35,14 @@ export function createLoginPage(world, driver) {
             await driver.chooseSso();
         },
 
-        /** Brings a `token` (`made-up`) to the landing page, as if from feral. */
-        async logInWithToken(...args) {
-            const params = parseDslArgs(args, { token: token() });
-
-            await driver.logInWithToken(`ui-made-up-${params.token}-token`);
-        },
-
-        /** The token was refused: the browser is back here, and told why. No parameters. */
-        async checkSignOnIsRejected(...args) {
+        /**
+         * Opens the app's landing page, as feral's applications page links to
+         * it. Where that leads is the destination's to check. No parameters.
+         */
+        async arriveFromThePortal(...args) {
             parseDslArgs(args, {});
 
-            await driver.refusedSignOnSaysWhy();
+            await driver.arriveFromThePortal();
         },
 
         /**
@@ -56,16 +53,6 @@ export function createLoginPage(world, driver) {
             parseDslArgs(args, {});
 
             await driver.endedSignInSaysWhy();
-        },
-
-        /**
-         * The guard sent a visit to `path` here, remembering it, so that
-         * signing on goes back there.
-         */
-        async checkIsShownToReturnTo(...args) {
-            const params = parseDslArgs(args, { path: path() });
-
-            await driver.isShownToReturnTo(params.path);
         },
     };
 }

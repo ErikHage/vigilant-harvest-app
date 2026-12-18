@@ -3,6 +3,7 @@ import { usePlantingYearsStore } from '@/store';
 import plantingYearsApi from '@/api/planting-years-api';
 import { httpError } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
+import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/planting-years-api');
 
@@ -18,7 +19,7 @@ describe('usePlantingYearsStore', () => {
 
     beforeEach(() => {
         localStorage.clear();
-        localStorage.setItem('vigilant-token', 'a-token');
+        signedOnWith('a-token');
         setActivePinia(createPinia());
         store = usePlantingYearsStore();
         vi.useFakeTimers();

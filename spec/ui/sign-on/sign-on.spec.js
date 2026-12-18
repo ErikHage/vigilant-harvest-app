@@ -1,8 +1,8 @@
 import { test } from '../../helpers/ui/ui-test';
 
-// Signing on with a token feral issues, brought to the app's landing page as
-// feral's login page would bring it. The round trip through feral's own
-// login page is 2.2's.
+// Signing on from the app's landing page, as from feral's applications page:
+// the app's PKCE request, a code feral issues for it, and the app's callback.
+// The round trip through feral's own pages is round-trip.spec.js's.
 
 test.describe('Signing on', () => {
     test('lands on the dashboard', async ({ loginPage, dashboardPage }) => {
@@ -18,12 +18,6 @@ test.describe('Signing on', () => {
         await dashboardPage.reload();
 
         await dashboardPage.checkIsShownAfterReload();
-    });
-
-    test('rejects a token feral never issued', async ({ loginPage }) => {
-        await loginPage.logInWithToken('token: made-up');
-
-        await loginPage.checkSignOnIsRejected();
     });
 });
 
@@ -73,7 +67,10 @@ test.describe('A sign-in that ends while the app is open', () => {
 });
 
 test.describe('Logging out', () => {
-    test('goes to the login page, and a later visit to the dashboard stays there', async ({ loginPage, dashboardPage }) => {
+    // Not signed on: the guard sends the visit to sign on with feral again
+    test('goes to the login page, and a later visit to the dashboard goes to feral to sign on', async ({
+        loginPage, dashboardPage, feralLoginPage,
+    }) => {
         await loginPage.logIn('user: gardener');
         await dashboardPage.checkIsShown();
 
@@ -81,10 +78,10 @@ test.describe('Logging out', () => {
         await loginPage.checkIsShown();
 
         await dashboardPage.open();
-        await loginPage.checkIsShown();
+        await feralLoginPage.checkIsShownForTheApp();
     });
 
-    test('ends the session in feral', async ({ loginPage, dashboardPage }) => {
+    test('ends the sign-in in feral', async ({ loginPage, dashboardPage }) => {
         await loginPage.logIn('user: gardener');
         await dashboardPage.checkIsShown();
 

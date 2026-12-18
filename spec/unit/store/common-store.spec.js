@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { useCommonStore } from '@/store';
 import plantingYearsApi from '@/api/planting-years-api';
 import { httpError } from '../../helpers/http-errors';
+import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/planting-years-api');
 
@@ -22,7 +23,7 @@ describe('useCommonStore', () => {
 
     beforeEach(() => {
         localStorage.clear();
-        localStorage.setItem('vigilant-token', 'a-token');
+        signedOnWith('a-token');
         setActivePinia(createPinia());
         store = useCommonStore();
         vi.useFakeTimers({ now: new Date('2026-11-06T12:00:00') });

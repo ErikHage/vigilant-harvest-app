@@ -3,6 +3,7 @@ import { usePlotsStore } from '@/store';
 import plotsApi from '@/api/plots-api';
 import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
+import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/plots-api');
 
@@ -15,7 +16,7 @@ describe('usePlotsStore', () => {
 
     beforeEach(() => {
         localStorage.clear();
-        localStorage.setItem('vigilant-token', 'a-token');
+        signedOnWith('a-token');
         setActivePinia(createPinia());
         store = usePlotsStore();
         vi.useFakeTimers();

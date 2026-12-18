@@ -25,6 +25,7 @@ import PlantingsPage from '@/components/views/dashboard/plantings/PlantingsPage.
 import PlantingDetailsPage from '@/components/views/dashboard/plantings/PlantingDetailsPage.vue';
 import HarvestsPage from '@/components/views/dashboard/harvests/HarvestsPage.vue';
 import HarvestStatsPage from '@/components/views/dashboard/stats/HarvestStatsPage.vue';
+import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/authentication-api');
 
@@ -123,13 +124,13 @@ describe('router', () => {
             vi.restoreAllMocks();
         });
 
-        // A token from an earlier visit, in a store created after it, as on a reload
+        // A sign-in from an earlier visit, in a store created after it, as on a reload
         function reloadWithStoredToken() {
-            localStorage.setItem('vigilant-token', 'a-token');
+            signedOnWith('a-token');
             setActivePinia(createPinia());
         }
 
-        it.each(['/', '/landing', '/landing?sso=sso-token', '/callback?code=c&state=s'])('lets anyone open %s', async path => {
+        it.each(['/', '/landing', '/callback?code=c&state=s'])('lets anyone open %s', async path => {
             await router.push(path);
 
             expect(router.currentRoute.value.fullPath).toBe(path);
@@ -212,7 +213,7 @@ describe('router', () => {
             await router.push('/dashboard/plants');
             await router.push('/dashboard/plots');
 
-            expect(localStorage.getItem('vigilant-token')).toBeNull();
+            expect(localStorage.getItem('@feral-auth/pkce-client:tokens:test-application-id')).toBeNull();
             expect(authenticationApi.verifyActorToken).toHaveBeenCalledTimes(1);
             expect(router.currentRoute.value.name).toBe('LandingPage');
         });

@@ -49,16 +49,20 @@ const garden = (method, path, options) => call(serviceUrl, method, path, options
 /** Any reply means feral is up: without a token, this answers 401. It has no health route. */
 export const pingAuth = () => auth('POST', '/tokens/verify');
 
+/** Whether feral accepts `token`: 200, or 401 once its session is over. */
+export const verify = token => auth('POST', '/tokens/verify', { token });
+
 /** Logs in for the app's application; `body.token` on success. */
 export const login = (username, password) => auth('POST', '/login', {
     body: { username, password, applicationId },
 });
 
 /**
- * What feral's login page asks for once the user is in: a new session for the
- * app, as `body.redirectUrl`, which carries its single sign-on token as `?sso=`.
+ * What feral's /authorize page asks for once the user is in: a code for the
+ * app's PKCE request, the six OAuth parameters in `query`, as
+ * `body.redirectUrl`, the app's callback with the code and the state.
  */
-export const signOnRedirect = token => auth('GET', `/login/${applicationId}`, { token });
+export const authorize = (token, query) => auth('POST', '/authorize', { token, body: query });
 
 /** Ends the session behind `token`. */
 export const logout = token => auth('POST', '/logout', { token });

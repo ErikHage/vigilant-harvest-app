@@ -26,7 +26,7 @@ Any value can also be set from the shell, which wins over the file:
 - `UI_APP_URL` (default `http://localhost:5174/apps/vigilant-harvest/`)
 - `UI_SERVICE_URL` (default `http://localhost:8002/api/vigilant-harvest-service/v0`)
 - `UI_AUTH_SERVICE_URL` (default `http://localhost:8003/api/feral-authentication-service/v0`)
-- `UI_AUTH_APP_URL` (default `http://localhost:5173/auth/`): feral's app, for the spec that signs on through its login page
+- `UI_AUTH_APP_URL` (default `http://localhost:5173/auth/`): feral's app, for the specs that sign on through its login page, or are sent there to sign on
 - `UI_APPLICATION_ID` (default: the app's own `VITE_APPLICATION_ID`)
 
 A preflight runs before any test. It checks that both services answer, that the gardener can log in and read the garden with feral's token, and that the app answers. Then it signs on through the page and checks where the app's calls went, and that the browser could read the answers (a CORS refusal hides them). If any of that fails, it stops with one message naming the fix.
@@ -127,18 +127,18 @@ Everything else a spec names is an alias: `plot: bed` is a handle, and the real 
 
 ## Getting a token
 
-Signing on is a step, `loginPage.logIn('user: gardener')`. It does what feral's login page would:
-1. it logs in to feral as the gardener, for the Vigilant Harvest application;
-2. it asks feral to log that session in to the app (`GET /login/:applicationId`), which answers with the app's URL and a single sign-on token as `?sso=`;
-3. it ends the session from step 1, and brings the token to the app's own `landing?sso=<token>`.
+Signing on is a step, `loginPage.logIn('user: gardener')`. It plays feral's `/authorize` page, and leaves the rest to the app:
+1. it opens the app's own `landing`, as feral's applications page links to it. With no sign-in there, the app starts a PKCE request, and sends the browser to feral's `/authorize`;
+2. the driver answers that trip in place of feral's page: it logs in to feral as the gardener, asks feral for a code for the app's request (`POST /authorize`), and ends that session;
+3. it sends the browser to the app's callback with the code, which the app redeems for an access token and a refresh token, kept by `@feral-auth/pkce-client`.
 
-From there the app does the rest: it exchanges the token, keeps the session token in `localStorage`, and goes to the dashboard. So every test runs the app's single sign-on code, and only feral's pages are skipped. Step 2's URL host isn't used, so the test doesn't depend on the URL feral has registered for the app. The SSO button signs on with PKCE instead (below), but the landing page still takes `?sso=`, so this way in still works.
+So every test runs the app's own sign-on code, and only feral's pages are skipped.
 
 One spec, `sign-on/round-trip.spec.js`, signs on as a person does instead: the SSO button, feral's `/authorize` and its login page (`feralLoginPage`), and back to the app's `/callback` with a code, which the app redeems for an access token and a refresh token, kept by `@feral-auth/pkce-client`. That's the authorization code flow with PKCE. It needs feral's app running too, and the redirect URI feral has registered for the app to be its callback, `http://localhost:5174/apps/vigilant-harvest/callback`, as `VITE_PKCE_REDIRECT_URI` in `.env.development` says. Without one, feral's `/authorize` says the app can't sign the user in, and the spec fails on feral's page.
 
 The app restores a session from `localStorage`, so a reload stays signed on. Nothing is shared between tests: each signs on for itself.
 
-To end a sign-in while the app is open, `appBar.loseSignIn()` ends the session in feral, then leaves a made-up token in its place. The service checks a token itself, without asking feral, so the ended session's own token would still pass until it expired; the made-up one stands in for it, expired.
+To end a sign-in while the app is open, `appBar.loseSignIn()` ends it in feral at `/revoke`, then leaves a made-up access token in its place. The service checks a token itself, without asking feral, so the ended session's own token would still pass until it expired; the made-up one stands in for it, expired.
 
 ## Cleanup
 
@@ -153,7 +153,7 @@ What a test names is made up, and deleted afterwards.
 - What the service refuses with 409 is tried once more after the rest. Newest first is wrong only for what the service ties together on the side: a planting carried forward into a year the test added is older than that year, and holds it.
 - A plant, plot or planting renamed on the page is remembered by its new name, and cleanup finds it by its old one too, in case the new one was never saved.
 - Plantings a step makes on the service's side are named too, before the step: each split, and the remainder the service splits off when fewer are planted out than were sown, `<name>(2 Remaining)`, as `planting: <alias>-remainder`.
-- It also ends the browser's own sign-in in feral, since most tests never press Logout: a single sign-on's session at `/logout`, a PKCE sign-in's at `/revoke` (`support/sessions.js`, `endSignInsIn`).
+- It also ends the browser's own sign-in in feral, since most tests never press Logout, at `/revoke`, which ends its session too (`support/sessions.js`, `endSignInsIn`).
 
 **After the last test, a residue check fails the run** if anything with a `ui-` name, or a planting year from 8000 to 8999, is still there: plots, maps, plants, plantings, categories and subcategories, schedules, years. A map, plant or schedule whose description starts `ui-` counts too, whatever its name: cleanup finds a thing by its name, so one saved under the wrong name would otherwise be left behind unseen. Harvests, journal and activity-log entries and schedule items hang off those. It throws from global teardown, which Playwright reports outside any test, and exits 1. (Setting `process.exitCode` there exits 0: Playwright sets its own.)
 

@@ -1,13 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { useAuthenticationStore } from '@/store';
 import authenticationApi from '@/api/authentication-api';
-import { httpError } from '../../helpers/http-errors';
-import { lastMessage, messages } from '../../helpers/notifications';
+import { messages } from '../../helpers/notifications';
+import { signedOnWith } from '../../helpers/sign-in';
 import { PkceSignOnError, challengeFor } from '@feral-auth/pkce-client';
 import { currentToken } from '@/utils/sign-on';
 
-// Automocked, so the module keeps its real exports: verifySsoToken,
-// verifyActorToken and logout
+// Automocked, so the module keeps its real export, verifyActorToken
 vi.mock('@/api/authentication-api');
 
 // jsdom can't navigate to another page, and its window.location can't be
@@ -19,8 +18,8 @@ vi.mock('@/utils/constants', async importOriginal => ({
     feralAuthenticationAppUrl: `${window.location.origin}/#feral-auth`,
 }));
 
-// A single sign-on's token. @feral-auth/pkce-client keeps a PKCE sign-in's
-const tokenKey = 'vigilant-token';
+// Where @feral-auth/pkce-client keeps a sign-in's tokens
+const tokensKey = '@feral-auth/pkce-client:tokens:test-application-id';
 
 const serviceUrl = 'https://api.test/feral-authentication-service/v0';
 
@@ -61,23 +60,22 @@ const formsSentTo = (fetch, path) => fetch.mock.calls
     .filter(([url]) => url === `${serviceUrl}${path}`)
     .map(([, init]) => Object.fromEntries(new URLSearchParams(init.body)));
 
-// A store created after `token` was stored, as on a reload
+// A store created after a sign-in with `token` was stored, as on a reload
 function storeWith(token) {
-    localStorage.setItem(tokenKey, token);
+    signedOnWith(token);
     setActivePinia(createPinia());
     return useAuthenticationStore();
 }
 
 describe('useAuthenticationStore', () => {
     let store;
-    let consoleError;
 
     beforeEach(() => {
         localStorage.clear();
         setActivePinia(createPinia());
         store = useAuthenticationStore();
         vi.useFakeTimers();
-        consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
     });
 
     afterEach(() => {
@@ -92,18 +90,13 @@ describe('useAuthenticationStore', () => {
             expect(store.showAppBar).toBe(false);
         });
 
-        it('shows the app bar when a token is stored', () => {
-            store = storeWith('a-token');
-
-            expect(store.showAppBar).toBe(true);
-        });
-
-        // As in feral-authentication: a stored token counts only once the
-        // router guard has verified it
-        it('is not authenticated until the stored token is verified', () => {
+        // As in feral-authentication: a stored sign-in counts only once the
+        // router guard has verified its token
+        it('is not authenticated, and shows no app bar, until the stored sign-in is verified', () => {
             store = storeWith('a-token');
 
             expect(store.isAuthenticated).toBe(false);
+            expect(store.showAppBar).toBe(false);
         });
     });
 
@@ -199,17 +192,6 @@ describe('useAuthenticationStore', () => {
             expect(store.showAppBar).toBe(true);
         });
 
-        it("replaces a single sign-on's token", async () => {
-            localStorage.setItem(tokenKey, 'sso-actor-token');
-            tokenEndpointAnswers(200, issued(1));
-            const { search } = await answerWithCode();
-
-            await store.completeSignOn(search);
-
-            expect(localStorage.getItem(tokenKey)).toBeNull();
-            expect(await currentToken()).toBe('actor-token-1');
-        });
-
         it('stores nothing, stays logged out, and rejects with the reason, when the code is refused', async () => {
             tokenEndpointAnswers(400, { error: 'invalid_grant', error_description: 'the code is used' });
             const { search } = await answerWithCode();
@@ -219,7 +201,7 @@ describe('useAuthenticationStore', () => {
             expect(failure).toBeInstanceOf(PkceSignOnError);
             expect(failure.reason).toBe('rejected');
             expect(failure.error).toBe('invalid_grant');
-            expect(localStorage.getItem(tokenKey)).toBeNull();
+            expect(localStorage.getItem(tokensKey)).toBeNull();
             expect(store.isAuthenticated).toBe(false);
         });
     });
@@ -246,10 +228,11 @@ describe('useAuthenticationStore', () => {
             expect(await currentToken()).toBeNull();
         });
 
-        it("is a single sign-on's token, when there is no PKCE sign-in", async () => {
-            localStorage.setItem(tokenKey, 'sso-actor-token');
+        // Where a single sign-on kept its token, before it was retired
+        it('is null with only a token left under the old key', async () => {
+            localStorage.setItem('vigilant-token', 'sso-actor-token');
 
-            expect(await currentToken()).toBe('sso-actor-token');
+            expect(await currentToken()).toBeNull();
         });
 
         it("is refreshed at the service's /token once it expires within a minute, for this application", async () => {
@@ -272,53 +255,11 @@ describe('useAuthenticationStore', () => {
         });
     });
 
-    describe('authenticate', () => {
-        it('exchanges the SSO token, stores the actor token, and logs in', async () => {
-            authenticationApi.verifySsoToken.mockResolvedValue('actor-token');
-
-            await store.authenticate('sso-token');
-
-            expect(authenticationApi.verifySsoToken).toHaveBeenCalledWith('sso-token');
-            expect(localStorage.getItem(tokenKey)).toBe('actor-token');
-            expect(store.isAuthenticated).toBe(true);
-            expect(store.showAppBar).toBe(true);
-            expect(messages()).toEqual([]);
-        });
-
-        // A user who switched accounts in the portal gets the new account
-        it('ends a PKCE sign-in, which may be another user\'s', async () => {
-            const fetch = serviceAnswers({ body: issued(1) });
-            await store.startSignOn();
-            const request = Object.fromEntries(new URLSearchParams(window.location.hash.split('?')[1]));
-            await store.completeSignOn(`?code=a-code&state=${request.state}`);
-            authenticationApi.verifySsoToken.mockResolvedValue('sso-actor-token');
-
-            await store.authenticate('sso-token');
-
-            expect(formsSentTo(fetch, '/revoke')).toEqual([
-                { token: 'refresh-token-1', token_type_hint: 'refresh_token', client_id: 'test-application-id' },
-            ]);
-            expect(await currentToken()).toBe('sso-actor-token');
-            vi.unstubAllGlobals();
-            sessionStorage.clear();
-            window.history.replaceState({}, '', '/');
-        });
-
-        it('says so in a toast, logs, and stays logged out, when the exchange fails', async () => {
-            const err = httpError(401);
-            authenticationApi.verifySsoToken.mockRejectedValue(err);
-
-            await store.authenticate('sso-token');
-
-            expect(store.isAuthenticated).toBe(false);
-            expect(store.showAppBar).toBe(false);
-            expect(localStorage.getItem(tokenKey)).toBeNull();
-            expect(lastMessage()).toEqual({ color: 'error', text: 'error authenticating sso token' });
-            expect(consoleError).toHaveBeenCalledWith(err);
-        });
-    });
-
     describe('verifyToken', () => {
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
         it('keeps a token the service accepts', async () => {
             authenticationApi.verifyActorToken.mockResolvedValue(true);
             store = storeWith('a-token');
@@ -327,19 +268,20 @@ describe('useAuthenticationStore', () => {
 
             expect(authenticationApi.verifyActorToken).toHaveBeenCalledWith('a-token');
             expect(store.isAuthenticated).toBe(true);
-            expect(localStorage.getItem(tokenKey)).toBe('a-token');
+            expect(await currentToken()).toBe('a-token');
         });
 
         // So it isn't asked about again on every protected page (backlog B7)
         it('forgets a token the service rejects, and hides the app bar', async () => {
+            serviceAnswers();
             authenticationApi.verifyActorToken.mockResolvedValue(false);
             store = storeWith('a-token');
-            expect(store.showAppBar).toBe(true);
+            store.$patch({ showAppBar: true });
 
             await store.verifyToken();
 
             expect(store.isAuthenticated).toBe(false);
-            expect(localStorage.getItem(tokenKey)).toBeNull();
+            expect(localStorage.getItem(tokensKey)).toBeNull();
             expect(store.showAppBar).toBe(false);
         });
 
@@ -395,74 +337,41 @@ describe('useAuthenticationStore', () => {
     });
 
     describe('logout', () => {
-        beforeEach(async () => {
-            authenticationApi.verifyActorToken.mockResolvedValue(true);
-            store = storeWith('a-token');
-            await store.verifyToken();
-        });
-
-        it('clears the token and logs out locally', async () => {
-            await store.logout();
-
-            expect(localStorage.getItem(tokenKey)).toBeNull();
-            expect(store.isAuthenticated).toBe(false);
-            expect(store.showAppBar).toBe(false);
-        });
-
-        it('ends the session on the service, and gives no message', async () => {
-            authenticationApi.logout.mockResolvedValue();
-
-            await expect(store.logout()).resolves.toBeNull();
-
-            expect(authenticationApi.logout).toHaveBeenCalledWith('a-token');
-            expect(messages()).toEqual([]);
-            expect(consoleError).not.toHaveBeenCalled();
-        });
-
-        it('gives no message when the service had already ended the session (401)', async () => {
-            authenticationApi.logout.mockRejectedValue(httpError(401));
-
-            await expect(store.logout()).resolves.toBeNull();
-
-            expect(messages()).toEqual([]);
-            expect(localStorage.getItem(tokenKey)).toBeNull();
-        });
-
-        // The caller gives it once the signed-out frame shows, or it would go with FrAppShell's toasts
-        it('resolves to "error logging out", giving no message, when the service fails, and still logs out locally', async () => {
-            const err = httpError(500);
-            authenticationApi.logout.mockRejectedValue(err);
-
-            await expect(store.logout()).resolves.toBe('error logging out');
-
-            expect(messages()).toEqual([]);
-            expect(consoleError).toHaveBeenCalledWith(err);
-            expect(localStorage.getItem(tokenKey)).toBeNull();
-            expect(store.isAuthenticated).toBe(false);
-        });
-    });
-
-    describe('logout of a PKCE sign-in', () => {
         afterEach(() => {
             vi.unstubAllGlobals();
             sessionStorage.clear();
             window.history.replaceState({}, '', '/');
         });
 
-        it("ends it at the service's /revoke, not /logout, and forgets the tokens", async () => {
+        it("ends the sign-in at the service's /revoke, forgets the tokens, and logs out locally", async () => {
             const fetch = serviceAnswers({ body: issued(1) });
             await store.startSignOn();
             const request = Object.fromEntries(new URLSearchParams(window.location.hash.split('?')[1]));
             await store.completeSignOn(`?code=a-code&state=${request.state}`);
 
-            await expect(store.logout()).resolves.toBeNull();
+            await store.logout();
 
             expect(formsSentTo(fetch, '/revoke')).toEqual([
                 { token: 'refresh-token-1', token_type_hint: 'refresh_token', client_id: 'test-application-id' },
             ]);
-            expect(authenticationApi.logout).not.toHaveBeenCalled();
             expect(await currentToken()).toBeNull();
             expect(store.isAuthenticated).toBe(false);
+            expect(store.showAppBar).toBe(false);
+            expect(messages()).toEqual([]);
+        });
+
+        // signOut never rejects, so there is nothing to warn of
+        it("still logs out locally, saying nothing, when the service can't be reached", async () => {
+            vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed'); }));
+            store = storeWith('a-token');
+            store.$patch({ isAuthenticated: true, showAppBar: true });
+
+            await expect(store.logout()).resolves.toBeUndefined();
+
+            expect(localStorage.getItem(tokensKey)).toBeNull();
+            expect(store.isAuthenticated).toBe(false);
+            expect(store.showAppBar).toBe(false);
+            expect(messages()).toEqual([]);
         });
     });
 
@@ -471,7 +380,7 @@ describe('useAuthenticationStore', () => {
             vi.unstubAllGlobals();
         });
 
-        it("is true when a single sign-on's token is stored", async () => {
+        it('is true when a sign-in is stored', async () => {
             store = storeWith('a-token');
 
             await expect(store.tokenPresent()).resolves.toBe(true);
@@ -495,13 +404,26 @@ describe('useAuthenticationStore', () => {
     });
 
     describe('clearToken', () => {
-        it('removes the stored token', () => {
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        it("forgets the stored sign-in, and ends it at the service's /revoke", async () => {
+            const fetch = serviceAnswers();
             store = storeWith('a-token');
 
-            store.clearToken();
+            await store.clearToken();
 
-            expect(localStorage.getItem(tokenKey)).toBeNull();
+            expect(localStorage.getItem(tokensKey)).toBeNull();
+            expect(formsSentTo(fetch, '/revoke')).toEqual([
+                { token: 'refresh-for-a-token', token_type_hint: 'refresh_token', client_id: 'test-application-id' },
+            ]);
         });
+    });
+
+    // Single sign-on's exchange, retired with it
+    it('has no authenticate action', () => {
+        expect('authenticate' in store).toBe(false);
     });
 
     // Its actor getter read localStorage once and kept it, and nothing read

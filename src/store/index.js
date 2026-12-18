@@ -77,26 +77,11 @@ export const useAuthenticationStore = defineStore('authentication', {
         async completeSignOn(search) {
             try {
                 await signOnClient().completeSignOn(search);
-                // the newer sign-in replaces a single sign-on's
-                storageUtils.clearTokenFromStorage();
                 this.isAuthenticated = true;
                 this.showAppBar = true;
             } catch (err) {
                 this.isAuthenticated = false;
                 throw err;
-            }
-        },
-        async authenticate(ssoToken) {
-            try {
-                const actorToken = await authenticationApi.verifySsoToken(ssoToken);
-                // the newer sign-in replaces a PKCE one, which may be another user's
-                await signOnClient().signOut();
-                storageUtils.setTokenInLocalStorage(actorToken);
-                this.isAuthenticated = true;
-                this.showAppBar = true;
-            } catch (err) {
-                this.isAuthenticated = false;
-                notifyFailure(err, 'error authenticating sso token');
             }
         },
         async verifyToken() {
@@ -120,30 +105,12 @@ export const useAuthenticationStore = defineStore('authentication', {
                 await this.clearToken();
             }
         },
-        // Resolves to a warning when the service couldn't end the session,
-        // else null. The caller gives it once the signed-out frame shows: a
-        // toast given now would go with FrAppShell
+        // Never rejects: the client's signOut asks feral-authentication to end
+        // the sign-in, and forgets the tokens whatever it answers
         async logout() {
-            let warning = null;
-            // A single sign-on's token ends its session at /logout. A PKCE
-            // sign-in ends at the client's signOut, in clearToken
-            const ssoToken = storageUtils.tryToLoadTokenFromStorage();
-            if (ssoToken !== null) {
-                try {
-                    await authenticationApi.logout(ssoToken);
-                } catch (err) {
-                    if (err.status === 401) {
-                        // token must already be expired, don't worry about it
-                    } else {
-                        console.error(err);
-                        warning = 'error logging out';
-                    }
-                }
-            }
             await this.clearToken();
             this.showAppBar = false;
             this.isAuthenticated = false;
-            return warning;
         },
         // Whether there is a sign-in to verify. When feral-authentication
         // can't refresh its token now, there still is
@@ -154,18 +121,17 @@ export const useAuthenticationStore = defineStore('authentication', {
                 return true;
             }
         },
-        // Forgets both kinds of token. signOut also asks feral-authentication
-        // to end the PKCE sign-in, and never rejects
+        // Forgets the tokens. signOut also asks feral-authentication to end
+        // the sign-in, and never rejects
         async clearToken() {
-            storageUtils.clearTokenFromStorage();
             await signOnClient().signOut();
         },
     },
     state: () => {
         return {
             isAuthenticated: false,
-            // A PKCE sign-in shows it once the router guard verifies its token
-            showAppBar: storageUtils.tryToLoadTokenFromStorage() !== null,
+            // Shown once the router guard verifies the sign-in's token
+            showAppBar: false,
         };
     },
 });

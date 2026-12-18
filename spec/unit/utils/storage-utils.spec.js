@@ -27,25 +27,4 @@ describe('storageUtils', () => {
             expect(storageUtils.getLocalStorageEntry('empty')).toBeNull();
         });
     });
-
-    describe('the token', () => {
-        it('is stored under vigilant-token', () => {
-            storageUtils.setTokenInLocalStorage('a-token');
-
-            expect(localStorage.getItem('vigilant-token')).toBe('a-token');
-            expect(storageUtils.tryToLoadTokenFromStorage()).toBe('a-token');
-        });
-
-        it('loads as null when none is stored', () => {
-            expect(storageUtils.tryToLoadTokenFromStorage()).toBeNull();
-        });
-
-        it('is cleared', () => {
-            storageUtils.setTokenInLocalStorage('a-token');
-
-            storageUtils.clearTokenFromStorage();
-
-            expect(storageUtils.tryToLoadTokenFromStorage()).toBeNull();
-        });
-    });
 });

@@ -9,7 +9,7 @@ import { onADesktop, onAPhone } from '../helpers/display';
 import App from '@/App.vue';
 import { useAuthenticationStore, useCommonStore } from '@/store';
 import { notify } from '@/store/notifications';
-import { lastMessage, messages } from '../helpers/notifications';
+import { messages } from '../helpers/notifications';
 
 // Every path shows a page that says where it is, and counts its mounts, so a
 // spec can see which one the app shows, and whether switching frames
@@ -93,14 +93,14 @@ describe('App', () => {
             expect(wrapper.find('main#app-main').text()).toBe('the page at /');
         });
 
-        // A failed sign-on comes back to the login page, and says so here
+        // A sign-in that ended comes back to the login page, and says so here
         it("shows the app's toasts", async () => {
             await mountApp({ showAppBar: false, path: '/' });
 
-            notify('error', 'error authenticating sso token');
+            notify('warning', 'Your sign-in ended. Sign in again');
             await flushPromises();
 
-            expect(activeToasts()).toEqual(['error authenticating sso token']);
+            expect(activeToasts()).toEqual(['Your sign-in ended. Sign in again']);
         });
     });
 
@@ -222,24 +222,6 @@ describe('App', () => {
             expect(store.logout).toHaveBeenCalledOnce();
             await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'));
             expect(messages()).toEqual([]);
-        });
-
-        // Given in FrAppShell, it would go with it
-        it("says so once the signed-out frame shows, when the service couldn't end the session", async () => {
-            const { wrapper, router, store } = await mountApp();
-            store.logout.mockResolvedValue('error logging out');
-            await wrapper.find('button[aria-label="Account: Gardener"]').trigger('click');
-            await flushPromises();
-
-            [...document.querySelectorAll('.fr-app-user-menu [role="listitem"]')]
-                .find(item => item.textContent.includes('Logout'))
-                .click();
-            await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'));
-            await flushPromises();
-
-            expect(lastMessage()).toEqual({ color: 'error', text: 'error logging out' });
-            expect(wrapper.findComponent({ name: 'FrAppShell' }).exists()).toBe(false);
-            expect(activeToasts()).toEqual(['error logging out']);
         });
 
         it("shows the page in the shell's main area, and the next one when the route changes", async () => {

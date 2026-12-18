@@ -4,6 +4,7 @@ import plantsApi from '@/api/plants-api';
 import harvestTypesApi from '@/api/harvest-types-api';
 import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
+import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/plants-api');
 vi.mock('@/api/harvest-types-api');
@@ -22,7 +23,7 @@ describe('usePlantsStore', () => {
 
     beforeEach(() => {
         localStorage.clear();
-        localStorage.setItem('vigilant-token', 'a-token');
+        signedOnWith('a-token');
         setActivePinia(createPinia());
         store = usePlantsStore();
         vi.useFakeTimers();

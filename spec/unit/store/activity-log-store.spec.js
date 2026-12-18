@@ -4,6 +4,7 @@ import activityLogApi from '@/api/activity-log-api';
 import scheduleConstants from '@/api/static-data/activity-schedule';
 import { httpError } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
+import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/activity-log-api');
 
@@ -15,7 +16,7 @@ describe('useActivityLogStore', () => {
 
     beforeEach(() => {
         localStorage.clear();
-        localStorage.setItem('vigilant-token', 'a-token');
+        signedOnWith('a-token');
         setActivePinia(createPinia());
         store = useActivityLogStore();
         vi.useFakeTimers();

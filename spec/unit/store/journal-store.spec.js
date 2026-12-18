@@ -3,6 +3,7 @@ import { useJournalStore } from '@/store';
 import journalApi from '@/api/journal-api';
 import { httpError } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
+import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/journal-api');
 
@@ -14,7 +15,7 @@ describe('useJournalStore', () => {
 
     beforeEach(() => {
         localStorage.clear();
-        localStorage.setItem('vigilant-token', 'a-token');
+        signedOnWith('a-token');
         setActivePinia(createPinia());
         store = useJournalStore();
         vi.useFakeTimers();

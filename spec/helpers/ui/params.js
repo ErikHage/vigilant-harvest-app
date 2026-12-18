@@ -50,9 +50,6 @@ export const layout = () => group({
     rotated: optional().allowedValues('yes', 'no').withDefault('no'),
 }).identifiedBy('plot');
 
-/** A single sign-on token feral never issued. The only kind a spec can name. */
-export const token = () => required().allowedValues('made-up');
-
 /** Whether something is active, as the page shows it. */
 export const active = () => optional().allowedValues('yes', 'no').withDefault('yes');
 

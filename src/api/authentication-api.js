@@ -1,23 +1,7 @@
 import axios from "axios";
 
 import { withApiErrorHandling } from './error-handler';
-import { feralAuthenticationServiceUrl, applicationId } from "@/utils/constants";
-
-async function verifySsoToken(ssoToken) {
-    try {
-        const response = await axios.post(
-            `${feralAuthenticationServiceUrl.v0}/tokens/sso/execute`,
-            {
-                applicationId,
-                ssoToken,
-            },
-        );
-        return response.data.token;
-    } catch (err) {
-        console.log('token is invalid');
-        throw err;
-    }
-}
+import { feralAuthenticationServiceUrl } from "@/utils/constants";
 
 async function verifyActorToken(actorToken) {
     try {
@@ -34,17 +18,6 @@ async function verifyActorToken(actorToken) {
     return true;
 }
 
-// Ends the session behind the token, in feral-authentication-service
-async function logout(actorToken) {
-    await axios.post(`${feralAuthenticationServiceUrl.v0}/logout`, {}, {
-        headers: {
-            'x-feral-auth-token': actorToken,
-        },
-    });
-}
-
 export default {
-    verifySsoToken: withApiErrorHandling(verifySsoToken),
     verifyActorToken: withApiErrorHandling(verifyActorToken),
-    logout: withApiErrorHandling(logout),
 };

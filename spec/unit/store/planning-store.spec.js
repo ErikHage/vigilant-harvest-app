@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { usePlanningStore } from '@/store';
 import planningApi from '@/api/planning-api';
 import { httpError } from '../../helpers/http-errors';
+import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/planning-api');
 
@@ -13,7 +14,7 @@ describe('usePlanningStore', () => {
 
     beforeEach(() => {
         localStorage.clear();
-        localStorage.setItem('vigilant-token', 'a-token');
+        signedOnWith('a-token');
         setActivePinia(createPinia());
         store = usePlanningStore();
         vi.useFakeTimers();

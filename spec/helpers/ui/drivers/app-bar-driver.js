@@ -1,10 +1,9 @@
 import { expectEventually, expectText, expectThat, expectVisible } from './assertions';
-import { messageSaying } from './messages';
 import { status } from '../support/status-codes';
-import { logout as endSession } from '../support/service-client';
-import { SSO_TOKEN_KEY } from '../support/sessions';
+import { revoke, verify } from '../support/service-client';
+import { PKCE_TOKENS_KEY, signInIn } from '../support/sessions';
 
-const logout = /\/logout$/;
+const revokeCall = /\/revoke$/;
 
 /**
  * The bar across the top of every page, as Playwright sees it: FrAppShell's
@@ -22,47 +21,54 @@ export function createAppBarDriver(page, serviceCalls) {
     const year = bar.locator('.planting-year');
     const anyControl = bar.getByRole('link').or(bar.getByRole('button'));
     const themeMenuButton = bar.getByRole('button', { name: 'Theme', exact: true });
+    // The sign-in the last logout ended, to ask feral about after
+    let loggedOut;
 
     return {
         async logOut() {
+            loggedOut = await signInIn(page);
             await userMenuButton.click();
             await logoutItem.click();
         },
 
         /**
-         * Ends the browser's single sign-on session in feral, then leaves in
-         * the app's key a token feral never issued. The service checks a
-         * token itself, so the ended session's token would still pass until
-         * it expired; the made-up one stands in for it, expired.
+         * Ends the browser's sign-in in feral, at /revoke, which ends its
+         * session too, then leaves in its place an access token feral never
+         * issued. The service checks a token itself, so the ended session's
+         * token would still pass until it expired; the made-up one stands in
+         * for it, expired.
          */
         async loseSignIn() {
             const what = 'ending the sign-in without telling the app';
 
-            const token = await page.evaluate(key => localStorage.getItem(key), SSO_TOKEN_KEY);
-            expectThat(Boolean(token), 'a single sign-on token in the browser', 'none', what);
-            const ended = await endSession(token);
-            expectThat(ended.status === status.noContent, 'feral to end the session (204)',
+            const tokens = await signInIn(page);
+            expectThat(tokens !== undefined, 'a sign-in in the browser', 'none', what);
+            const ended = await revoke(tokens.refreshToken);
+            expectThat(ended.status === status.ok, 'feral to end the sign-in (200)',
                 ended.error ?? `${ended.status} ${JSON.stringify(ended.body)}`, what);
-            await page.evaluate(([key, madeUp]) => localStorage.setItem(key, madeUp),
-                [SSO_TOKEN_KEY, 'ui-made-up-expired-token']);
+            await page.evaluate(([key, kept]) => localStorage.setItem(key, kept),
+                [PKCE_TOKENS_KEY, JSON.stringify({ ...tokens, accessToken: 'ui-made-up-expired-token' })]);
         },
 
         /**
-         * After logging out, once the login page shows: one call reached feral
-         * to end the session, feral ended it (204), and the page says nothing
-         * of a failure. The app goes to the login page only once its logout
-         * is done, so that page showing is the point to read it once.
+         * After logging out, once the login page shows: one call reached
+         * feral's /revoke, and feral now refuses the access token the sign-in
+         * had (401), so its session is over. The app goes to the login page
+         * only once its logout is done, so that page showing is the point to
+         * read it once.
          */
         async logoutEndsTheSession() {
             const what = 'logging out';
 
             await expectVisible(bar, what);
-            await expectEventually(() => serviceCalls.wereAnswered('POST', logout, status.noContent),
-                'feral to end the session (204)', what);
-            const made = serviceCalls.countMade('POST', logout);
-            expectThat(made === 1, 'one logout call to feral', `${made} made`, what);
-            const failures = await messageSaying(page, 'error logging out').count();
-            expectThat(failures === 0, 'no "error logging out"', `${failures} shown`, what);
+            expectThat(loggedOut !== undefined, 'a sign-in in the browser before logging out', 'none', what);
+            await expectEventually(() => serviceCalls.wereAnswered('POST', revokeCall, status.ok),
+                "feral's /revoke to answer (200)", what);
+            const made = serviceCalls.countMade('POST', revokeCall);
+            expectThat(made === 1, 'one /revoke call to feral', `${made} made`, what);
+            const verified = await verify(loggedOut.accessToken);
+            expectThat(verified.status === status.unauthorized, "feral to refuse the sign-in's access token (401)",
+                verified.error ?? verified.status, what);
         },
 
         /** The bar names `plantingYear` as the year being worked on. */

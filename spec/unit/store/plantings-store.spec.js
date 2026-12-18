@@ -3,6 +3,7 @@ import { usePlantingsStore } from '@/store';
 import plantingsApi from '@/api/plantings-api';
 import { httpError } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
+import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/plantings-api');
 
@@ -15,7 +16,7 @@ describe('usePlantingsStore', () => {
 
     beforeEach(() => {
         localStorage.clear();
-        localStorage.setItem('vigilant-token', 'a-token');
+        signedOnWith('a-token');
         setActivePinia(createPinia());
         store = usePlantingsStore();
         vi.useFakeTimers();

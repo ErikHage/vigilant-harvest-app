@@ -1,6 +1,8 @@
 import { chromium } from '@playwright/test';
 
-import { appUrl, authServiceUrl, envFileHint, gardener, serviceUrl, startHint } from './config';
+import {
+    appUrl, applicationId, authAppUrl, authServiceUrl, envFileHint, gardener, serviceUrl, startHint,
+} from './config';
 import { createLoginPageDriver } from '../drivers/login-page-driver';
 import { recordServiceCalls } from '../drivers/service-calls';
 import { describeBlocked, guardNetwork, wiringHint } from '../support/network-guard';
@@ -62,12 +64,13 @@ export default async function globalSetup() {
 /**
  * The checks above reach the services the suite was told about; the app in
  * the browser calls whichever ones it was built with. So sign on through the
- * page, and check where its calls went: the token's exchange to feral, then
- * the dashboard's first load to the vigilant service. The network guard
- * aborts either before it leaves if it's going anywhere else.
+ * page, and check where its calls went: the PKCE request to feral's
+ * /authorize, the code's redemption at feral's /token, then the dashboard's
+ * first load to the vigilant service. The network guard aborts any of them
+ * before it leaves if it's going anywhere else.
  *
- * The token is minted locally, for a user that exists only locally, and is
- * good for one exchange, so a misdirected browser has nothing to use there.
+ * The code is issued locally, for a user that exists only locally, and is
+ * good for one redemption, so a misdirected browser has nothing to use there.
  */
 async function checkAppCallsTheServices() {
     const browser = await chromium.launch();
@@ -81,33 +84,51 @@ async function checkAppCallsTheServices() {
             request => request.method() === method && new URL(request.url()).pathname.endsWith(ending),
             { timeout: 15_000 },
         ).catch(() => undefined);
-        const exchange = requestTo('POST', '/tokens/sso/execute');
+        const authorize = requestTo('GET', '/authorize');
+        const redemption = requestTo('POST', '/token');
         const years = requestTo('GET', '/planting-years');
 
-        await createLoginPageDriver(page, serviceCalls).logIn(gardener);
-        const exchanged = await exchange;
+        let signOnFailure;
+        try {
+            await createLoginPageDriver(page, serviceCalls).logIn(gardener);
+        } catch (err) {
+            signOnFailure = err;
+        }
+        const authorized = await authorize;
+        const redeemed = await redemption;
         const loaded = await years;
 
         if (guard.blocked.length > 0) {
             throw new Error(`${describeBlocked(guard.blocked)}${wiringHint}`);
         }
-        if (!exchanged) {
-            throw new Error(`signing on at ${appUrl}landing sent no token to feral. Is UI_APP_URL vigilant-harvest-app?`);
+        if (!authorized) {
+            throw new Error(`the app's landing page at ${appUrl}landing never sent the browser to feral's /authorize. `
+                + 'Is UI_APP_URL vigilant-harvest-app?');
         }
-        if (exchanged.url() !== `${authServiceUrl}/tokens/sso/execute`) {
-            throw new Error(`the app signs on at ${exchanged.url()}, not at ${authServiceUrl}. ${wiringHint}`);
+        if (!authorized.url().startsWith(`${authAppUrl}authorize?`)) {
+            throw new Error(`the app signs on at ${authorized.url()}, not at ${authAppUrl}authorize. ${wiringHint}`);
+        }
+        if (signOnFailure) {
+            throw signOnFailure;
+        }
+        if (!redeemed) {
+            throw new Error('feral issued a code, but the app never redeemed it at feral\'s /token. The app\'s '
+                + `VITE_PKCE_REDIRECT_URI must be the redirect URI feral has registered for application ${applicationId}.`);
+        }
+        if (redeemed.url() !== `${authServiceUrl}/token`) {
+            throw new Error(`the app redeems its code at ${redeemed.url()}, not at ${authServiceUrl}/token. ${wiringHint}`);
         }
         // Reaching feral isn't enough: if its CORS_ORIGINS doesn't list the app,
         // the browser hides the answer, and the sign-on fails
-        const exchangeAnswer = await exchanged.response();
-        if (!exchangeAnswer || exchanged.failure()) {
-            const why = exchanged.failure()?.errorText ?? 'no response';
+        const redemptionAnswer = await redeemed.response();
+        if (!redemptionAnswer || redeemed.failure()) {
+            const why = redeemed.failure()?.errorText ?? 'no response';
             throw new Error(`the browser couldn't read feral's answer to the sign-on (${why}). If it blocked it `
                 + `for CORS, add ${new URL(appUrl).origin} to CORS_ORIGINS in feral-authentication-service's .env, `
                 + 'and restart it.');
         }
         if (!loaded) {
-            throw new Error(`signing on reached feral, which answered ${exchangeAnswer.status()}, but the dashboard `
+            throw new Error(`signing on reached feral, which answered ${redemptionAnswer.status()}, but the dashboard `
                 + 'never asked the service for the planting years.');
         }
         if (!loaded.url().startsWith(`${serviceUrl}/`)) {
