@@ -1,6 +1,6 @@
 import axios from "axios";
 import {vigilantHarvestServiceUrl} from "@/utils/constants";
-import {withApiErrorHandling} from "@/api/error-handler";
+import {withServiceErrorHandling} from "@/api/error-handler";
 import { toLocalDate } from '@/utils/dates';
 
 async function fetchPlanningDetailsByYear(actorToken, plantingYear) {
@@ -15,5 +15,5 @@ async function fetchPlanningDetailsByYear(actorToken, plantingYear) {
 }
 
 export default {
-    fetchPlanningDetailsByYear: withApiErrorHandling(fetchPlanningDetailsByYear),
+    fetchPlanningDetailsByYear: withServiceErrorHandling(fetchPlanningDetailsByYear),
 };

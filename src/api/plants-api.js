@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import {withApiErrorHandling} from './error-handler';
+import {withServiceErrorHandling} from './error-handler';
 import {vigilantHarvestServiceUrl} from "@/utils/constants";
 
 async function upsertPlant(actorToken, plant) {
@@ -81,13 +81,13 @@ async function fetchPlantCategories(actorToken) {
 }
 
 export default {
-    upsertPlant: withApiErrorHandling(upsertPlant),
-    updatePlantScheduleAssignment: withApiErrorHandling(updatePlantScheduleAssignment),
-    fetchPlants: withApiErrorHandling(fetchPlants),
-    fetchPlantById: withApiErrorHandling(fetchPlantById),
-    deletePlantById: withApiErrorHandling(deletePlantById),
+    upsertPlant: withServiceErrorHandling(upsertPlant),
+    updatePlantScheduleAssignment: withServiceErrorHandling(updatePlantScheduleAssignment),
+    fetchPlants: withServiceErrorHandling(fetchPlants),
+    fetchPlantById: withServiceErrorHandling(fetchPlantById),
+    deletePlantById: withServiceErrorHandling(deletePlantById),
 
-    createCategory: withApiErrorHandling(createCategory),
-    createSubcategory: withApiErrorHandling(createSubcategory),
-    fetchPlantCategories: withApiErrorHandling(fetchPlantCategories),
+    createCategory: withServiceErrorHandling(createCategory),
+    createSubcategory: withServiceErrorHandling(createSubcategory),
+    fetchPlantCategories: withServiceErrorHandling(fetchPlantCategories),
 };

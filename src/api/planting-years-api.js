@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { withApiErrorHandling } from './error-handler';
+import { withServiceErrorHandling } from './error-handler';
 import { vigilantHarvestServiceUrl } from "@/utils/constants";
 
 async function fetchPlantingYears(actorToken) {
@@ -46,7 +46,7 @@ async function addPlantingYear(actorToken, plantingYearRequest) {
 }
 
 export default {
-    fetchPlantingYears: withApiErrorHandling(fetchPlantingYears),
-    fetchPlantingYear: withApiErrorHandling(fetchPlantingYear),
-    addPlantingYear: withApiErrorHandling(addPlantingYear),
+    fetchPlantingYears: withServiceErrorHandling(fetchPlantingYears),
+    fetchPlantingYear: withServiceErrorHandling(fetchPlantingYear),
+    addPlantingYear: withServiceErrorHandling(addPlantingYear),
 };

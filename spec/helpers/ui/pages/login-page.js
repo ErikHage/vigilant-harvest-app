@@ -49,6 +49,16 @@ export function createLoginPage(world, driver) {
         },
 
         /**
+         * The service refused the token on a call, so the app signed out and
+         * came here, saying the sign-in ended. No parameters.
+         */
+        async checkSignInEndedSaysWhy(...args) {
+            parseDslArgs(args, {});
+
+            await driver.endedSignInSaysWhy();
+        },
+
+        /**
          * The guard sent a visit to `path` here, remembering it, so that
          * signing on goes back there.
          */

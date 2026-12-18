@@ -4,6 +4,7 @@ import { createRoutedPageDriver } from './routed-page-driver';
 import { openPath, urlOf } from './urls';
 import { inSessionOf } from '../support/sessions';
 import { signOnRedirect } from '../support/service-client';
+import { status } from '../support/status-codes';
 
 const ssoExecute = /\/tokens\/sso\/execute$/;
 
@@ -88,6 +89,21 @@ export function createLoginPageDriver(page, serviceCalls) {
             await expectVisible(ssoButton, what);
             // The authentication store's toast for a token feral refuses
             await messageSays(page, 'error authenticating sso token', what);
+        },
+
+        /**
+         * After the service refused the token (401) on a page's load: back
+         * here, saying the sign-in ended. The toast fades, so this follows
+         * the step that made the call.
+         */
+        async endedSignInSaysWhy() {
+            const what = 'a call the service refuses as unauthorized';
+            const refused = () => serviceCalls.wereAnswered('GET', /\/vigilant-harvest-service\//, status.unauthorized);
+
+            await expectEventually(refused, 'the service to refuse the token (401)', what);
+            await expectUrl(page, urlOf(''), what);
+            await expectVisible(ssoButton, what);
+            await messageSays(page, 'Your sign-in ended. Sign in again', what);
         },
 
         /**

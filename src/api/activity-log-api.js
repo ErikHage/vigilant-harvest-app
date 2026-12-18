@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { withApiErrorHandling } from './error-handler';
+import { withServiceErrorHandling } from './error-handler';
 import { vigilantHarvestServiceUrl } from "@/utils/constants";
 
 async function upsertActivityLogEntry(actorToken, activityLogEntry) {
@@ -22,6 +22,6 @@ async function fetchActivityLogEntriesByYear(actorToken, plantingYear) {
 }
 
 export default {
-    upsertActivityLogEntry: withApiErrorHandling(upsertActivityLogEntry),
-    fetchActivityLogEntriesByYear: withApiErrorHandling(fetchActivityLogEntriesByYear),
+    upsertActivityLogEntry: withServiceErrorHandling(upsertActivityLogEntry),
+    fetchActivityLogEntriesByYear: withServiceErrorHandling(fetchActivityLogEntriesByYear),
 };

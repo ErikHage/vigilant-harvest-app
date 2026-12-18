@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { withApiErrorHandling } from './error-handler';
+import { withServiceErrorHandling } from './error-handler';
 import { vigilantHarvestServiceUrl } from "@/utils/constants";
 
 // Every map, with its own fields only: no plots
@@ -80,10 +80,10 @@ async function deleteMap(actorToken, mapId) {
 }
 
 export default {
-    createMap: withApiErrorHandling(createMap),
-    deleteMap: withApiErrorHandling(deleteMap),
-    updateMap: withApiErrorHandling(updateMap),
-    listMaps: withApiErrorHandling(listMaps),
-    getMap: withApiErrorHandling(getMap),
-    listPlacements: withApiErrorHandling(listPlacements),
+    createMap: withServiceErrorHandling(createMap),
+    deleteMap: withServiceErrorHandling(deleteMap),
+    updateMap: withServiceErrorHandling(updateMap),
+    listMaps: withServiceErrorHandling(listMaps),
+    getMap: withServiceErrorHandling(getMap),
+    listPlacements: withServiceErrorHandling(listPlacements),
 };

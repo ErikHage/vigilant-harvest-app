@@ -4,7 +4,7 @@ import { login, logout, revoke } from './service-client';
 // Where the app keeps a sign-in in the browser's localStorage. Re-declared,
 // not imported: a single sign-on's actor token is the app's, and a PKCE
 // sign-in's tokens are @feral-auth/pkce-client's, as JSON
-const SSO_TOKEN_KEY = 'vigilant-token';
+export const SSO_TOKEN_KEY = 'vigilant-token';
 const PKCE_TOKENS_KEY = `@feral-auth/pkce-client:tokens:${applicationId}`;
 
 /**

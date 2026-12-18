@@ -138,6 +138,8 @@ One spec, `sign-on/round-trip.spec.js`, signs on as a person does instead: the S
 
 The app restores a session from `localStorage`, so a reload stays signed on. Nothing is shared between tests: each signs on for itself.
 
+To end a sign-in while the app is open, `appBar.loseSignIn()` ends the session in feral, then leaves a made-up token in its place. The service checks a token itself, without asking feral, so the ended session's own token would still pass until it expired; the made-up one stands in for it, expired.
+
 ## Cleanup
 
 What a test names is made up, and deleted afterwards.

@@ -8,6 +8,8 @@ import { FeralComponents } from '@feral-auth/vue-components'
 
 import { loadFonts } from './plugins/webfontloader'
 import router from "@/router";
+import { whenSignInEnds } from "@/api/error-handler";
+import { endSignIn } from "@/utils/sign-in-ended";
 
 const app = createApp(App);
 
@@ -18,5 +20,6 @@ app.use(vuetify);
 // short. The fields that can't (date groups, sliders) keep theirs above
 app.use(FeralComponents, { labelPosition: 'inside' });
 app.use(pinia);
+whenSignInEnds(endSignIn);
 
 app.mount('#app');

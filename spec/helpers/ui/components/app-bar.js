@@ -15,6 +15,18 @@ export function createAppBar(world, driver) {
             await driver.logOut();
         },
 
+        /**
+         * The sign-in ends while the app is open, and the app isn't told:
+         * feral ends the session, and the token the browser keeps becomes one
+         * the service refuses, as it would once expired. The next call to the
+         * service finds out. Sign on first. No parameters.
+         */
+        async loseSignIn(...args) {
+            parseDslArgs(args, {});
+
+            await driver.loseSignIn();
+        },
+
         /** After logging out, the session in feral was ended too. No parameters. */
         async checkLogoutEndedTheSession(...args) {
             parseDslArgs(args, {});

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import {withApiErrorHandling} from './error-handler';
+import {withServiceErrorHandling} from './error-handler';
 import {vigilantHarvestServiceUrl} from "@/utils/constants";
 import scheduleConstants from './static-data/activity-schedule';
 
@@ -104,14 +104,14 @@ async function deleteActivityScheduleItem(actorToken, activityScheduleId, entryI
 }
 
 export default {
-    createActivitySchedule: withApiErrorHandling(createActivitySchedule),
-    listActivitySchedules: withApiErrorHandling(listActivitySchedules),
-    getScheduleById: withApiErrorHandling(getScheduleById),
-    updateActivitySchedule: withApiErrorHandling(updateActivitySchedule),
+    createActivitySchedule: withServiceErrorHandling(createActivitySchedule),
+    listActivitySchedules: withServiceErrorHandling(listActivitySchedules),
+    getScheduleById: withServiceErrorHandling(getScheduleById),
+    updateActivitySchedule: withServiceErrorHandling(updateActivitySchedule),
 
     fetchActivityTypes,
 
-    addActivityScheduleItem: withApiErrorHandling(addActivityScheduleItem),
-    updateActivityScheduleItem: withApiErrorHandling(updateActivityScheduleItem),
-    deleteActivityScheduleItem: withApiErrorHandling(deleteActivityScheduleItem),
+    addActivityScheduleItem: withServiceErrorHandling(addActivityScheduleItem),
+    updateActivityScheduleItem: withServiceErrorHandling(updateActivityScheduleItem),
+    deleteActivityScheduleItem: withServiceErrorHandling(deleteActivityScheduleItem),
 };

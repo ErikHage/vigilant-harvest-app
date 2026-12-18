@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { withApiErrorHandling } from './error-handler';
+import { withServiceErrorHandling } from './error-handler';
 import { vigilantHarvestServiceUrl } from "@/utils/constants";
 
 async function upsertJournalEntry(actorToken, journalEntry) {
@@ -22,6 +22,6 @@ async function fetchJournalEntriesByYear(actorToken, plantingYear) {
 }
 
 export default {
-    upsertJournalEntry: withApiErrorHandling(upsertJournalEntry),
-    fetchJournalEntriesByYear: withApiErrorHandling(fetchJournalEntriesByYear),
+    upsertJournalEntry: withServiceErrorHandling(upsertJournalEntry),
+    fetchJournalEntriesByYear: withServiceErrorHandling(fetchJournalEntriesByYear),
 };

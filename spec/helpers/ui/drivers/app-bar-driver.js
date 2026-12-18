@@ -1,6 +1,8 @@
 import { expectEventually, expectText, expectThat, expectVisible } from './assertions';
 import { messageSaying } from './messages';
 import { status } from '../support/status-codes';
+import { logout as endSession } from '../support/service-client';
+import { SSO_TOKEN_KEY } from '../support/sessions';
 
 const logout = /\/logout$/;
 
@@ -25,6 +27,24 @@ export function createAppBarDriver(page, serviceCalls) {
         async logOut() {
             await userMenuButton.click();
             await logoutItem.click();
+        },
+
+        /**
+         * Ends the browser's single sign-on session in feral, then leaves in
+         * the app's key a token feral never issued. The service checks a
+         * token itself, so the ended session's token would still pass until
+         * it expired; the made-up one stands in for it, expired.
+         */
+        async loseSignIn() {
+            const what = 'ending the sign-in without telling the app';
+
+            const token = await page.evaluate(key => localStorage.getItem(key), SSO_TOKEN_KEY);
+            expectThat(Boolean(token), 'a single sign-on token in the browser', 'none', what);
+            const ended = await endSession(token);
+            expectThat(ended.status === status.noContent, 'feral to end the session (204)',
+                ended.error ?? `${ended.status} ${JSON.stringify(ended.body)}`, what);
+            await page.evaluate(([key, madeUp]) => localStorage.setItem(key, madeUp),
+                [SSO_TOKEN_KEY, 'ui-made-up-expired-token']);
         },
 
         /**

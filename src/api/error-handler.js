@@ -9,6 +9,40 @@ export class ApiError extends Error {
     }
 }
 
+// What to do when vigilant-harvest-service refuses the token, set at startup
+// (main.js). Set here, not imported, so the API layer needn't import the
+// store and the router, which import it
+let signInEnded = () => {};
+
+/**
+ * `handler` runs when vigilant-harvest-service answers 401. It checks the
+ * token itself, without asking feral, so a 401 means the token expired or
+ * there was none to send: feral refused to refresh it, having ended the
+ * sign-in (a sign-out elsewhere, a suspension, lost access, a password reset).
+ */
+export function whenSignInEnds(handler) {
+    signInEnded = handler;
+}
+
+/**
+ * `withApiErrorHandling`, for vigilant-harvest-service's calls: a 401 also
+ * runs the handler given to `whenSignInEnds`. It still rejects, so the action
+ * that made the call ends as it would.
+ */
+export function withServiceErrorHandling(fn) {
+    const handled = withApiErrorHandling(fn);
+    return async function (...args) {
+        try {
+            return await handled(...args);
+        } catch (error) {
+            if (error.status === 401) {
+                signInEnded();
+            }
+            throw error;
+        }
+    };
+}
+
 export function withApiErrorHandling(fn) {
     return async function (...args) {
         try {

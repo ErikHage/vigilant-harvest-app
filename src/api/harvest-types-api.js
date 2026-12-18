@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import {withApiErrorHandling} from './error-handler';
+import {withServiceErrorHandling} from './error-handler';
 import {vigilantHarvestServiceUrl} from "@/utils/constants";
 
 async function fetchHarvestTypes(actorToken) {
@@ -13,5 +13,5 @@ async function fetchHarvestTypes(actorToken) {
 }
 
 export default {
-    fetchHarvestTypes: withApiErrorHandling(fetchHarvestTypes),
+    fetchHarvestTypes: withServiceErrorHandling(fetchHarvestTypes),
 };

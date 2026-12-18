@@ -1,6 +1,6 @@
 import axios from 'axios';
 import authenticationApi from '@/api/authentication-api';
-import { ApiError } from '@/api/error-handler';
+import { ApiError, whenSignInEnds } from '@/api/error-handler';
 import { httpError, noAnswer } from '../../helpers/http-errors';
 
 vi.mock('axios', async importOriginal =>
@@ -42,6 +42,21 @@ describe('authenticationApi', () => {
             expect(failure).toBeInstanceOf(ApiError);
             expect(failure.status).toBe(401);
             expect(log).toHaveBeenCalledWith('token is invalid');
+        });
+
+        // The landing page handles a refused ticket. Signing out there would end nothing
+        it('runs no handler for an ended sign-in when the ticket is refused (401)', async () => {
+            const signInEnded = vi.fn();
+            whenSignInEnds(signInEnded);
+            axios.post.mockRejectedValue(httpError(401));
+
+            try {
+                await authenticationApi.verifySsoToken('sso-token').catch(() => {});
+
+                expect(signInEnded).not.toHaveBeenCalled();
+            } finally {
+                whenSignInEnds(() => {});
+            }
         });
     });
 

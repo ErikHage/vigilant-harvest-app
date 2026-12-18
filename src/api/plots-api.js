@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { withApiErrorHandling } from './error-handler';
+import { withServiceErrorHandling } from './error-handler';
 import { vigilantHarvestServiceUrl } from "@/utils/constants";
 
 async function upsertPlot(actorToken, plot) {
@@ -22,6 +22,6 @@ async function fetchPlots(actorToken) {
 }
 
 export default {
-    upsertPlot: withApiErrorHandling(upsertPlot),
-    fetchPlots: withApiErrorHandling(fetchPlots),
+    upsertPlot: withServiceErrorHandling(upsertPlot),
+    fetchPlots: withServiceErrorHandling(fetchPlots),
 };

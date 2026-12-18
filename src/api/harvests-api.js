@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { withApiErrorHandling } from './error-handler';
+import { withServiceErrorHandling } from './error-handler';
 import { vigilantHarvestServiceUrl } from "@/utils/constants";
 
 async function upsertHarvests(actorToken, harvests) {
@@ -57,9 +57,9 @@ async function deleteHarvest(actorToken, harvestId) {
 }
 
 export default {
-    upsertHarvests: withApiErrorHandling(upsertHarvests),
-    deleteHarvest: withApiErrorHandling(deleteHarvest),
-    fetchHarvestSummary: withApiErrorHandling(fetchHarvestSummary),
-    searchHarvests: withApiErrorHandling(searchHarvests),
-    fetchHarvestStats: withApiErrorHandling(fetchHarvestStats),
+    upsertHarvests: withServiceErrorHandling(upsertHarvests),
+    deleteHarvest: withServiceErrorHandling(deleteHarvest),
+    fetchHarvestSummary: withServiceErrorHandling(fetchHarvestSummary),
+    searchHarvests: withServiceErrorHandling(searchHarvests),
+    fetchHarvestStats: withServiceErrorHandling(fetchHarvestStats),
 };

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { ApiError } from '@/api/error-handler';
+import { ApiError, whenSignInEnds } from '@/api/error-handler';
 import { httpError, serviceErrorBody } from './http-errors';
 
 // The VITE_VIGILANT_HARVEST_SERVICE_V0_BASE_URL set in vitest.config.js
@@ -13,10 +13,11 @@ export function withToken(extra = {}) {
 
 const sendsBody = ['post', 'put', 'patch'];
 
-// For each call to the service, two tests: that it sends the request and
-// returns the response body, and that a failure reaches the caller as an
-// ApiError with the service's status and body. The second also proves the
-// function is wrapped by withApiErrorHandling.
+// For each call to the service, three tests: that it sends the request and
+// returns the response body, that a failure reaches the caller as an
+// ApiError with the service's status and body, and that a 401 also runs the
+// handler for an ended sign-in. The last two prove the function is wrapped by
+// withServiceErrorHandling.
 //
 // Each call is { name, call, verb, url, body, config }, where `call` makes
 // the call with the token 'a-token', and `config` defaults to withToken()
@@ -41,6 +42,21 @@ export function describeServiceCalls(calls) {
 
             expect(failure).toBeInstanceOf(ApiError);
             expect(failure).toMatchObject({ status: 400, data: errorBody });
+        });
+
+        it('runs the handler for an ended sign-in on a 401, and still rejects', async () => {
+            const signInEnded = vi.fn();
+            whenSignInEnds(signInEnded);
+            axios[verb].mockRejectedValue(httpError(401, serviceErrorBody(401, 'Unauthorized')));
+
+            try {
+                const failure = await call().catch(err => err);
+
+                expect(failure).toMatchObject({ status: 401 });
+                expect(signInEnded).toHaveBeenCalledTimes(1);
+            } finally {
+                whenSignInEnds(() => {});
+            }
         });
     });
 }

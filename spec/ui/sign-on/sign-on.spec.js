@@ -48,6 +48,30 @@ test.describe('The login page', () => {
     });
 });
 
+test.describe('A sign-in that ends while the app is open', () => {
+    test('signs out when the service refuses the token, and says why', async ({ loginPage, dashboardPage }) => {
+        await loginPage.logIn('user: gardener');
+        await dashboardPage.checkIsShown();
+
+        await dashboardPage.appBar.loseSignIn();
+        await dashboardPage.nav.goTo('page: plots');
+
+        await loginPage.checkSignInEndedSaysWhy();
+    });
+
+    test('comes back to the page after signing on again', async ({ loginPage, dashboardPage, plotsPage }) => {
+        await loginPage.logIn('user: gardener');
+        await dashboardPage.checkIsShown();
+        await dashboardPage.appBar.loseSignIn();
+        await dashboardPage.nav.goTo('page: plots');
+        await loginPage.checkSignInEndedSaysWhy();
+
+        await loginPage.logIn('user: gardener');
+
+        await plotsPage.checkIsShown();
+    });
+});
+
 test.describe('Logging out', () => {
     test('goes to the login page, and a later visit to the dashboard stays there', async ({ loginPage, dashboardPage }) => {
         await loginPage.logIn('user: gardener');

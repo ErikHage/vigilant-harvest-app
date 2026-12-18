@@ -1,4 +1,4 @@
-import { ApiError, withApiErrorHandling } from '@/api/error-handler';
+import { ApiError, whenSignInEnds, withApiErrorHandling, withServiceErrorHandling } from '@/api/error-handler';
 import { httpError, noAnswer, serviceErrorBody } from '../../helpers/http-errors';
 
 describe('withApiErrorHandling', () => {
@@ -51,5 +51,68 @@ describe('withApiErrorHandling', () => {
         expect(failure.cause).toBe(original);
         expect(failure.status).toBeNull();
         expect(failure.data).toBeNull();
+    });
+});
+
+describe('withServiceErrorHandling', () => {
+    let signInEnded;
+
+    beforeEach(() => {
+        signInEnded = vi.fn();
+        whenSignInEnds(signInEnded);
+    });
+
+    afterEach(() => {
+        whenSignInEnds(() => {});
+    });
+
+    it('passes the arguments through and returns the result, running no handler', async () => {
+        const fn = vi.fn().mockResolvedValue('result');
+
+        await expect(withServiceErrorHandling(fn)('a-token', 2026)).resolves.toBe('result');
+        expect(fn).toHaveBeenCalledWith('a-token', 2026);
+        expect(signInEnded).not.toHaveBeenCalled();
+    });
+
+    // The service checks the token itself: a 401 means it expired, or there was none to send
+    it('runs the handler for an ended sign-in on a 401, and still rejects with the ApiError', async () => {
+        const fn = vi.fn().mockRejectedValue(httpError(401, serviceErrorBody(401, 'Unauthorized')));
+
+        const failure = await withServiceErrorHandling(fn)().catch(err => err);
+
+        expect(failure).toBeInstanceOf(ApiError);
+        expect(failure.status).toBe(401);
+        expect(signInEnded).toHaveBeenCalledTimes(1);
+    });
+
+    // A 403 is a refusal of what was asked, not of who asked
+    it.each([400, 403, 404, 500])('runs no handler on a %i', async (status) => {
+        const fn = vi.fn().mockRejectedValue(httpError(status));
+
+        await expect(withServiceErrorHandling(fn)()).rejects.toMatchObject({ status });
+        expect(signInEnded).not.toHaveBeenCalled();
+    });
+
+    it('runs no handler when the service does not answer', async () => {
+        const fn = vi.fn().mockRejectedValue(noAnswer());
+
+        await expect(withServiceErrorHandling(fn)()).rejects.toMatchObject({ status: null });
+        expect(signInEnded).not.toHaveBeenCalled();
+    });
+});
+
+describe('withApiErrorHandling, as feral-authentication-service\'s calls use it', () => {
+    afterEach(() => {
+        whenSignInEnds(() => {});
+    });
+
+    // A refused single sign-on ticket answers 401, and the landing page handles it
+    it('runs no handler for an ended sign-in on a 401', async () => {
+        const signInEnded = vi.fn();
+        whenSignInEnds(signInEnded);
+        const fn = vi.fn().mockRejectedValue(httpError(401));
+
+        await expect(withApiErrorHandling(fn)()).rejects.toMatchObject({ status: 401 });
+        expect(signInEnded).not.toHaveBeenCalled();
     });
 });
