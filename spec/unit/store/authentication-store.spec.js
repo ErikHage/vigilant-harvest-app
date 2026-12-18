@@ -4,6 +4,7 @@ import authenticationApi from '@/api/authentication-api';
 import { httpError } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
 import { PkceSignOnError, challengeFor } from '@feral-auth/pkce-client';
+import { currentToken } from '@/utils/sign-on';
 
 // Automocked, so the module keeps its real exports: verifySsoToken,
 // verifyActorToken and logout
@@ -18,7 +19,47 @@ vi.mock('@/utils/constants', async importOriginal => ({
     feralAuthenticationAppUrl: `${window.location.origin}/#feral-auth`,
 }));
 
+// A single sign-on's token. @feral-auth/pkce-client keeps a PKCE sign-in's
 const tokenKey = 'vigilant-token';
+
+const serviceUrl = 'https://api.test/feral-authentication-service/v0';
+
+// The tokens feral-authentication-service's /token issues: an access token
+// for 15 minutes, and a refresh token
+const issued = (n) => ({
+    access_token: `actor-token-${n}`,
+    token_type: 'Bearer',
+    expires_in: 900,
+    refresh_token: `refresh-token-${n}`,
+});
+
+// feral-authentication-service, through fetch: /token answers each request
+// with the next of `answers`, and /revoke with 200. An answer that is an
+// Error is a failed request
+function serviceAnswers(...answers) {
+    const queue = [...answers];
+    const fetch = vi.fn(async (url) => {
+        if (url.endsWith('/revoke')) {
+            return new Response(null, { status: 200 });
+        }
+        const next = queue.shift();
+        if (next instanceof Error) {
+            throw next;
+        }
+        const { status = 200, body } = next;
+        return new Response(JSON.stringify(body), {
+            status,
+            headers: { 'content-type': 'application/json' },
+        });
+    });
+    vi.stubGlobal('fetch', fetch);
+    return fetch;
+}
+
+// What fetch sent to `path`, as a form
+const formsSentTo = (fetch, path) => fetch.mock.calls
+    .filter(([url]) => url === `${serviceUrl}${path}`)
+    .map(([, init]) => Object.fromEntries(new URLSearchParams(init.body)));
 
 // A store created after `token` was stored, as on a reload
 function storeWith(token) {
@@ -129,7 +170,7 @@ describe('useAuthenticationStore', () => {
         });
 
         it("redeems the code at the service's /token, for this application, with the verifier it kept", async () => {
-            const fetch = tokenEndpointAnswers(200, { access_token: 'actor-token', token_type: 'Bearer', expires_in: 3600 });
+            const fetch = tokenEndpointAnswers(200, issued(1));
             const { request, search } = await answerWithCode();
 
             await store.completeSignOn(search);
@@ -147,15 +188,26 @@ describe('useAuthenticationStore', () => {
             expect(await challengeFor(form.code_verifier)).toBe(request.code_challenge);
         });
 
-        it('stores the actor token, and logs in', async () => {
-            tokenEndpointAnswers(200, { access_token: 'actor-token', token_type: 'Bearer', expires_in: 3600 });
+        it('keeps the tokens for the requests that follow, and logs in', async () => {
+            tokenEndpointAnswers(200, issued(1));
             const { search } = await answerWithCode();
 
             await store.completeSignOn(search);
 
-            expect(localStorage.getItem(tokenKey)).toBe('actor-token');
+            expect(await currentToken()).toBe('actor-token-1');
             expect(store.isAuthenticated).toBe(true);
             expect(store.showAppBar).toBe(true);
+        });
+
+        it("replaces a single sign-on's token", async () => {
+            localStorage.setItem(tokenKey, 'sso-actor-token');
+            tokenEndpointAnswers(200, issued(1));
+            const { search } = await answerWithCode();
+
+            await store.completeSignOn(search);
+
+            expect(localStorage.getItem(tokenKey)).toBeNull();
+            expect(await currentToken()).toBe('actor-token-1');
         });
 
         it('stores nothing, stays logged out, and rejects with the reason, when the code is refused', async () => {
@@ -172,6 +224,54 @@ describe('useAuthenticationStore', () => {
         });
     });
 
+    // @feral-auth/pkce-client refreshes the token. These check that the app
+    // gives it this application's configuration, and which token is sent
+    describe('the token each request sends', () => {
+        // A PKCE sign-in, completed through the store
+        async function signedInWithPkce(...answers) {
+            const fetch = serviceAnswers({ body: issued(1) }, ...answers);
+            await store.startSignOn();
+            const request = Object.fromEntries(new URLSearchParams(window.location.hash.split('?')[1]));
+            await store.completeSignOn(`?code=a-code&state=${request.state}`);
+            return fetch;
+        }
+
+        afterEach(() => {
+            vi.unstubAllGlobals();
+            sessionStorage.clear();
+            window.history.replaceState({}, '', '/');
+        });
+
+        it('is null with no sign-in', async () => {
+            expect(await currentToken()).toBeNull();
+        });
+
+        it("is a single sign-on's token, when there is no PKCE sign-in", async () => {
+            localStorage.setItem(tokenKey, 'sso-actor-token');
+
+            expect(await currentToken()).toBe('sso-actor-token');
+        });
+
+        it("is refreshed at the service's /token once it expires within a minute, for this application", async () => {
+            const fetch = await signedInWithPkce({ body: issued(2) });
+            vi.advanceTimersByTime(840 * 1000);
+
+            expect(await currentToken()).toBe('actor-token-2');
+            expect(formsSentTo(fetch, '/token')[1]).toEqual({
+                grant_type: 'refresh_token',
+                refresh_token: 'refresh-token-1',
+                client_id: 'test-application-id',
+            });
+        });
+
+        it('is null once the service refuses the refresh: the sign-in ended', async () => {
+            await signedInWithPkce({ status: 400, body: { error: 'invalid_grant' } });
+            vi.advanceTimersByTime(840 * 1000);
+
+            expect(await currentToken()).toBeNull();
+        });
+    });
+
     describe('authenticate', () => {
         it('exchanges the SSO token, stores the actor token, and logs in', async () => {
             authenticationApi.verifySsoToken.mockResolvedValue('actor-token');
@@ -183,6 +283,25 @@ describe('useAuthenticationStore', () => {
             expect(store.isAuthenticated).toBe(true);
             expect(store.showAppBar).toBe(true);
             expect(messages()).toEqual([]);
+        });
+
+        // A user who switched accounts in the portal gets the new account
+        it('ends a PKCE sign-in, which may be another user\'s', async () => {
+            const fetch = serviceAnswers({ body: issued(1) });
+            await store.startSignOn();
+            const request = Object.fromEntries(new URLSearchParams(window.location.hash.split('?')[1]));
+            await store.completeSignOn(`?code=a-code&state=${request.state}`);
+            authenticationApi.verifySsoToken.mockResolvedValue('sso-actor-token');
+
+            await store.authenticate('sso-token');
+
+            expect(formsSentTo(fetch, '/revoke')).toEqual([
+                { token: 'refresh-token-1', token_type_hint: 'refresh_token', client_id: 'test-application-id' },
+            ]);
+            expect(await currentToken()).toBe('sso-actor-token');
+            vi.unstubAllGlobals();
+            sessionStorage.clear();
+            window.history.replaceState({}, '', '/');
         });
 
         it('says so in a toast, logs, and stays logged out, when the exchange fails', async () => {
@@ -224,12 +343,54 @@ describe('useAuthenticationStore', () => {
             expect(store.showAppBar).toBe(false);
         });
 
-        it('asks about a null token when none is stored', async () => {
-            authenticationApi.verifyActorToken.mockResolvedValue(false);
-
+        it('is not authenticated, without asking the service, when there is no token', async () => {
             await store.verifyToken();
 
-            expect(authenticationApi.verifyActorToken).toHaveBeenCalledWith(null);
+            expect(store.isAuthenticated).toBe(false);
+            expect(authenticationApi.verifyActorToken).not.toHaveBeenCalled();
+        });
+
+        describe('of a PKCE sign-in', () => {
+            async function signedInWithPkce(...answers) {
+                const fetch = serviceAnswers({ body: issued(1) }, ...answers);
+                await store.startSignOn();
+                const request = Object.fromEntries(new URLSearchParams(window.location.hash.split('?')[1]));
+                await store.completeSignOn(`?code=a-code&state=${request.state}`);
+                // as on a reload: a new store, and no app bar yet
+                setActivePinia(createPinia());
+                store = useAuthenticationStore();
+                return fetch;
+            }
+
+            afterEach(() => {
+                vi.unstubAllGlobals();
+                sessionStorage.clear();
+                window.history.replaceState({}, '', '/');
+            });
+
+            it('verifies its token, and shows the app bar', async () => {
+                authenticationApi.verifyActorToken.mockResolvedValue(true);
+                await signedInWithPkce();
+                expect(store.showAppBar).toBe(false);
+
+                await store.verifyToken();
+
+                expect(authenticationApi.verifyActorToken).toHaveBeenCalledWith('actor-token-1');
+                expect(store.isAuthenticated).toBe(true);
+                expect(store.showAppBar).toBe(true);
+            });
+
+            // A refused refresh is a sign-out, but feral being away is not
+            it('keeps the tokens when the service can\'t refresh an expired token now', async () => {
+                await signedInWithPkce(new TypeError('fetch failed'), { body: issued(2) });
+                vi.advanceTimersByTime(900 * 1000);
+
+                await store.verifyToken();
+
+                expect(store.isAuthenticated).toBe(false);
+                expect(authenticationApi.verifyActorToken).not.toHaveBeenCalled();
+                expect(await currentToken()).toBe('actor-token-2');
+            });
         });
     });
 
@@ -281,15 +442,55 @@ describe('useAuthenticationStore', () => {
         });
     });
 
-    describe('tokenPresent', () => {
-        it('is true when a token is stored', () => {
-            store = storeWith('a-token');
-
-            expect(store.tokenPresent()).toBe(true);
+    describe('logout of a PKCE sign-in', () => {
+        afterEach(() => {
+            vi.unstubAllGlobals();
+            sessionStorage.clear();
+            window.history.replaceState({}, '', '/');
         });
 
-        it('is false when none is', () => {
-            expect(store.tokenPresent()).toBe(false);
+        it("ends it at the service's /revoke, not /logout, and forgets the tokens", async () => {
+            const fetch = serviceAnswers({ body: issued(1) });
+            await store.startSignOn();
+            const request = Object.fromEntries(new URLSearchParams(window.location.hash.split('?')[1]));
+            await store.completeSignOn(`?code=a-code&state=${request.state}`);
+
+            await expect(store.logout()).resolves.toBeNull();
+
+            expect(formsSentTo(fetch, '/revoke')).toEqual([
+                { token: 'refresh-token-1', token_type_hint: 'refresh_token', client_id: 'test-application-id' },
+            ]);
+            expect(authenticationApi.logout).not.toHaveBeenCalled();
+            expect(await currentToken()).toBeNull();
+            expect(store.isAuthenticated).toBe(false);
+        });
+    });
+
+    describe('tokenPresent', () => {
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        it("is true when a single sign-on's token is stored", async () => {
+            store = storeWith('a-token');
+
+            await expect(store.tokenPresent()).resolves.toBe(true);
+        });
+
+        it('is false when there is no sign-in', async () => {
+            await expect(store.tokenPresent()).resolves.toBe(false);
+        });
+
+        it("is true when the service can't refresh a PKCE sign-in's token now", async () => {
+            serviceAnswers({ body: issued(1) }, new TypeError('fetch failed'));
+            await store.startSignOn();
+            const request = Object.fromEntries(new URLSearchParams(window.location.hash.split('?')[1]));
+            await store.completeSignOn(`?code=a-code&state=${request.state}`);
+            vi.advanceTimersByTime(900 * 1000);
+
+            await expect(store.tokenPresent()).resolves.toBe(true);
+            sessionStorage.clear();
+            window.history.replaceState({}, '', '/');
         });
     });
 

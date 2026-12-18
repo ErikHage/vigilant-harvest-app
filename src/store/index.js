@@ -15,7 +15,7 @@ import harvestTypesApi from "@/api/harvest-types-api";
 import harvestUtils from "@/utils/harvest-utils";
 import { loadFailure, notify, notifyFailure } from "./notifications";
 
-import { signOnClient } from "@/utils/sign-on";
+import { currentToken, signOnClient } from "@/utils/sign-on";
 import plantingYearsApi from "@/api/planting-years-api";
 import planningApi from "@/api/planning-api";
 import activitySchedulesApi from "@/api/activity-schedules-api";
@@ -36,7 +36,7 @@ export const useCommonStore = defineStore('common', {
         async fetchPlantingYears() {
             this.plantingYearsLoadError = null;
             try {
-                const result = await plantingYearsApi.fetchPlantingYears(storageUtils.tryToLoadTokenFromStorage());
+                const result = await plantingYearsApi.fetchPlantingYears(await currentToken());
                 this.plantingYearsByYear = result.reduce((acc, py) => {
                     acc[py.plantingYear] = py;
                     return acc;
@@ -72,12 +72,13 @@ export const useAuthenticationStore = defineStore('authentication', {
             await signOnClient().startSignOn();
         },
         // Completes the sign-on from the query string that feral-authentication
-        // sent the browser back with, and stores the token. Rejects with the
-        // client's PkceSignOnError when it can't
+        // sent the browser back with. The client keeps the tokens. Rejects with
+        // the client's PkceSignOnError when it can't
         async completeSignOn(search) {
             try {
-                const { accessToken } = await signOnClient().completeSignOn(search);
-                storageUtils.setTokenInLocalStorage(accessToken);
+                await signOnClient().completeSignOn(search);
+                // the newer sign-in replaces a single sign-on's
+                storageUtils.clearTokenFromStorage();
                 this.isAuthenticated = true;
                 this.showAppBar = true;
             } catch (err) {
@@ -88,6 +89,8 @@ export const useAuthenticationStore = defineStore('authentication', {
         async authenticate(ssoToken) {
             try {
                 const actorToken = await authenticationApi.verifySsoToken(ssoToken);
+                // the newer sign-in replaces a PKCE one, which may be another user's
+                await signOnClient().signOut();
                 storageUtils.setTokenInLocalStorage(actorToken);
                 this.isAuthenticated = true;
                 this.showAppBar = true;
@@ -97,12 +100,24 @@ export const useAuthenticationStore = defineStore('authentication', {
             }
         },
         async verifyToken() {
-            this.isAuthenticated = await authenticationApi.verifyActorToken(storageUtils.tryToLoadTokenFromStorage());
+            let token;
+            try {
+                token = await currentToken();
+            } catch (err) {
+                // feral-authentication can't refresh the token now. The client
+                // keeps the tokens, so a later visit can try again
+                console.error(err);
+                this.isAuthenticated = false;
+                this.showAppBar = false;
+                return;
+            }
+
+            this.isAuthenticated = token !== null && await authenticationApi.verifyActorToken(token);
+            this.showAppBar = this.isAuthenticated;
             if (!this.isAuthenticated) {
                 // a rejected token is no use: forget it, so it isn't asked
                 // about again on every protected page
-                this.clearToken();
-                this.showAppBar = false;
+                await this.clearToken();
             }
         },
         // Resolves to a warning when the service couldn't end the session,
@@ -110,32 +125,46 @@ export const useAuthenticationStore = defineStore('authentication', {
         // toast given now would go with FrAppShell
         async logout() {
             let warning = null;
-            try {
-                await authenticationApi.logout(storageUtils.tryToLoadTokenFromStorage());
-            } catch (err) {
-                if (err.status === 401) {
-                    // token must already be expired, don't worry about it
-                } else {
-                    console.error(err);
-                    warning = 'error logging out';
+            // A single sign-on's token ends its session at /logout. A PKCE
+            // sign-in ends at the client's signOut, in clearToken
+            const ssoToken = storageUtils.tryToLoadTokenFromStorage();
+            if (ssoToken !== null) {
+                try {
+                    await authenticationApi.logout(ssoToken);
+                } catch (err) {
+                    if (err.status === 401) {
+                        // token must already be expired, don't worry about it
+                    } else {
+                        console.error(err);
+                        warning = 'error logging out';
+                    }
                 }
             }
-            this.clearToken();
+            await this.clearToken();
             this.showAppBar = false;
             this.isAuthenticated = false;
             return warning;
         },
-        tokenPresent() {
-            const maybeToken = storageUtils.tryToLoadTokenFromStorage();
-            return maybeToken !== null;
+        // Whether there is a sign-in to verify. When feral-authentication
+        // can't refresh its token now, there still is
+        async tokenPresent() {
+            try {
+                return await currentToken() !== null;
+            } catch {
+                return true;
+            }
         },
-        clearToken() {
+        // Forgets both kinds of token. signOut also asks feral-authentication
+        // to end the PKCE sign-in, and never rejects
+        async clearToken() {
             storageUtils.clearTokenFromStorage();
+            await signOnClient().signOut();
         },
     },
     state: () => {
         return {
             isAuthenticated: false,
+            // A PKCE sign-in shows it once the router guard verifies its token
             showAppBar: storageUtils.tryToLoadTokenFromStorage() !== null,
         };
     },
@@ -147,7 +176,7 @@ export const usePlantingYearsStore = defineStore('plantingYears', {
         async fetchPlantingYears() {
             this.plantingYearsLoadError = null;
             try {
-                this.plantingYears = await plantingYearsApi.fetchPlantingYears(storageUtils.tryToLoadTokenFromStorage());
+                this.plantingYears = await plantingYearsApi.fetchPlantingYears(await currentToken());
                 return true;
             } catch (err) {
                 this.plantingYearsLoadError = loadFailure(err, 'error fetching planting years');
@@ -157,14 +186,14 @@ export const usePlantingYearsStore = defineStore('plantingYears', {
         async fetchPlantingYear(year) {
             this.plantingYearLoadError = null;
             try {
-                this.plantingYear = await plantingYearsApi.fetchPlantingYear(storageUtils.tryToLoadTokenFromStorage(), year);
+                this.plantingYear = await plantingYearsApi.fetchPlantingYear(await currentToken(), year);
             } catch (err) {
                 this.plantingYearLoadError = loadFailure(err, 'error fetching planting year');
             }
         },
         async addPlantingYear(plantingYearRequest) {
             try {
-                await plantingYearsApi.addPlantingYear(storageUtils.tryToLoadTokenFromStorage(), plantingYearRequest);
+                await plantingYearsApi.addPlantingYear(await currentToken(), plantingYearRequest);
             } catch (err) {
                 notifyFailure(err, 'error adding planting year');
                 throw err;
@@ -186,7 +215,7 @@ export const useActivitySchedulesStore = defineStore('activity-schedules', {
     actions: {
         async createSchedule(activitySchedule) {
             try {
-                await activitySchedulesApi.createActivitySchedule(storageUtils.tryToLoadTokenFromStorage(), activitySchedule);
+                await activitySchedulesApi.createActivitySchedule(await currentToken(), activitySchedule);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error adding activity schedule'));
                 throw err;
@@ -195,7 +224,7 @@ export const useActivitySchedulesStore = defineStore('activity-schedules', {
         async fetchSchedules() {
             this.schedulesLoadError = null;
             try {
-                this.schedules = await activitySchedulesApi.listActivitySchedules(storageUtils.tryToLoadTokenFromStorage());
+                this.schedules = await activitySchedulesApi.listActivitySchedules(await currentToken());
             } catch (err) {
                 this.schedulesLoadError = loadFailure(err, 'error fetching activity schedules');
             }
@@ -203,14 +232,14 @@ export const useActivitySchedulesStore = defineStore('activity-schedules', {
         async getScheduleById(activityScheduleId) {
             this.scheduleLoadError = null;
             try {
-                this.selectedActivitySchedule = await activitySchedulesApi.getScheduleById(storageUtils.tryToLoadTokenFromStorage(), activityScheduleId);
+                this.selectedActivitySchedule = await activitySchedulesApi.getScheduleById(await currentToken(), activityScheduleId);
             } catch (err) {
                 this.scheduleLoadError = loadFailure(err, 'error fetching activity schedule by id: ' + activityScheduleId);
             }
         },
         async updateSchedule(activitySchedule) {
             try {
-                this.selectedActivitySchedule = await activitySchedulesApi.updateActivitySchedule(storageUtils.tryToLoadTokenFromStorage(), activitySchedule);
+                this.selectedActivitySchedule = await activitySchedulesApi.updateActivitySchedule(await currentToken(), activitySchedule);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error updating activity schedule'));
                 throw err;
@@ -226,7 +255,7 @@ export const useActivitySchedulesStore = defineStore('activity-schedules', {
         },
         async addScheduleItem(activityScheduleId, activityScheduleItem) {
             try {
-                await activitySchedulesApi.addActivityScheduleItem(storageUtils.tryToLoadTokenFromStorage(), activityScheduleId, activityScheduleItem);
+                await activitySchedulesApi.addActivityScheduleItem(await currentToken(), activityScheduleId, activityScheduleItem);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error adding activity schedule item'));
                 throw err;
@@ -234,7 +263,7 @@ export const useActivitySchedulesStore = defineStore('activity-schedules', {
         },
         async updateScheduleItem(activityScheduleItem) {
             try {
-                await activitySchedulesApi.updateActivityScheduleItem(storageUtils.tryToLoadTokenFromStorage(), activityScheduleItem);
+                await activitySchedulesApi.updateActivityScheduleItem(await currentToken(), activityScheduleItem);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error updating activity schedule item'));
                 throw err;
@@ -242,7 +271,7 @@ export const useActivitySchedulesStore = defineStore('activity-schedules', {
         },
         async deleteScheduleItem(activityScheduleId, entryId) {
             try {
-                await activitySchedulesApi.deleteActivityScheduleItem(storageUtils.tryToLoadTokenFromStorage(), activityScheduleId, entryId);
+                await activitySchedulesApi.deleteActivityScheduleItem(await currentToken(), activityScheduleId, entryId);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error deleting activity schedule item'));
                 throw err;
@@ -266,7 +295,7 @@ export const usePlantsStore = defineStore('plants', {
         async upsertPlant(plant) {
             try {
                 this.loading = true;
-                await plantsApi.upsertPlant(storageUtils.tryToLoadTokenFromStorage(), plant);
+                await plantsApi.upsertPlant(await currentToken(), plant);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error upserting plant'));
                 throw err;
@@ -276,7 +305,7 @@ export const usePlantsStore = defineStore('plants', {
         },
         async updatePlantScheduleAssignment(plantId, plantScheduleAssignment) {
             try {
-                await plantsApi.updatePlantScheduleAssignment(storageUtils.tryToLoadTokenFromStorage(), plantId, plantScheduleAssignment);
+                await plantsApi.updatePlantScheduleAssignment(await currentToken(), plantId, plantScheduleAssignment);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error updating plant schedule assignments'));
                 throw err;
@@ -285,7 +314,7 @@ export const usePlantsStore = defineStore('plants', {
         async fetchPlants() {
             this.plantsLoadError = null;
             try {
-                this.plants = await plantsApi.fetchPlants(storageUtils.tryToLoadTokenFromStorage());
+                this.plants = await plantsApi.fetchPlants(await currentToken());
                 this.plantsById = this.plants.reduce((acc, plant) => {
                     acc[plant.plantId] = plant;
                     return acc;
@@ -298,7 +327,7 @@ export const usePlantsStore = defineStore('plants', {
             this.plantLoadError = null;
             try {
                 this.loading = true;
-                this.plantsById[plantId] = await plantsApi.fetchPlantById(storageUtils.tryToLoadTokenFromStorage(), plantId);
+                this.plantsById[plantId] = await plantsApi.fetchPlantById(await currentToken(), plantId);
             } catch (err) {
                 this.plantLoadError = loadFailure(err, 'error fetching plant');
             } finally {
@@ -307,7 +336,7 @@ export const usePlantsStore = defineStore('plants', {
         },
         async deletePlantById(plantId) {
             try {
-                await plantsApi.deletePlantById(storageUtils.tryToLoadTokenFromStorage(), plantId);
+                await plantsApi.deletePlantById(await currentToken(), plantId);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error deleting plant'));
                 throw err;
@@ -315,7 +344,7 @@ export const usePlantsStore = defineStore('plants', {
         },
         async createCategory(category) {
             try {
-                await plantsApi.createCategory(storageUtils.tryToLoadTokenFromStorage(), category);
+                await plantsApi.createCategory(await currentToken(), category);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error creating category'));
                 throw err;
@@ -323,7 +352,7 @@ export const usePlantsStore = defineStore('plants', {
         },
         async createSubcategory(subcategory) {
             try {
-                await plantsApi.createSubcategory(storageUtils.tryToLoadTokenFromStorage(), subcategory);
+                await plantsApi.createSubcategory(await currentToken(), subcategory);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error creating subcategory'));
                 throw err;
@@ -332,7 +361,7 @@ export const usePlantsStore = defineStore('plants', {
         async fetchPlantCategories() {
             this.categoriesLoadError = null;
             try {
-                this.categories = await plantsApi.fetchPlantCategories(storageUtils.tryToLoadTokenFromStorage());
+                this.categories = await plantsApi.fetchPlantCategories(await currentToken());
             } catch (err) {
                 this.categoriesLoadError = loadFailure(err, 'error fetching plant categories');
             }
@@ -344,7 +373,7 @@ export const usePlantsStore = defineStore('plants', {
             }
             this.harvestTypesLoadError = null;
             try {
-                this.harvestTypes = await harvestTypesApi.fetchHarvestTypes(storageUtils.tryToLoadTokenFromStorage());
+                this.harvestTypes = await harvestTypesApi.fetchHarvestTypes(await currentToken());
             } catch (err) {
                 this.harvestTypesLoadError = loadFailure(err, 'error fetching harvest types');
             }
@@ -369,7 +398,7 @@ export const usePlotsStore = defineStore('plots', {
     actions: {
         async upsertPlot(plot) {
             try {
-                await plotsApi.upsertPlot(storageUtils.tryToLoadTokenFromStorage(), plot);
+                await plotsApi.upsertPlot(await currentToken(), plot);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error upserting plot'));
                 throw err;
@@ -378,7 +407,7 @@ export const usePlotsStore = defineStore('plots', {
         async fetchPlots() {
             this.plotsLoadError = null;
             try {
-                this.plots = await plotsApi.fetchPlots(storageUtils.tryToLoadTokenFromStorage());
+                this.plots = await plotsApi.fetchPlots(await currentToken());
                 this.plotsById = this.plots.reduce((acc, plot) => {
                     acc[plot.plotId] = plot;
                     return acc;
@@ -404,7 +433,7 @@ export const useMapsStore = defineStore('maps', {
         // stays open
         async createMap(map) {
             try {
-                return await mapsApi.createMap(storageUtils.tryToLoadTokenFromStorage(), map);
+                return await mapsApi.createMap(await currentToken(), map);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error creating map'));
                 throw err;
@@ -415,7 +444,7 @@ export const useMapsStore = defineStore('maps', {
         // 409, and rejects, so the editor keeps what was entered
         async updateMap(mapId, map) {
             try {
-                this.map = await mapsApi.updateMap(storageUtils.tryToLoadTokenFromStorage(), mapId, map);
+                this.map = await mapsApi.updateMap(await currentToken(), mapId, map);
                 return this.map;
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error saving map'));
@@ -427,7 +456,7 @@ export const useMapsStore = defineStore('maps', {
         // open
         async deleteMap(mapId) {
             try {
-                await mapsApi.deleteMap(storageUtils.tryToLoadTokenFromStorage(), mapId);
+                await mapsApi.deleteMap(await currentToken(), mapId);
                 if (this.map?.mapId === mapId) {
                     this.map = null;
                 }
@@ -442,7 +471,7 @@ export const useMapsStore = defineStore('maps', {
         async fetchPlacements() {
             this.placementsLoadError = null;
             try {
-                return await mapsApi.listPlacements(storageUtils.tryToLoadTokenFromStorage());
+                return await mapsApi.listPlacements(await currentToken());
             } catch (err) {
                 this.placementsLoadError = loadFailure(err, 'error fetching placements');
                 return [];
@@ -451,7 +480,7 @@ export const useMapsStore = defineStore('maps', {
         async fetchMaps() {
             this.mapsLoadError = null;
             try {
-                this.maps = await mapsApi.listMaps(storageUtils.tryToLoadTokenFromStorage());
+                this.maps = await mapsApi.listMaps(await currentToken());
             } catch (err) {
                 this.mapsLoadError = loadFailure(err, 'error fetching maps');
             }
@@ -463,7 +492,7 @@ export const useMapsStore = defineStore('maps', {
             this.mapLoadError = null;
             try {
                 this.loading = true;
-                this.map = await mapsApi.getMap(storageUtils.tryToLoadTokenFromStorage(), mapId);
+                this.map = await mapsApi.getMap(await currentToken(), mapId);
             } catch (err) {
                 this.mapLoadError = loadFailure(err, err?.status === 404 ? 'Map not found' : 'error fetching map');
             } finally {
@@ -487,7 +516,7 @@ export const usePlantingsStore = defineStore('plantings', {
     actions: {
         async updatePlanting(plantingId, plantingUpdate) {
             try {
-                this.plantingsById[plantingId] = await plantingsApi.updatePlanting(storageUtils.tryToLoadTokenFromStorage(), plantingId, plantingUpdate);
+                this.plantingsById[plantingId] = await plantingsApi.updatePlanting(await currentToken(), plantingId, plantingUpdate);
                 notify('success', 'planting updated successfully');
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error updating planting'));
@@ -496,7 +525,7 @@ export const usePlantingsStore = defineStore('plantings', {
         },
         async createPlanting(plantingRequest) {
             try {
-                const planting = await plantingsApi.createPlanting(storageUtils.tryToLoadTokenFromStorage(), plantingRequest);
+                const planting = await plantingsApi.createPlanting(await currentToken(), plantingRequest);
                 this.plantingsById[planting.plantingId] = planting;
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error creating planting'));
@@ -506,7 +535,7 @@ export const usePlantingsStore = defineStore('plantings', {
         async performPlantingAction(plantingId, action, actionData) {
             try {
                 this.plantingsById[plantingId] = await plantingsApi.performPlantingAction(
-                    storageUtils.tryToLoadTokenFromStorage(),
+                    await currentToken(),
                     plantingId,
                     action,
                     actionData);
@@ -518,7 +547,7 @@ export const usePlantingsStore = defineStore('plantings', {
         async fetchPlantingsByYear(plantingYear) {
             this.plantingsLoadError = null;
             try {
-                this.plantings = await plantingsApi.fetchPlantingsByYear(storageUtils.tryToLoadTokenFromStorage(), plantingYear);
+                this.plantings = await plantingsApi.fetchPlantingsByYear(await currentToken(), plantingYear);
                 this.plantingsById = this.plantings.reduce((acc, planting) => {
                     acc[planting.plantingId] = planting;
                     return acc;
@@ -533,7 +562,7 @@ export const usePlantingsStore = defineStore('plantings', {
         async plantingsOfYear(plantingYear) {
             this.yearPlantingsLoadError = null;
             try {
-                return await plantingsApi.fetchPlantingsByYear(storageUtils.tryToLoadTokenFromStorage(), plantingYear);
+                return await plantingsApi.fetchPlantingsByYear(await currentToken(), plantingYear);
             } catch (err) {
                 this.yearPlantingsLoadError = loadFailure(err, 'error fetching plantings by year');
                 return [];
@@ -542,7 +571,7 @@ export const usePlantingsStore = defineStore('plantings', {
         async fetchPlantingById(plantingId) {
             this.plantingLoadError = null;
             try {
-                this.plantingsById[plantingId] = await plantingsApi.fetchPlantingById(storageUtils.tryToLoadTokenFromStorage(), plantingId);
+                this.plantingsById[plantingId] = await plantingsApi.fetchPlantingById(await currentToken(), plantingId);
             } catch (err) {
                 this.plantingLoadError = loadFailure(err, 'error fetching planting by id: ' + plantingId);
             }
@@ -564,7 +593,7 @@ export const useHarvestsStore = defineStore('harvests', {
         async upsertHarvests(harvests) {
             try {
                 // each caller sends its year: the store has none of its own
-                return await harvestsApi.upsertHarvests(storageUtils.tryToLoadTokenFromStorage(), harvests);
+                return await harvestsApi.upsertHarvests(await currentToken(), harvests);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error inserting harvests'));
                 throw err;
@@ -573,7 +602,7 @@ export const useHarvestsStore = defineStore('harvests', {
         // Rethrows, so the dialog can stay open with why
         async deleteHarvest(harvestId) {
             try {
-                await harvestsApi.deleteHarvest(storageUtils.tryToLoadTokenFromStorage(), harvestId);
+                await harvestsApi.deleteHarvest(await currentToken(), harvestId);
             } catch (err) {
                 notifyFailure(err, 'error deleting harvest');
                 throw err;
@@ -582,7 +611,7 @@ export const useHarvestsStore = defineStore('harvests', {
         async fetchHarvestSummariesByYear(plantingYear) {
             this.harvestSummariesLoadError = null;
             try {
-                this.harvestSummaries = await harvestsApi.fetchHarvestSummary(storageUtils.tryToLoadTokenFromStorage(), plantingYear);
+                this.harvestSummaries = await harvestsApi.fetchHarvestSummary(await currentToken(), plantingYear);
                 // the summary returns one row per planting x harvest type, so a planting can have
                 // several quantities. never sum across types, they are not the same unit.
                 this.harvestQuantitiesByPlanting = this.harvestSummaries.reduce((acc, harvestSummary) => {
@@ -607,7 +636,7 @@ export const useHarvestsStore = defineStore('harvests', {
             this.harvestsLoadError = null;
             try {
                 this.harvests = await harvestsApi
-                    .searchHarvests(storageUtils.tryToLoadTokenFromStorage(), year, filters);
+                    .searchHarvests(await currentToken(), year, filters);
             } catch (err) {
                 this.harvestsLoadError = loadFailure(err, 'error searching harvests page');
             }
@@ -618,7 +647,7 @@ export const useHarvestsStore = defineStore('harvests', {
                 // kept by the type asked for: the service's own statsType
                 // always says Planting
                 this.harvestStats[statType] = await harvestsApi
-                    .fetchHarvestStats(storageUtils.tryToLoadTokenFromStorage(), year, statType);
+                    .fetchHarvestStats(await currentToken(), year, statType);
             } catch (err) {
                 this.harvestStatsLoadErrors[statType] = loadFailure(err, 'error fetching harvest stats');
             }
@@ -643,7 +672,7 @@ export const useJournalStore = defineStore('journal', {
     actions: {
         async upsertJournalEntry(journalEntry) {
             try {
-                await journalApi.upsertJournalEntry(storageUtils.tryToLoadTokenFromStorage(), journalEntry);
+                await journalApi.upsertJournalEntry(await currentToken(), journalEntry);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error upserting journal entry'));
                 throw err;
@@ -652,7 +681,7 @@ export const useJournalStore = defineStore('journal', {
         async fetchJournalEntriesByYear(plantingYear) {
             this.journalEntriesLoadError = null;
             try {
-                this.journalEntries = await journalApi.fetchJournalEntriesByYear(storageUtils.tryToLoadTokenFromStorage(), plantingYear);
+                this.journalEntries = await journalApi.fetchJournalEntriesByYear(await currentToken(), plantingYear);
             } catch (err) {
                 this.journalEntriesLoadError = loadFailure(err, 'error fetching journal entries by year');
             }
@@ -671,7 +700,7 @@ export const usePlanningStore = defineStore('planning', {
         async fetchPlanningDetailsByYear(plantingYear) {
             this.planningDetailsLoadError = null;
             try {
-                this.planningDetails = await planningApi.fetchPlanningDetailsByYear(storageUtils.tryToLoadTokenFromStorage(), plantingYear);
+                this.planningDetails = await planningApi.fetchPlanningDetailsByYear(await currentToken(), plantingYear);
             } catch (err) {
                 this.planningDetailsLoadError = loadFailure(err, 'error fetching planning details by year');
             }
@@ -689,7 +718,7 @@ export const useActivityLogStore = defineStore('activity-log', {
     actions: {
         async upsertActivityLogEntry(activityLogEntry) {
             try {
-                await activityLogApi.upsertActivityLogEntry(storageUtils.tryToLoadTokenFromStorage(), activityLogEntry);
+                await activityLogApi.upsertActivityLogEntry(await currentToken(), activityLogEntry);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error upserting activity log entry'));
                 throw err;
@@ -698,7 +727,7 @@ export const useActivityLogStore = defineStore('activity-log', {
         async fetchActivityLogEntriesByYear(plantingYear) {
             this.activityLogEntriesLoadError = null;
             try {
-                this.activityLogEntries = await activityLogApi.fetchActivityLogEntriesByYear(storageUtils.tryToLoadTokenFromStorage(), plantingYear);
+                this.activityLogEntries = await activityLogApi.fetchActivityLogEntriesByYear(await currentToken(), plantingYear);
             } catch (err) {
                 this.activityLogEntriesLoadError = loadFailure(err, 'error fetching activity log entries by year');
             }

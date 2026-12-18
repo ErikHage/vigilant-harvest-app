@@ -14,15 +14,18 @@ import { applicationId, authServiceUrl, serviceUrl } from '../setup/config';
 
 const requestTimeoutMs = 5_000;
 
-async function call(baseUrl, method, path, { token, body } = {}) {
+// `form` is sent as application/x-www-form-urlencoded, `body` as JSON
+async function call(baseUrl, method, path, { token, body, form } = {}) {
     try {
         const response = await fetch(`${baseUrl}${path}`, {
             method,
             headers: {
                 ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+                ...(form === undefined ? {} : { 'content-type': 'application/x-www-form-urlencoded' }),
                 ...(token === undefined ? {} : { 'x-feral-auth-token': token }),
             },
-            body: body === undefined ? undefined : JSON.stringify(body),
+            body: form !== undefined ? new URLSearchParams(form).toString()
+                : body === undefined ? undefined : JSON.stringify(body),
             signal: AbortSignal.timeout(requestTimeoutMs),
         });
         const text = await response.text();
@@ -59,6 +62,11 @@ export const signOnRedirect = token => auth('GET', `/login/${applicationId}`, { 
 
 /** Ends the session behind `token`. */
 export const logout = token => auth('POST', '/logout', { token });
+
+/** Ends the PKCE sign-in behind `refreshToken`, as the app's sign-out does. Answers 200 for any token. */
+export const revoke = refreshToken => auth('POST', '/revoke', {
+    form: { token: refreshToken, token_type_hint: 'refresh_token', client_id: applicationId },
+});
 
 // vigilant-harvest-service
 

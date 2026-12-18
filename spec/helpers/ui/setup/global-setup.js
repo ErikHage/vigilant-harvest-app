@@ -5,8 +5,8 @@ import { createLoginPageDriver } from '../drivers/login-page-driver';
 import { recordServiceCalls } from '../drivers/service-calls';
 import { describeBlocked, guardNetwork, wiringHint } from '../support/network-guard';
 import { checkForResidue } from '../support/residue';
-import { health, listPlots, logout, pingAuth, probeApp } from '../support/service-client';
-import { asGardener } from '../support/sessions';
+import { health, listPlots, pingAuth, probeApp } from '../support/service-client';
+import { asGardener, endSignInsIn } from '../support/sessions';
 
 /**
  * Preflight: checks the services, the gardener's login and the app once,
@@ -123,10 +123,7 @@ async function checkAppCallsTheServices() {
                 + 'vigilant-harvest-service\'s settings, and restart it.');
         }
 
-        const token = await page.evaluate(() => localStorage.getItem('vigilant-token'));
-        if (token) {
-            await logout(token);
-        }
+        await endSignInsIn(page);
     } finally {
         await browser.close();
     }

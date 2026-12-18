@@ -3,12 +3,12 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { gardener } from './setup/config';
 import { createDrivers } from './drivers/drivers';
 import { FIXTURE_PREFIX, FIXTURE_YEARS } from './support/residue';
-import { asGardener } from './support/sessions';
+import { asGardener, endSignInsIn } from './support/sessions';
 import { status } from './support/status-codes';
 import {
     deleteActivitySchedule, deletePlant, deletePlantCategory, deletePlantSubcategory, deletePlanting,
     deletePlantingYear, deletePlot, deleteMap, listMaps, listActivitySchedules, listPlantCategories, listPlantingYears, listPlantings,
-    listPlants, listPlots, logout, searchHarvests, deleteHarvest, listJournalEntries, deleteJournalEntry,
+    listPlants, listPlots, searchHarvests, deleteHarvest, listJournalEntries, deleteJournalEntry,
     listActivityLog, deleteActivityLogEntry,
 } from './support/service-client';
 
@@ -56,9 +56,6 @@ async function listPlantSubcategories(token) {
         }))),
     };
 }
-
-// The app keeps the browser's session token here (src/utils/storage-utils.js)
-const tokenKey = 'vigilant-token';
 
 /**
  * How cleanup finds and deletes each kind of thing a test names. None has an
@@ -257,14 +254,7 @@ async function deleteAll(named) {
  * may be closed, or elsewhere, and a session already ended is refused (401).
  */
 async function endBrowserSession(page) {
-    try {
-        const token = await page.evaluate(key => localStorage.getItem(key), tokenKey);
-        if (token) {
-            await logout(token);
-        }
-    } catch {
-        // no page to read it from, or not the app's origin
-    }
+    await endSignInsIn(page);
 }
 
 /**

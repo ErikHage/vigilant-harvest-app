@@ -1,5 +1,44 @@
-import { gardener } from '../setup/config';
-import { login, logout } from './service-client';
+import { applicationId, gardener } from '../setup/config';
+import { login, logout, revoke } from './service-client';
+
+// Where the app keeps a sign-in in the browser's localStorage. Re-declared,
+// not imported: a single sign-on's actor token is the app's, and a PKCE
+// sign-in's tokens are @feral-auth/pkce-client's, as JSON
+const SSO_TOKEN_KEY = 'vigilant-token';
+const PKCE_TOKENS_KEY = `@feral-auth/pkce-client:tokens:${applicationId}`;
+
+/**
+ * Ends whatever sign-in the app keeps in `page`'s localStorage, in feral: a
+ * single sign-on's session at /logout, a PKCE sign-in's at /revoke. Best
+ * effort: the page may be closed, or elsewhere, and a session already ended
+ * is refused (401).
+ */
+export async function endSignInsIn(page) {
+    let kept;
+    try {
+        kept = await page.evaluate(
+            ([ssoKey, pkceKey]) => ({ sso: localStorage.getItem(ssoKey), pkce: localStorage.getItem(pkceKey) }),
+            [SSO_TOKEN_KEY, PKCE_TOKENS_KEY],
+        );
+    } catch {
+        // no page to read it from, or not the app's origin
+        return;
+    }
+    if (kept.sso) {
+        await logout(kept.sso);
+    }
+    if (kept.pkce) {
+        let refreshToken;
+        try {
+            refreshToken = JSON.parse(kept.pkce).refreshToken;
+        } catch {
+            // not the client's tokens: nothing to end
+        }
+        if (typeof refreshToken === 'string') {
+            await revoke(refreshToken);
+        }
+    }
+}
 
 /**
  * Runs `work(token)` in a session of its own, as the user with

@@ -54,18 +54,17 @@ export default {
 
   async mounted() {
     console.log('Login mounted');
-    const isTokenPresent = this.tokenPresent();
+    const isTokenPresent = await this.tokenPresent();
 
     if (isTokenPresent) {
       try {
+        // forgets a rejected token itself
         await this.verifyToken();
         if (this.isAuthenticated) {
           this.redirectToDashboard();
-        } else {
-          this.clearToken();
         }
       } catch {
-        this.clearToken();
+        await this.clearToken();
       }
     }
   }

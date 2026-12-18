@@ -1,5 +1,7 @@
 import { createPkceClient } from "@feral-auth/pkce-client";
 
+import storageUtils from "@/utils/storage-utils";
+
 import {
     applicationId,
     feralAuthenticationAppUrl,
@@ -17,6 +19,14 @@ export function signOnClient() {
         redirectUri: pkceRedirectUri,
         authorizeUrl: `${feralAuthenticationAppUrl}/authorize`,
         tokenUrl: `${feralAuthenticationServiceUrl.v0}/token`,
+        revokeUrl: `${feralAuthenticationServiceUrl.v0}/revoke`,
     });
     return client;
+}
+
+// The token to send: the PKCE sign-in's, which the client refreshes before it
+// expires, else a single sign-on's. null when there is neither. Rejects when
+// feral-authentication can't refresh an expired token now
+export async function currentToken() {
+    return await signOnClient().getAccessToken() ?? storageUtils.tryToLoadTokenFromStorage();
 }

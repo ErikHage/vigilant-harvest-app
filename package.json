@@ -13,7 +13,7 @@
     "test:ui": "playwright test"
   },
   "dependencies": {
-    "@feral-auth/pkce-client": "0.1.0",
+    "@feral-auth/pkce-client": "0.2.0",
     "@feral-auth/vue-components": "1.5.3",
     "@mdi/font": "7.4.47",
     "axios": "^1.7.2",

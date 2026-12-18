@@ -275,7 +275,7 @@ router.beforeEach(async (to /*, from */) => {
             return;
         }
 
-        if (authenticationStore.tokenPresent()) {
+        if (await authenticationStore.tokenPresent()) {
             await authenticationStore.verifyToken();
             if (authenticationStore.isAuthenticated) {
                 return;

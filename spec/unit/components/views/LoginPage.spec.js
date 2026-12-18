@@ -10,7 +10,7 @@ import { buttonLabelled } from '../../../helpers/fields';
 async function mountLoginPage({ tokenStored = false, verified = false, authentication = {} } = {}) {
     const pinia = createTestingPinia({ initialState: { authentication } });
     const store = useAuthenticationStore(pinia);
-    store.tokenPresent.mockReturnValue(tokenStored);
+    store.tokenPresent.mockResolvedValue(tokenStored);
     store.verifyToken.mockImplementation(async () => {
         store.isAuthenticated = verified;
     });
@@ -72,10 +72,12 @@ describe('LoginPage', () => {
         expect(store.clearToken).not.toHaveBeenCalled();
     });
 
-    it('clears a stored token the service rejects, and stays put', async () => {
+    // verifyToken forgets a rejected token itself
+    it('stays put when the stored token is rejected', async () => {
         const { store, $router } = await mountLoginPage({ tokenStored: true, verified: false });
 
-        expect(store.clearToken).toHaveBeenCalledTimes(1);
+        expect(store.verifyToken).toHaveBeenCalledTimes(1);
+        expect(store.clearToken).not.toHaveBeenCalled();
         expect($router.push).not.toHaveBeenCalled();
     });
 
@@ -84,7 +86,7 @@ describe('LoginPage', () => {
     it('clears the stored token if verifying it throws', async () => {
         const pinia = createTestingPinia();
         const store = useAuthenticationStore(pinia);
-        store.tokenPresent.mockReturnValue(true);
+        store.tokenPresent.mockResolvedValue(true);
         store.verifyToken.mockRejectedValue(new Error('unexpected'));
 
         mountWithPlugins(LoginPage, { global: { plugins: [pinia], mocks: { $router: { push: vi.fn() } } } });

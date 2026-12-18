@@ -1,3 +1,5 @@
+// A single sign-on's actor token. A PKCE sign-in's tokens are kept by
+// @feral-auth/pkce-client
 const tokenKey = 'vigilant-token';
 
 function setLocalStorageEntry(key, value) {
