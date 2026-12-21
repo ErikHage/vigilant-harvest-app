@@ -53,18 +53,23 @@ test.describe('The plots page', () => {
 
     // The service checks a placed plot's new size against its map, and
     // refuses one that overlaps a neighbour (409). The dialog gave only
-    // "Couldn't save" for a 409 until garden maps phase 4
+    // "Couldn't save" for a 409 until garden maps phase 4. It checks only the
+    // latest planting year's map, which this test's year can't be sure of
+    // being while other workers add theirs, so the 409 is faked; the
+    // service's acceptance suite covers the rule itself
     test("keeps the dialog open, giving the service's reason, for a size that won't fit the plot's map", async ({
         garden, plotsPage,
     }) => {
         await garden.hasPlot('plot: bed');
         await garden.hasPlot('plot: fig');
+        await garden.hasPlantingYear('year: this');
         // The edit makes the bed 10' by 3': past its neighbour's west edge
-        await garden.hasMap('map: back', 'length: 240', 'width: 120',
+        await garden.hasMap('map: back', 'year: this', 'length: 240', 'width: 120',
             'plot: bed', 'x: 0', 'y: 0',
             'plot: fig', 'x: 96', 'y: 0');
         await plotsPage.open();
         await plotsPage.checkIsShown();
+        await plotsPage.refuseSavesAsNotFitting('map: back');
 
         await plotsPage.tryToEditPlot('plot: bed');
 

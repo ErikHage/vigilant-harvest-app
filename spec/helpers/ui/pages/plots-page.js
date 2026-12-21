@@ -40,6 +40,19 @@ export function createPlotsPage(world, driver) {
         },
 
         /**
+         * Makes the service refuse every plot saved from here on, as it does a
+         * size that doesn't fit the `map` the test named: a 409 that names
+         * the map. The service refuses only on the latest planting year's
+         * maps, and a test can't be sure its year is the latest while other
+         * workers add theirs, so the refusal is faked.
+         */
+        async refuseSavesAsNotFitting(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.refuseSavesAsNotFitting(world.mapNamed(params.map));
+        },
+
+        /**
          * After `tryToEditPlot`: the service refused the plot's new size,
          * which doesn't fit the `map` it's on. The dialog says why, as does
          * the page's alert.

@@ -20,7 +20,7 @@ const maps = [
 
 // An error thrown by a render goes to `errorHandler`, as an app's would
 async function mountPage({ state = {}, errorHandler } = {}) {
-    const pinia = createTestingPinia({ initialState: { maps: { maps, ...state } } });
+    const pinia = createTestingPinia({ initialState: { maps: { maps, ...state }, common: { plantingYear: 2026 } } });
     const store = useMapsStore(pinia);
     const router = linkRouter();
     vi.spyOn(router, 'push');
@@ -42,11 +42,12 @@ async function filterBy(wrapper, text) {
 }
 
 describe('MapsPage', () => {
-    it('loads the maps', async () => {
+    it("loads the selected planting year's maps", async () => {
         const { wrapper, store } = await mountPage();
 
         expect(wrapper.find('h1').text()).toBe('Maps');
         expect(store.fetchMaps).toHaveBeenCalledTimes(1);
+        expect(store.fetchMaps).toHaveBeenCalledWith(2026);
     });
 
     it('lists the maps by name, in any case, with their descriptions and sizes in feet and inches', async () => {
@@ -89,10 +90,10 @@ describe('MapsPage', () => {
         expect(count(wrapper)).toBe('0 of 3 maps');
     });
 
-    it('says when there are no maps at all', async () => {
+    it('says when the planting year has no maps', async () => {
         const { wrapper } = await mountPage({ state: { maps: [] } });
 
-        expect(wrapper.text()).toContain('No maps found');
+        expect(wrapper.text()).toContain('No maps in 2026');
         expect(count(wrapper)).toBe('0 of 0 maps');
     });
 
@@ -147,7 +148,7 @@ describe('MapsPage', () => {
             await createSideYard(wrapper);
 
             expect(store.createMap).toHaveBeenCalledWith({
-                name: 'Side yard', description: null, lengthInInches: 150, widthInInches: 36,
+                plantingYear: 2026, name: 'Side yard', description: null, lengthInInches: 150, widthInInches: 36,
             });
             expect(router.push).toHaveBeenCalledWith('/dashboard/maps/map-9');
             expect(isOpen()).toBe(false);

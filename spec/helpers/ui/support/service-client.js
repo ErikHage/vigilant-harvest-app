@@ -83,10 +83,33 @@ export const upsertPlot = (token, plot) => garden('PUT', '/plots', { token, body
 
 export const deletePlot = (token, plotId) => garden('DELETE', `/plots/${plotId}`, { token });
 
-/** Every map, with its own fields only: no plots. */
-export const listMaps = token => garden('GET', '/maps', { token });
+/** The maps of `plantingYear`, with their own fields only: no plots. */
+export const listMaps = (token, plantingYear) => garden('GET', `/maps?plantingYear=${plantingYear}`, { token });
 
-/** The reply is the map, with its id. With no `plots`, nothing is placed on it. */
+/**
+ * Every map, of every planting year, as one list: the service lists a year's
+ * at a time. The reply is the first that failed, if one did.
+ */
+export async function listEveryMap(token) {
+    const years = await listPlantingYears(token);
+    if (!Array.isArray(years.body)) {
+        return years;
+    }
+    const maps = [];
+    for (const { plantingYear } of years.body) {
+        const reply = await listMaps(token, plantingYear);
+        if (!Array.isArray(reply.body)) {
+            return reply;
+        }
+        maps.push(...reply.body);
+    }
+    return { status: years.status, body: maps };
+}
+
+/**
+ * The reply is the map, with its id, in its `plantingYear`. With no `plots`,
+ * nothing is placed on it.
+ */
 export const insertMap = (token, map) => garden('POST', '/maps', { token, body: map });
 
 /** Answers 204. The plots placed on it are taken off it, and kept. */

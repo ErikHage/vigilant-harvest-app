@@ -27,57 +27,103 @@
         </fr-stack>
       </fr-card>
 
-      <fr-card title="Plantings to carry forward (planted)" wrap-title>
-        <fr-stack>
-          <fr-inline>
-            <fr-btn
-                size="small"
-                variant="tonal"
-                :disabled="plantingsToCarryForward.length === 0"
-                @click="toggleSelectAll"
-            >
-              {{ allSelected ? 'Deselect all' : 'Select all' }}
-            </fr-btn>
-            <fr-text variant="body2" muted>
-              {{ selectedPlantingIds.length }} of {{ plantingsToCarryForward.length }} selected
-            </fr-text>
-          </fr-inline>
-          <fr-table>
-            <thead>
-            <tr>
-              <th></th>
-              <th>Planting</th>
-              <th>Plant</th>
-              <th>Lifespan</th>
-              <th>Status</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr v-if="plantingsToCarryForward.length === 0">
-              <td colspan="5"><fr-text variant="inherit" muted>{{ nothingToCarryForward }}</fr-text></td>
-            </tr>
-            <tr v-for="planting in plantingsToCarryForward" :key="planting.plantingId">
-              <td>
-                <fr-checkbox
-                    v-model="selectedPlantingIds"
-                    :value="planting.plantingId"
-                    :aria-label="'Carry forward ' + planting.name"/>
-              </td>
-              <td>
-                <fr-btn variant="text" @click="onClickPlanting(planting.plantingId)">
-                  {{ planting.name }}
-                </fr-btn>
-              </td>
-              <td><fr-text variant="inherit" muted>{{ planting.plantName }}</fr-text></td>
-              <td><fr-text variant="inherit" muted>{{ planting.plantLifespanType }}</fr-text></td>
-              <td>
-                <fr-chip size="small" :color="statusTone(planting.currentStatus)" :label="planting.currentStatus"/>
-              </td>
-            </tr>
-            </tbody>
-          </fr-table>
-        </fr-stack>
-      </fr-card>
+      <!-- the maps first: last year's layout is usually kept, so they are checked at first -->
+      <fr-stack>
+        <fr-card title="Maps to copy" wrap-title class="maps-to-copy">
+          <fr-stack>
+            <fr-inline>
+              <fr-btn
+                  size="small"
+                  variant="tonal"
+                  class="toggle-all-maps"
+                  :disabled="mapsToCopy.length === 0"
+                  @click="toggleSelectAllMaps"
+              >
+                {{ allMapsSelected ? 'Deselect all' : 'Select all' }}
+              </fr-btn>
+              <fr-text variant="body2" muted class="maps-selected-count">
+                {{ selectedMapIds.length }} of {{ mapsToCopy.length }} selected
+              </fr-text>
+            </fr-inline>
+            <fr-table>
+              <thead>
+              <tr>
+                <th></th>
+                <th>Map</th>
+                <th>Size</th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr v-if="mapsToCopy.length === 0">
+                <td colspan="3"><fr-text variant="inherit" muted class="no-maps-to-copy">{{ nothingToCopy }}</fr-text></td>
+              </tr>
+              <tr v-for="map in mapsToCopy" :key="map.mapId">
+                <td>
+                  <fr-checkbox
+                      v-model="selectedMapIds"
+                      :value="map.mapId"
+                      :aria-label="'Copy ' + map.name"/>
+                </td>
+                <td>{{ map.name }}</td>
+                <td><fr-text variant="inherit" muted>{{ sizeOf(map) }}</fr-text></td>
+              </tr>
+              </tbody>
+            </fr-table>
+          </fr-stack>
+        </fr-card>
+
+        <fr-card title="Plantings to carry forward (planted)" wrap-title class="plantings-to-carry">
+          <fr-stack>
+            <fr-inline>
+              <fr-btn
+                  size="small"
+                  variant="tonal"
+                  :disabled="plantingsToCarryForward.length === 0"
+                  @click="toggleSelectAll"
+              >
+                {{ allSelected ? 'Deselect all' : 'Select all' }}
+              </fr-btn>
+              <fr-text variant="body2" muted>
+                {{ selectedPlantingIds.length }} of {{ plantingsToCarryForward.length }} selected
+              </fr-text>
+            </fr-inline>
+            <fr-table>
+              <thead>
+              <tr>
+                <th></th>
+                <th>Planting</th>
+                <th>Plant</th>
+                <th>Lifespan</th>
+                <th>Status</th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr v-if="plantingsToCarryForward.length === 0">
+                <td colspan="5"><fr-text variant="inherit" muted>{{ nothingToCarryForward }}</fr-text></td>
+              </tr>
+              <tr v-for="planting in plantingsToCarryForward" :key="planting.plantingId">
+                <td>
+                  <fr-checkbox
+                      v-model="selectedPlantingIds"
+                      :value="planting.plantingId"
+                      :aria-label="'Carry forward ' + planting.name"/>
+                </td>
+                <td>
+                  <fr-btn variant="text" @click="onClickPlanting(planting.plantingId)">
+                    {{ planting.name }}
+                  </fr-btn>
+                </td>
+                <td><fr-text variant="inherit" muted>{{ planting.plantName }}</fr-text></td>
+                <td><fr-text variant="inherit" muted>{{ planting.plantLifespanType }}</fr-text></td>
+                <td>
+                  <fr-chip size="small" :color="statusTone(planting.currentStatus)" :label="planting.currentStatus"/>
+                </td>
+              </tr>
+              </tbody>
+            </fr-table>
+          </fr-stack>
+        </fr-card>
+      </fr-stack>
     </fr-grid>
 
     <fr-inline justify="end" class="create-row">
@@ -95,13 +141,14 @@
 
 <script>
 import {mapActions, mapState} from "pinia";
-import {usePlantingsStore, usePlantingYearsStore, usePlantsStore} from "@/store";
+import {useMapsStore, usePlantingsStore, usePlantingYearsStore, usePlantsStore} from "@/store";
 import {
   FrBtn, FrCard, FrCheckbox, FrChip, FrDateField, FrGrid, FrInline, FrPage, FrStack, FrTable, FrText, FrTextField,
 } from "@feral-auth/vue-components";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import NoCarryForwardDialog from "@/components/years/NoCarryForwardDialog.vue";
 import plantingUtils from "@/utils/plantings";
+import { formatSize } from "@/utils/display";
 import { isChosen } from '@/utils/form-rules';
 
 export default {
@@ -125,6 +172,11 @@ export default {
       plantings: [],
       // none at first: the user chooses what to carry
       selectedPlantingIds: [],
+      // the previous year's maps, which may be copied into the new year
+      mapsToCopy: [],
+      // every map at first, once they load: keeping last year's layout is
+      // the usual case, and starting fresh the exception
+      selectedMapIds: [],
       showNoCarryForwardDialog: false,
     };
   },
@@ -151,7 +203,18 @@ export default {
         usePlantingYearsStore().plantingYearsLoadError,
         usePlantingsStore().yearPlantingsLoadError,
         usePlantsStore().plantsLoadError,
+        useMapsStore().yearMapsLoadError,
       ];
+    },
+
+    nothingToCopy() {
+      return this.newPlantingYear.previousPlantingYear === null ?
+          'No previous year to copy from' :
+          `No maps in ${this.newPlantingYear.previousPlantingYear}`;
+    },
+
+    allMapsSelected() {
+      return this.mapsToCopy.length > 0 && this.selectedMapIds.length === this.mapsToCopy.length;
     },
 
     nothingToCarryForward() {
@@ -189,6 +252,18 @@ export default {
     ...mapActions(usePlantsStore, [
       'fetchPlants',
     ]),
+
+    ...mapActions(useMapsStore, [
+      'mapsOfYear',
+    ]),
+
+    sizeOf(map) {
+      return formatSize(map.lengthInInches, map.widthInInches);
+    },
+
+    toggleSelectAllMaps() {
+      this.selectedMapIds = this.allMapsSelected ? [] : this.mapsToCopy.map(map => map.mapId);
+    },
 
     // The year after the latest, carrying forward from it. Years more than one
     // past the calendar's don't count: a year added far ahead, by mistake,
@@ -249,7 +324,7 @@ export default {
     },
 
     async onSubmit() {
-      // with no previous year, both are left out: nothing is carried
+      // with no previous year, the lists are left out: nothing is carried or copied
       const { previousPlantingYear, ...newPlantingYear } = this.newPlantingYear;
 
       try {
@@ -258,6 +333,7 @@ export default {
           ...(previousPlantingYear === null ? {} : {
             previousPlantingYear,
             carryForwardPlantingIds: this.selectedPlantingIds,
+            copyMapIds: this.selectedMapIds,
           }),
         });
         this.$router.push({
@@ -276,7 +352,11 @@ export default {
       this.proposeYears();
     }
     if (this.newPlantingYear.previousPlantingYear !== null) {
-      this.plantings = await this.plantingsOfYear(this.newPlantingYear.previousPlantingYear);
+      const previousYear = this.newPlantingYear.previousPlantingYear;
+      const [plantings, maps] = await Promise.all([this.plantingsOfYear(previousYear), this.mapsOfYear(previousYear)]);
+      this.plantings = plantings;
+      this.mapsToCopy = [...maps].sort((a, b) => a.name.localeCompare(b.name));
+      this.selectedMapIds = this.mapsToCopy.map(map => map.mapId);
     }
     await this.fetchPlants();
   },

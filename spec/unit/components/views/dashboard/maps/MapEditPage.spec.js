@@ -6,7 +6,7 @@ import MapEditPage from '@/components/views/dashboard/maps/MapEditPage.vue';
 import GardenMapDrawing from '@/components/maps/GardenMapDrawing.vue';
 import { useMapsStore, usePlotsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
-import { buttonLabelled } from '../../../../../helpers/fields';
+import { buttonLabelled, inputLabelled } from '../../../../../helpers/fields';
 import { apiError, serviceErrorBody } from '../../../../../helpers/http-errors';
 import { aMapWithPlots, aPlacedPlot } from '../../../../../helpers/maps';
 import { linkPaths } from '../../../../../helpers/routers';
@@ -44,7 +44,7 @@ async function editRouter(mapId) {
     return router;
 }
 
-// Every placement, as GET /maps/placements sends them: this map's own too
+// Every placement in the map's year, as GET /maps/placements sends them: this map's own too
 const thePlacements = [
     { plotId: 'plot-1', mapId: 'map-1', mapName: 'Back garden' },
     { plotId: 'plot-2', mapId: 'map-1', mapName: 'Back garden' },
@@ -91,19 +91,56 @@ describe('MapEditPage', () => {
         document.body.innerHTML = '';
     });
 
-    it('loads the map, the plots, and where the other maps place theirs', async () => {
+    it("loads the map, the plots, and where the other maps of the map's year place theirs", async () => {
         const { maps, plotsStore } = await mountPage();
 
         expect(maps.fetchMap).toHaveBeenCalledWith('map-1');
         expect(plotsStore.fetchPlots).toHaveBeenCalled();
-        expect(maps.fetchPlacements).toHaveBeenCalled();
+        expect(maps.fetchPlacements).toHaveBeenCalledWith(2026);
+    });
+
+    it("shows the map's planting year, which can't be changed", async () => {
+        const { wrapper } = await mountPage();
+
+        const year = inputLabelled(wrapper, 'Planting year');
+        expect(year.element.value).toBe('2026');
+        expect(year.attributes('readonly')).toBeDefined();
+    });
+
+    // A plot keeps the size it was placed at on its map, as the service keeps
+    // it, so an earlier year's map shows a bed resized since as it was then.
+    // A plot new to the map is placed at its size now
+    it('draws a saved plot at the size it was placed at, and an added one at its size now', async () => {
+        const map = aMapWithPlots({}, [
+            aPlacedPlot({ lengthOnMap: 80, widthOnMap: 40 }),
+            aPlacedPlot({ plotId: 'plot-2', friendlyName: 'Fig', plotType: 'Tree', x: 300, y: 120, rotated: true, lengthOnMap: 50, widthOnMap: 30 }),
+        ]);
+        const { wrapper } = await mountPage({ map });
+
+        await addPlot(wrapper, 'plot-3');
+
+        expect(previewPlots(wrapper)).toEqual([
+            ['North bed', 24, 36, 80, 40],
+            ['Fig', 300, 120, 50, 30],
+            ['Lettuce bed', 0, 0, 96, 48],
+        ]);
+    });
+
+    it('keeps the size a saved plot was placed at when it is turned', async () => {
+        const map = aMapWithPlots({}, [aPlacedPlot({ lengthOnMap: 80, widthOnMap: 40 })]);
+        const { wrapper } = await mountPage({ map });
+
+        wrapper.findComponent(GardenMapDrawing).vm.$emit('turn', 'plot-1');
+        await flushPromises();
+
+        expect(previewPlots(wrapper)).toEqual([['North bed', 24, 36, 40, 80]]);
     });
 
     it('starts from the map as saved', async () => {
         const { wrapper } = await mountPage();
 
         expect(wrapper.find('h1').text()).toBe('Edit Back garden');
-        expect(wrapper.find('input[type="text"]').element.value).toBe('Back garden');
+        expect(inputLabelled(wrapper, 'Name').element.value).toBe('Back garden');
         expect(rows(wrapper)).toEqual([
             { name: 'North bed', x: '24', y: '36', rotated: false },
             { name: 'Fig', x: '300', y: '120', rotated: true },
@@ -305,7 +342,7 @@ describe('MapEditPage', () => {
     it.each([
         ['a blank place', wrapper => wrapper.find('input[aria-label="Fig from the north"]').setValue('')],
         ['a place west of the map', wrapper => wrapper.find('input[aria-label="Fig from the north"]').setValue('-1')],
-        ['no name', wrapper => wrapper.find('input[type="text"]').setValue('  ')],
+        ['no name', wrapper => inputLabelled(wrapper, 'Name').setValue('  ')],
     ])('withholds Save with %s', async (_, change) => {
         const { wrapper } = await mountPage();
         expect(save(wrapper).attributes('disabled')).toBeUndefined();

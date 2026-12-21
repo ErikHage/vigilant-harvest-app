@@ -17,7 +17,7 @@ describe('navigation', () => {
         it('leaves out the year-specific pages without one, and the sections left empty', () => {
             expect(titles(sectionsFor(false))).toEqual([
                 [undefined, ['Dashboard']],
-                ['Garden', ['Plots', 'Maps', 'Plants']],
+                ['Garden', ['Plots', 'Plants']],
                 ['Config', ['Years', 'Categories', 'Activity Schedules']],
             ]);
         });

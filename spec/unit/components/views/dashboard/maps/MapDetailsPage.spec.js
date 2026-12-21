@@ -51,12 +51,13 @@ describe('MapDetailsPage', () => {
         expect(store.fetchMap).toHaveBeenCalledWith('map-7');
     });
 
-    it('titles the page with the map, then its description and its size, then draws it', async () => {
+    it('titles the page with the map, then its description, its size and its year, then draws it', async () => {
         const { wrapper } = await mountPage();
 
         expect(wrapper.find('h1').text()).toBe('Back garden');
         expect(wrapper.find('.map-description').text()).toBe('Behind the house');
         expect(wrapper.find('.map-size-summary').text()).toBe(`40' × 30'`);
+        expect(wrapper.find('.map-year').text()).toBe('Planting year 2026');
         expect(wrapper.findComponent(GardenMapDrawing).props('map').mapId).toBe('map-1');
     });
 

@@ -431,24 +431,38 @@ export const useMapsStore = defineStore('maps', {
                 throw err;
             }
         },
-        // Which map each placed plot is on, in one read: resolves to every
-        // placement, { plotId, mapId, mapName }. Not kept, so no page sees
-        // another's. A failure sets the load error, and resolves to none
-        async fetchPlacements() {
+        // Which map each placed plot is on in the planting year, in one read:
+        // resolves to every placement, { plotId, mapId, mapName }. Not kept,
+        // so no page sees another's. A failure sets the load error, and
+        // resolves to none
+        async fetchPlacements(plantingYear) {
             this.placementsLoadError = null;
             try {
-                return await mapsApi.listPlacements(await currentToken());
+                return await mapsApi.listPlacements(await currentToken(), plantingYear);
             } catch (err) {
                 this.placementsLoadError = loadFailure(err, 'error fetching placements');
                 return [];
             }
         },
-        async fetchMaps() {
+        // The planting year's maps, as `maps`
+        async fetchMaps(plantingYear) {
             this.mapsLoadError = null;
             try {
-                this.maps = await mapsApi.listMaps(await currentToken());
+                this.maps = await mapsApi.listMaps(await currentToken(), plantingYear);
             } catch (err) {
                 this.mapsLoadError = loadFailure(err, 'error fetching maps');
+            }
+        },
+        // Another year's maps, for the add-year page to offer as copies:
+        // resolves to them, and leaves `maps`, the chosen year's, alone. A
+        // failure sets its own load error, and resolves to none
+        async mapsOfYear(plantingYear) {
+            this.yearMapsLoadError = null;
+            try {
+                return await mapsApi.listMaps(await currentToken(), plantingYear);
+            } catch (err) {
+                this.yearMapsLoadError = loadFailure(err, 'error fetching maps');
+                return [];
             }
         },
         // The map, with its plots, as `map`: the one last fetched. A map that
@@ -473,6 +487,7 @@ export const useMapsStore = defineStore('maps', {
             loading: false,
             placementsLoadError: null,
             mapsLoadError: null,
+            yearMapsLoadError: null,
             mapLoadError: null,
         };
     },

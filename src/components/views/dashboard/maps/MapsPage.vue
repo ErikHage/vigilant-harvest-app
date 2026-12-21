@@ -16,7 +16,7 @@
           :sort-by="{ key: 'name', order: 'asc' }"
           :search="filter"
           page-size="all"
-          empty-text="No maps found"
+          :empty-text="emptyText"
           @update:current-items="onShown"
       >
         <template #actions>
@@ -47,7 +47,7 @@ import {
   FrCard, FrDataTable, FrPage, FrText, FrTextField,
 } from "@feral-auth/vue-components";
 import CreateMapDialog from "@/components/maps/CreateMapDialog.vue";
-import { useMapsStore } from "@/store";
+import { useCommonStore, useMapsStore } from "@/store";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 import { views } from "@/utils/constants";
 import { formatSize } from "@/utils/display";
@@ -78,6 +78,13 @@ export default {
 
   computed: {
     ...mapState(useMapsStore, ['maps']),
+    // the selected planting year: its maps are listed, and a new map is made in it
+    ...mapState(useCommonStore, ['plantingYear']),
+
+    // The year's maps, when it has none; otherwise the filter matched none
+    emptyText() {
+      return this.maps.length === 0 ? `No maps in ${this.plantingYear}` : 'No maps found';
+    },
 
     loadErrors() {
       return [
@@ -92,7 +99,7 @@ export default {
     // Creates the map, then opens it, to place plots on. A failure rejects,
     // so the dialog stays open and says why
     async createAndOpen(map) {
-      const created = await this.createMap(map);
+      const created = await this.createMap({ ...map, plantingYear: this.plantingYear });
       this.$router.push(this.pathOf(created));
     },
 
@@ -113,7 +120,7 @@ export default {
   },
 
   mounted() {
-    this.fetchMaps();
+    this.fetchMaps(this.plantingYear);
   },
 }
 </script>

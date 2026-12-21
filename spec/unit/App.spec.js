@@ -127,7 +127,7 @@ describe('App', () => {
         it('leaves the year-specific pages out of the drawer with no planting year', async () => {
             const { wrapper } = await mountApp({ plantingYear: null });
 
-            expect(drawerLinks(wrapper)).toEqual(['Dashboard', 'Plots', 'Maps', 'Plants', 'Years', 'Categories', 'Activity Schedules']);
+            expect(drawerLinks(wrapper)).toEqual(['Dashboard', 'Plots', 'Plants', 'Years', 'Categories', 'Activity Schedules']);
         });
 
         it('adds the year-specific pages once a year is chosen', async () => {

@@ -37,27 +37,52 @@ describe('useMapsStore', () => {
     });
 
     describe('fetchMaps', () => {
-        it('loads the maps', async () => {
+        it("loads the year's maps", async () => {
             mapsApi.listMaps.mockResolvedValue([back, front]);
 
-            await store.fetchMaps();
+            await store.fetchMaps(2026);
 
-            expect(mapsApi.listMaps).toHaveBeenCalledWith('a-token');
+            expect(mapsApi.listMaps).toHaveBeenCalledWith('a-token', 2026);
             expect(store.maps).toEqual([back, front]);
             expect(store.mapsLoadError).toBeNull();
         });
 
         it('sets the load error and logs, keeping what it had, when the fetch fails', async () => {
             mapsApi.listMaps.mockResolvedValueOnce([back]);
-            await store.fetchMaps();
+            await store.fetchMaps(2026);
             const err = httpError(500);
             mapsApi.listMaps.mockRejectedValueOnce(err);
 
-            await store.fetchMaps();
+            await store.fetchMaps(2026);
 
             expect(store.mapsLoadError).toBe('error fetching maps');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.maps).toEqual([back]);
+        });
+    });
+
+    describe('mapsOfYear', () => {
+        it("resolves to the year's maps, and leaves the chosen year's alone", async () => {
+            mapsApi.listMaps.mockResolvedValueOnce([back]);
+            await store.fetchMaps(2026);
+            mapsApi.listMaps.mockResolvedValueOnce([front]);
+
+            await expect(store.mapsOfYear(2025)).resolves.toEqual([front]);
+
+            expect(mapsApi.listMaps).toHaveBeenLastCalledWith('a-token', 2025);
+            expect(store.maps).toEqual([back]);
+            expect(store.yearMapsLoadError).toBeNull();
+        });
+
+        it('sets its own load error, and resolves to none, when the maps cannot be read', async () => {
+            const err = httpError(500);
+            mapsApi.listMaps.mockRejectedValue(err);
+
+            await expect(store.mapsOfYear(2025)).resolves.toEqual([]);
+
+            expect(store.yearMapsLoadError).toBe('error fetching maps');
+            expect(store.mapsLoadError).toBeNull();
+            expect(consoleError).toHaveBeenCalledWith(err);
         });
     });
 
@@ -181,12 +206,12 @@ describe('useMapsStore', () => {
             { plotId: 'plot-1', mapId: 'map-1', mapName: 'Back garden' },
         ];
 
-        it('resolves to every placement, in one read, and keeps none', async () => {
+        it("resolves to every placement in the year, in one read, and keeps none", async () => {
             mapsApi.listPlacements.mockResolvedValue(placements);
 
-            await expect(store.fetchPlacements()).resolves.toEqual(placements);
+            await expect(store.fetchPlacements(2026)).resolves.toEqual(placements);
 
-            expect(mapsApi.listPlacements).toHaveBeenCalledWith('a-token');
+            expect(mapsApi.listPlacements).toHaveBeenCalledWith('a-token', 2026);
             expect(mapsApi.listMaps).not.toHaveBeenCalled();
             expect(mapsApi.getMap).not.toHaveBeenCalled();
             expect(store.placementsLoadError).toBeNull();
@@ -195,7 +220,7 @@ describe('useMapsStore', () => {
         it('sets the load error, and resolves to none, when the placements cannot be read', async () => {
             mapsApi.listPlacements.mockRejectedValue(httpError(500));
 
-            await expect(store.fetchPlacements()).resolves.toEqual([]);
+            await expect(store.fetchPlacements(2026)).resolves.toEqual([]);
 
             expect(store.placementsLoadError).toBe('error fetching placements');
         });

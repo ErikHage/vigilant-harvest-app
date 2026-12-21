@@ -3,6 +3,7 @@
 export function aMap(overrides = {}) {
     return {
         mapId: 'map-1',
+        plantingYear: 2026,
         name: 'Back garden',
         description: 'Behind the house',
         lengthInInches: 480,

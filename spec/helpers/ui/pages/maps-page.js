@@ -1,9 +1,9 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
-import { map, maps } from '../params';
+import { map, maps, optionalMap, year } from '../params';
 import { routedPageSteps, shellComponents } from './routed-page';
 
-/** The maps page, every map, in words. */
+/** The maps page, the maps of the planting year chosen, in words. */
 export function createMapsPage(world, driver) {
     return {
         ...shellComponents(world),
@@ -18,12 +18,15 @@ export function createMapsPage(world, driver) {
 
         /**
          * Creates a map called `map` through Create Map, 12' 6" by 3', with a
-         * made-up description. A map created opens its own page.
+         * made-up description. It's made in the planting year chosen, which
+         * `year` names: the test chose it. With `like`, it has the name of the
+         * map the test named there. A map created opens its own page.
          */
         async createMap(...args) {
-            const params = parseDslArgs(args, { map: map() });
+            const params = parseDslArgs(args, { map: map(), year: year(), like: optionalMap() });
 
-            await driver.createMap(world.newMap(params.map));
+            const name = params.like === undefined ? undefined : world.mapNamed(params.like).name;
+            await driver.createMap(world.newMap(params.map, params.year, { name }));
         },
 
         /** Opens Create Map, entering nothing. No parameters. */
@@ -80,6 +83,13 @@ export function createMapsPage(world, driver) {
             parseDslArgs(args, {});
 
             await driver.listsNone();
+        },
+
+        /** The table says the `year` the test chose has no maps. */
+        async checkListsNoneIn(...args) {
+            const params = parseDslArgs(args, { year: year() });
+
+            await driver.listsNoneIn(world.plantingYearNamed(params.year).plantingYear);
         },
 
         /**

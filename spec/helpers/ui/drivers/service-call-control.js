@@ -44,9 +44,10 @@ export function controlServiceCalls(page) {
         /**
          * Answers each `method` call to a path matching `path` with `status`
          * and an error body, as the service would, with the CORS header the
-         * browser needs to read it.
+         * browser needs to read it. The body's `message` is the service's
+         * reason, for a page that shows it.
          */
-        async fail(method, path, status) {
+        async fail(method, path, status, message = 'failed by the UI suite') {
             const failed = matching(method, path);
             await page.route(() => true, async route => {
                 if (!failed(route.request())) {
@@ -57,7 +58,7 @@ export function controlServiceCalls(page) {
                     status,
                     contentType: 'application/json',
                     headers: { 'access-control-allow-origin': appOrigin },
-                    body: JSON.stringify({ errors: [{ name: 'FeralError', message: 'failed by the UI suite', status }] }),
+                    body: JSON.stringify({ errors: [{ name: 'FeralError', message, status }] }),
                 });
             });
         },

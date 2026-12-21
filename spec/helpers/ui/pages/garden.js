@@ -23,17 +23,18 @@ export function createGarden(world, driver) {
         },
 
         /**
-         * There is a map called `map`, with a made-up description, `length`
-         * inches west to east and `width` inches north to south (12' 6" by 3'
-         * if left out), and the plots the test named placed on it as `plot`,
+         * There is a map called `map`, in the planting `year` the test named,
+         * with a made-up description, `length` inches west to east and
+         * `width` inches north to south (12' 6" by 3' if left out), and the
+         * plots the test named placed on it, at their size now, as `plot`,
          * `x`, `y` and `rotated` say (none if left out).
          */
         async hasMap(...args) {
             const params = parseDslArgs(args, {
-                map: map(), length: mapInches(), width: mapInches(), layout: layout(),
+                map: map(), year: year(), length: mapInches(), width: mapInches(), layout: layout(),
             });
 
-            await driver.createMap(world.newMap(params.map, {
+            await driver.createMap(world.newMap(params.map, params.year, {
                 lengthInInches: params.length,
                 widthInInches: params.width,
                 layout: params.layout.map(({ plot: alias, x, y, rotated }) => ({ alias, x, y, rotated: rotated === 'yes' })),

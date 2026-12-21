@@ -67,15 +67,16 @@ export function createMapDetailsPageDriver(page, pageErrors) {
         },
 
         /**
-         * The map's description and size, then the map drawn to its size, with
-         * each of `placements` where it's placed, to its extents, and no other
-         * plot.
+         * The map's description, size and planting year, then the map drawn
+         * to its size, with each of `placements` where it's placed, to the
+         * extents it was placed at, and no other plot.
          */
-        async showsMap({ name, description, lengthInInches, widthInInches, placements }) {
+        async showsMap({ name, description, plantingYear, lengthInInches, widthInInches, placements }) {
             const what = `showing the map ${name}`;
 
             await expectText(main.locator('.map-description'), description, what);
             await expectText(main.locator('.map-size-summary'), sizeOf(lengthInInches, widthInInches), what);
+            await expectText(main.locator('.map-year'), `Planting year ${plantingYear}`, what);
             await expectAttribute(drawing.locator('rect.map-ground'), 'width', String(lengthInInches), what);
             await expectAttribute(drawing.locator('rect.map-ground'), 'height', String(widthInInches), what);
             await expectCount(plots, placements.length, what);

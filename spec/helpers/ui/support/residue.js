@@ -1,6 +1,6 @@
 import { asGardener } from './sessions';
 import {
-    listActivitySchedules, listMaps, listPlantCategories, listPlantingYears, listPlantings, listPlants, listPlots,
+    listActivitySchedules, listEveryMap, listPlantCategories, listPlantingYears, listPlantings, listPlants, listPlots,
 } from './service-client';
 
 /**
@@ -29,8 +29,11 @@ const kinds = [
         leftovers: plots => plots.filter(plot => isFixtureName(plot.friendlyName)).map(plot => plot.friendlyName),
     },
     {
-        what: 'map', list: listMaps,
-        leftovers: maps => maps.filter(map => isFixture(map.name, map.description)).map(map => map.name),
+        // A map in a fixture year is the suite's whatever its name: a year
+        // added on the page copies the maps it's given, names and all
+        what: 'map', list: listEveryMap,
+        leftovers: maps => maps.filter(map => isFixture(map.name, map.description) || isFixtureYear(map.plantingYear))
+            .map(map => `${map.name} (${map.plantingYear})`),
     },
     {
         what: 'plant', list: listPlants,

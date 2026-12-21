@@ -1,6 +1,6 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
-import { day, planting, plantings, year } from '../params';
+import { day, map, maps, planting, plantings, year } from '../params';
 import { routedPageSteps, shellComponents } from './routed-page';
 
 /**
@@ -19,6 +19,37 @@ export function createAddPlantingYearPage(world, driver) {
 
             const { plantingYear } = world.plantingYearNamed(params.year);
             await driver.proposes(plantingYear, plantingYear + 1);
+        },
+
+        /**
+         * Above the plantings, it lists these `map`s the test named to copy,
+         * in order, each with its size, and every one selected.
+         */
+        async checkOffersToCopy(...args) {
+            const params = parseDslArgs(args, { map: maps() });
+
+            await driver.offersToCopy(params.map.map(alias => world.mapNamed(alias)));
+        },
+
+        /** It says the `year` the test named, the one before, has no maps to copy. */
+        async checkOffersNoMapsFrom(...args) {
+            const params = parseDslArgs(args, { year: year() });
+
+            await driver.offersNoMapsFrom(world.plantingYearNamed(params.year).plantingYear);
+        },
+
+        /** Deselects the `map` the test named, so it isn't copied. */
+        async deselectMap(...args) {
+            const params = parseDslArgs(args, { map: map() });
+
+            await driver.deselectMap(world.mapNamed(params.map).name);
+        },
+
+        /** Deselects every map listed to copy. No parameters. */
+        async deselectAllMaps(...args) {
+            parseDslArgs(args, {});
+
+            await driver.deselectAllMaps();
         },
 
         /** It lists these plantings the test named to carry forward, in order; none if left out. */
@@ -85,9 +116,16 @@ export function createAddPlantingYearPage(world, driver) {
          * of the month the calendars open on, `frost` and `target`, then creates
          * the year, called `year`, the year after the one `after` names. With
          * nothing selected to carry forward, it asks to confirm that first.
+         *
+         * `copying` names the maps the test left selected, each of the year
+         * before; none if left out. Each copy, in the new year, is called by
+         * its map's alias and the year's: the copy of `back` into `next` is
+         * `back-next`.
          */
         async addYear(...args) {
-            const params = parseDslArgs(args, { year: year(), after: year(), frost: day(), target: day() });
+            const params = parseDslArgs(args, {
+                year: year(), after: year(), frost: day(), target: day(), copying: maps(),
+            });
 
             await driver.pickDate('Last Frost Date', params.frost);
             await driver.pickDate('Target Planting Date', params.target);
@@ -95,6 +133,9 @@ export function createAddPlantingYearPage(world, driver) {
                 lastFrostDate: await driver.dateShown('Last Frost Date'),
                 targetPlantingDate: await driver.dateShown('Target Planting Date'),
             });
+            for (const alias of params.copying) {
+                world.copyMap(alias, `${alias}-${params.year}`, params.year);
+            }
             await driver.create();
         },
 

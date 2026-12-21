@@ -4,9 +4,12 @@ import { test } from '../../helpers/ui/ui-test';
 // gardener would
 
 test.describe("A map's edit page", () => {
-    test.beforeEach(async ({ loginPage, dashboardPage }) => {
+    test.beforeEach(async ({ garden, loginPage, dashboardPage }) => {
+        // before the dashboard loads, so its year picker lists it
+        await garden.hasPlantingYear('year: this');
         await loginPage.logIn('user: gardener');
         await dashboardPage.checkIsShown();
+        await dashboardPage.chooseYear('year: this');
     });
 
     test.describe('on a map with two plots', () => {
@@ -14,7 +17,7 @@ test.describe("A map's edit page", () => {
             await garden.hasPlot('plot: bed');
             await garden.hasPlot('plot: fig');
             await garden.hasPlot('plot: lettuce');
-            await garden.hasMap('map: back', 'length: 480', 'width: 240',
+            await garden.hasMap('map: back', 'year: this', 'length: 480', 'width: 240',
                 'plot: bed', 'x: 0', 'y: 0',
                 'plot: fig', 'x: 120', 'y: 0');
             await mapsPage.open();
@@ -155,8 +158,8 @@ test.describe("A map's edit page", () => {
         garden, mapsPage, mapDetailsPage, mapEditPage,
     }) => {
         await garden.hasPlot('plot: apple');
-        await garden.hasMap('map: front', 'length: 240', 'width: 120', 'plot: apple', 'x: 0', 'y: 0');
-        await garden.hasMap('map: back');
+        await garden.hasMap('map: front', 'year: this', 'length: 240', 'width: 120', 'plot: apple', 'x: 0', 'y: 0');
+        await garden.hasMap('map: back', 'year: this');
         await mapsPage.open();
         await mapsPage.checkIsShown();
         await mapsPage.openMap('map: back');
@@ -171,9 +174,9 @@ test.describe("A map's edit page", () => {
         garden, mapsPage, mapDetailsPage, mapEditPage,
     }) => {
         await garden.hasPlot('plot: apple');
-        await garden.hasMap('map: front', 'length: 240', 'width: 120', 'plot: apple', 'x: 0', 'y: 0');
-        await garden.hasMap('map: side');
-        await garden.hasMap('map: back');
+        await garden.hasMap('map: front', 'year: this', 'length: 240', 'width: 120', 'plot: apple', 'x: 0', 'y: 0');
+        await garden.hasMap('map: side', 'year: this');
+        await garden.hasMap('map: back', 'year: this');
         await mapsPage.open();
         await mapsPage.checkIsShown();
         await mapsPage.openMap('map: back');

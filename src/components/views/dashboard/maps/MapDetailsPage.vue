@@ -16,6 +16,7 @@
       <fr-stack gap="small" class="map-summary">
         <fr-text v-if="shownMap.description" class="map-description">{{ shownMap.description }}</fr-text>
         <fr-text class="map-size-summary" muted>{{ size }}</fr-text>
+        <fr-text class="map-year" muted>Planting year {{ shownMap.plantingYear }}</fr-text>
       </fr-stack>
 
       <fr-card>

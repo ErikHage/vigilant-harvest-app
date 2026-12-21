@@ -104,12 +104,20 @@ export function createMapsPageDriver(page) {
             await expectText(count, new RegExp(`^\\s*${maps.length} of \\d+ maps\\s*$`), what);
         },
 
-        /** The table lists no map, says so, and the count is 0. */
+        /** The table lists no map, says none matches, and the count is 0. */
         async listsNone() {
             const what = 'the maps listed';
 
             await expectText(rows, [/No maps found/], what);
             await expectText(count, /^\s*0 of \d+ maps\s*$/, what);
+        },
+
+        /** The chosen year, `plantingYear`, has no maps: the table says so, and the count is 0 of 0. */
+        async listsNoneIn(plantingYear) {
+            const what = `the maps listed for ${plantingYear}`;
+
+            await expectText(rows, [`No maps in ${plantingYear}`], what);
+            await expectText(count, /^\s*0 of 0 maps\s*$/, what);
         },
 
         /**

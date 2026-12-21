@@ -76,12 +76,15 @@ export function createMapEditPageDriver(page, serviceCalls) {
     }
 
     return {
-        /** At the map's edit page, headed with its saved name. */
-        async isShownFor({ name }) {
+        /** At the map's edit page, headed with its saved name, showing its planting year, which can't be changed. */
+        async isShownFor({ name, plantingYear }) {
             const what = `editing the map ${name}`;
+            const year = main.getByRole('textbox', { name: 'Planting year', exact: true });
 
             await expectUrl(page, new RegExp(`^${escaped(urlOf('dashboard/maps/'))}[^/]+/edit$`), what);
             await expectText(heading, `Edit ${name}`, what);
+            await expectValue(year, String(plantingYear), what);
+            await expectAttribute(year, 'readonly', '', what);
         },
 
         /** Types the map's new name, description and size, in inches. */
@@ -149,14 +152,17 @@ export function createMapEditPageDriver(page, serviceCalls) {
 
             await expectCount(main.locator('.map-layout__row'), placements.length, what);
             await expectCount(preview.getByRole('img'), placements.length, what);
-            for (const { friendlyName, x, y, rotated } of placements) {
+            for (const { friendlyName, x, y, rotated, lengthInInches, widthInInches } of placements) {
                 const plotWhat = `${what}: ${friendlyName}`;
+                const [length, width] = rotated ? [widthInInches, lengthInInches] : [lengthInInches, widthInInches];
                 await expectValue(main.getByLabel(`${friendlyName} from the west`, { exact: true }), String(x), plotWhat);
                 await expectValue(main.getByLabel(`${friendlyName} from the north`, { exact: true }), String(y), plotWhat);
                 await expectChecked(main.getByLabel(`Rotate ${friendlyName}`, { exact: true }), rotated, plotWhat);
                 const rect = previewPlot(friendlyName).locator('rect');
                 await expectAttribute(rect, 'x', String(x), plotWhat);
                 await expectAttribute(rect, 'y', String(y), plotWhat);
+                await expectAttribute(rect, 'width', String(length), plotWhat);
+                await expectAttribute(rect, 'height', String(width), plotWhat);
             }
         },
 

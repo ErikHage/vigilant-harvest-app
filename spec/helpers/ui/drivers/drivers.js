@@ -52,7 +52,7 @@ export function createDrivers(page) {
         loginPage: createLoginPageDriver(page, serviceCalls),
         feralLoginPage: createFeralLoginPageDriver(page),
         dashboardPage: createDashboardPageDriver(page),
-        plotsPage: createPlotsPageDriver(page),
+        plotsPage: createPlotsPageDriver(page, callControl),
         mapsPage: createMapsPageDriver(page),
         mapDetailsPage: createMapDetailsPageDriver(page, pageErrors),
         mapEditPage: createMapEditPageDriver(page, serviceCalls),

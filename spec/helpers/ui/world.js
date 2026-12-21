@@ -7,7 +7,7 @@ import { asGardener, endSignInsIn } from './support/sessions';
 import { status } from './support/status-codes';
 import {
     deleteActivitySchedule, deletePlant, deletePlantCategory, deletePlantSubcategory, deletePlanting,
-    deletePlantingYear, deletePlot, deleteMap, listMaps, listActivitySchedules, listPlantCategories, listPlantingYears, listPlantings,
+    deletePlantingYear, deletePlot, deleteMap, listEveryMap, listMaps, listActivitySchedules, listPlantCategories, listPlantingYears, listPlantings,
     listPlants, listPlots, searchHarvests, deleteHarvest, listJournalEntries, deleteJournalEntry,
     listActivityLog, deleteActivityLogEntry,
 } from './support/service-client';
@@ -72,11 +72,12 @@ const kinds = {
         describe: plot => `the plot ${plot.friendlyName}`,
     },
     map: {
-        list: listMaps,
-        // A map renamed on the page is found by either name, saved or not.
-        // Its plots' places on it go with it, and its plots stay, so it
-        // needs no order against them
-        matches: (map, listed) => [map.name, ...map.formerNames].includes(listed.name),
+        list: listEveryMap,
+        // A map renamed on the page is found by either name, saved or not,
+        // in its year: a copy has its name in the next. Its plots' places on
+        // it go with it, and its plots stay, so it needs no order against them
+        matches: (map, listed) => [map.name, ...map.formerNames].includes(listed.name)
+            && listed.plantingYear === map.plantingYear,
         remove: (token, listed) => deleteMap(token, listed.mapId),
         describe: map => `the map ${map.name}`,
     },
@@ -99,10 +100,13 @@ const kinds = {
     plantingYear: {
         list: listPlantingYears,
         matches: (year, listed) => listed.plantingYear === year.plantingYear,
-        // Its journal and activity-log entries first: a year the test named is
-        // a fixture year, so everything filed under it is the test's
+        // Its maps, journal and activity-log entries first: a year the test
+        // named is a fixture year, so everything filed under it is the
+        // test's. A map holds its year (409); one copied into a year added on
+        // the page may never have been named
         remove: async (token, listed) => {
             await deleteEach(token,
+                [() => listMaps(token, listed.plantingYear), () => true, map => deleteMap(token, map.mapId)],
                 [() => listJournalEntries(token, listed.plantingYear), () => true,
                     entry => deleteJournalEntry(token, entry.entryId)],
                 [() => listActivityLog(token, listed.plantingYear), () => true,
@@ -161,11 +165,12 @@ const copyOf = details => structuredClone(details);
 // A placed plot's corner, moved as little as it can be to keep the plot
 // inside its map, as a drag or a turn on the edit page does. Restated from
 // the app's rule, not imported: a plot's extents swap when it's turned, and
-// one larger than the map stays at that edge's 0
-function keptInside(map, plot, placed) {
+// one larger than the map stays at that edge's 0. A plot keeps the size it
+// was placed at
+function keptInside(map, placed) {
     const [length, width] = placed.rotated
-        ? [plot.widthInInches, plot.lengthInInches]
-        : [plot.lengthInInches, plot.widthInInches];
+        ? [placed.widthInInches, placed.lengthInInches]
+        : [placed.lengthInInches, placed.widthInInches];
     const within = (at, extent, mapExtent) => Math.max(0, Math.min(at, mapExtent - extent));
     return {
         ...placed,
@@ -307,6 +312,11 @@ export function createWorld(page) {
     }
 
     const madeUpName = alias => `${FIXTURE_PREFIX}${alias}-${suffix()}`;
+    // The size of the plot called `alias` now: a plot placed on a map keeps it there
+    const sizeOf = alias => {
+        const { lengthInInches, widthInInches } = known(plotsByAlias, alias, 'plot', 'garden.hasPlot');
+        return { lengthInInches, widthInInches };
+    };
     // Made-up free text starts with a made-up name too, so a name saved from
     // the wrong field still has the prefix, and the residue check finds it
     const madeUpText = (alias, words) => `${madeUpName(alias)}: ${words}`;
@@ -347,37 +357,56 @@ export function createWorld(page) {
         },
 
         /**
-         * As `newPlot`, for a map with a description: 12' 6" long (west to
-         * east) by 3' wide (north to south) unless given, sizes that read in
-         * feet and inches both. `layout` places plots the test named on it,
-         * each `{ alias, x, y, rotated }`; none if left out.
+         * As `newPlot`, for a map with a description, in the planting year
+         * called `yearAlias`: 12' 6" long (west to east) by 3' wide (north to
+         * south) unless given, sizes that read in feet and inches both.
+         * `layout` places plots the test named on it, each `{ alias, x, y,
+         * rotated }`, at their size now; none if left out. `name` gives it
+         * another map's name, made up if left out.
          */
-        newMap(alias, { lengthInInches = 150, widthInInches = 36, layout = [] } = {}) {
-            for (const placed of layout) {
-                known(plotsByAlias, placed.alias, 'plot', 'garden.hasPlot');
-            }
+        newMap(alias, yearAlias, { lengthInInches = 150, widthInInches = 36, layout = [], name = undefined } = {}) {
+            const { plantingYear } = known(plantingYearsByAlias, yearAlias, 'year', 'garden.hasPlantingYear');
             remember('map', mapsByAlias, alias, {
-                name: madeUpName(alias),
+                name: name ?? madeUpName(alias),
                 formerNames: [],
                 description: madeUpText(alias, 'made up by the UI suite.'),
+                plantingYear,
                 lengthInInches,
                 widthInInches,
-                layout,
+                layout: layout.map(placed => ({ ...placed, ...sizeOf(placed.alias) })),
             });
             return this.mapNamed(alias);
         },
 
         /**
+         * Remembers the map called `copyAlias` as a copy of the one called
+         * `alias`, made in the planting year called `yearAlias` when that
+         * year was added: the same name, description, size and layout, each
+         * plot at the size it was placed at.
+         */
+        copyMap(alias, copyAlias, yearAlias) {
+            const source = known(mapsByAlias, alias, 'map', 'garden.hasMap');
+            const { plantingYear } = known(plantingYearsByAlias, yearAlias, 'year', 'garden.hasPlantingYear');
+            if (source.plantingYear !== plantingYear - 1) {
+                throw new Error(`the map "${alias}" isn't of the year before "${yearAlias}", so it can't be copied into it`);
+            }
+            remember('map', mapsByAlias, copyAlias, { ...source, formerNames: [], plantingYear });
+            return this.mapNamed(copyAlias);
+        },
+
+        /**
          * The map called `alias`, with `placements`: each plot on it, as the
-         * plot is now, with where it's placed. The layout is kept by plot
-         * alias, so a plot changed later is placed as it is then.
+         * plot is now, with where it's placed, and the size it was placed at.
+         * The service keeps that size, so an earlier year's map shows a plot
+         * resized since as it was. A resize it saves changes the plot on the
+         * latest year's map too, which a test that saves one must say.
          */
         mapNamed(alias) {
             const { layout, ...map } = known(mapsByAlias, alias, 'map', 'garden.hasMap');
             return {
                 ...map,
-                placements: layout.map(({ alias: plotAlias, x, y, rotated }) => ({
-                    ...known(plotsByAlias, plotAlias, 'plot', 'garden.hasPlot'), x, y, rotated,
+                placements: layout.map(({ alias: plotAlias, x, y, rotated, lengthInInches, widthInInches }) => ({
+                    ...known(plotsByAlias, plotAlias, 'plot', 'garden.hasPlot'), x, y, rotated, lengthInInches, widthInInches,
                 })),
             };
         },
@@ -417,7 +446,7 @@ export function createWorld(page) {
                 if (placed) {
                     throw new Error(`the plot "${plotAlias}" is on the map "${alias}" already`);
                 }
-                map.layout.push({ alias: plotAlias, x: 0, y: 0, rotated: false });
+                map.layout.push({ alias: plotAlias, x: 0, y: 0, rotated: false, ...sizeOf(plotAlias) });
                 return;
             }
             if (!placed) {
@@ -426,9 +455,9 @@ export function createWorld(page) {
             if (change === 'move') {
                 Object.assign(placed, { x, y });
             } else if (change === 'drag') {
-                Object.assign(placed, keptInside(map, plotsByAlias.get(plotAlias), { ...placed, x: placed.x + east, y: placed.y + south }));
+                Object.assign(placed, keptInside(map, { ...placed, x: placed.x + east, y: placed.y + south }));
             } else if (change === 'turn') {
-                Object.assign(placed, keptInside(map, plotsByAlias.get(plotAlias), { ...placed, rotated: !placed.rotated }));
+                Object.assign(placed, keptInside(map, { ...placed, rotated: !placed.rotated }));
             } else {
                 map.layout = map.layout.filter(each => each !== placed);
             }

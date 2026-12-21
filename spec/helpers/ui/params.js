@@ -16,6 +16,9 @@ export const plot = () => required();
 /** A map the test named, by its alias. */
 export const map = () => required();
 
+/** As `map`, where one may be left out. */
+export const optionalMap = () => optional();
+
 /** Maps the test named, by their aliases, comma-separated. */
 export const maps = () => optional().multiple({ separator: ', ' });
 

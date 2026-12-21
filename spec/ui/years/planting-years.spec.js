@@ -77,6 +77,7 @@ test.describe('The planting years pages', () => {
         await plantingYearsPage.checkIsShown();
         await plantingYearsPage.addYear();
         await addPlantingYearPage.checkIsShown();
+        await addPlantingYearPage.checkOffersNoMapsFrom('year: last');
 
         await addPlantingYearPage.addYear('year: next', 'after: last', 'frost: 15', 'target: 20');
         await addPlantingYearPage.checkAsksToConfirmCarryingNothing('year: next');
@@ -88,6 +89,69 @@ test.describe('The planting years pages', () => {
         await plantingYearDetailsPage.checkIsShownFor('year: next');
         await plantingYearDetailsPage.checkShowsYear('year: next');
         await plantingYearDetailsPage.checkListsNothingCarriedForward('year: next');
+    });
+
+    // A garden's layout mostly carries over, so every map of the year before
+    // is offered, above the plantings, and selected at first. Each copy is
+    // its own map in the new year, with the same name and layout, so the
+    // year before keeps its own
+    test('add the year after, copying the maps chosen, each as it was', async ({
+        garden, browserClock, plantingYearsPage, addPlantingYearPage, dashboardPage, mapsPage, mapDetailsPage,
+    }) => {
+        await garden.hasPlot('plot: bed');
+        await garden.hasPlantingYear('year: last');
+        await garden.hasMap('map: back', 'year: last', 'length: 240', 'width: 120', 'plot: bed', 'x: 48', 'y: 24', 'rotated: yes');
+        await garden.hasMap('map: side', 'year: last');
+        await browserClock.setToNoonIn('year: last', 'on: 04-10');
+        await plantingYearsPage.open();
+        await plantingYearsPage.checkIsShown();
+        await plantingYearsPage.addYear();
+        await addPlantingYearPage.checkIsShown();
+        await addPlantingYearPage.checkOffersToCopy('map: back, side');
+
+        await addPlantingYearPage.deselectMap('map: side');
+        await addPlantingYearPage.addYear('year: next', 'after: last', 'frost: 15', 'target: 20', 'copying: back');
+        // nothing was planted the year before, so nothing is carried
+        await addPlantingYearPage.confirmCarryingNothing();
+
+        await plantingYearsPage.checkIsShown();
+        await dashboardPage.open();
+        await dashboardPage.checkIsShown();
+        await dashboardPage.chooseYear('year: next');
+        await mapsPage.open();
+        await mapsPage.checkIsShown();
+        await mapsPage.checkListsOnly('map: back-next');
+        await mapsPage.openMap('map: back-next');
+        await mapDetailsPage.checkIsShownFor('map: back-next');
+        await mapDetailsPage.checkShowsMap('map: back-next');
+    });
+
+    test('add the year after copying no map, with no confirmation for the maps', async ({
+        garden, browserClock, plantingYearsPage, addPlantingYearPage, dashboardPage, mapsPage,
+    }) => {
+        await garden.hasCategory('category: tomatoes');
+        await garden.hasSubcategory('subcategory: cherry', 'category: tomatoes');
+        await garden.hasPlant('plant: sungold', 'subcategory: cherry');
+        await garden.hasPlantingYear('year: last');
+        await garden.hasPlanting('planting: early', 'plant: sungold', 'year: last', 'status: planted');
+        await garden.hasMap('map: back', 'year: last');
+        await browserClock.setToNoonIn('year: last', 'on: 04-10');
+        await plantingYearsPage.open();
+        await plantingYearsPage.checkIsShown();
+        await plantingYearsPage.addYear();
+        await addPlantingYearPage.checkIsShown();
+        await addPlantingYearPage.select('planting: early');
+
+        await addPlantingYearPage.deselectAllMaps();
+        await addPlantingYearPage.addYear('year: next', 'after: last', 'frost: 15', 'target: 20');
+
+        await plantingYearsPage.checkIsShown();
+        await dashboardPage.open();
+        await dashboardPage.checkIsShown();
+        await dashboardPage.chooseYear('year: next');
+        await mapsPage.open();
+        await mapsPage.checkIsShown();
+        await mapsPage.checkListsNoneIn('year: next');
     });
 
     // Carrying a planting forward left its current year behind, and the

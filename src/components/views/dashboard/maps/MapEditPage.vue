@@ -18,6 +18,7 @@
       <fr-card title="Map">
         <!-- 1.x fields keep no room for a message, so the stack spaces them -->
         <fr-stack>
+          <fr-text-field :model-value="shownMap.plantingYear" label="Planting year" class="map-year" readonly/>
           <fr-text-field v-model="form.name" label="Name" :rules="[rules.name]"/>
           <fr-textarea v-model="form.description" label="Description" rows="2" auto-grow/>
           <fr-text-field
@@ -233,7 +234,7 @@ export default {
         plots: this.form.layout
             .filter(placed => isWholeNumber(placed.x, 0) && isWholeNumber(placed.y, 0) && this.plotOf(placed.plotId))
             .map(placed => {
-              const plot = this.plotOf(placed.plotId);
+              const plot = this.sizedPlotOf(placed.plotId);
               return {
                 plotId: placed.plotId,
                 friendlyName: plot.friendlyName,
@@ -271,6 +272,24 @@ export default {
     // isn't in it yet, from the map
     plotOf(plotId) {
       return this.plotsById[plotId] ?? this.shownMap.plots.find(plot => plot.plotId === plotId);
+    },
+
+    // A plot as it's drawn: at the size it was placed at, for a plot already
+    // on the saved map, which keeps that size when it's moved or turned;
+    // otherwise at its size now, which a plot new to the map is placed at.
+    // The map sends a plot's extents after any turn, so a turned one's are
+    // swapped back
+    sizedPlotOf(plotId) {
+      const plot = this.plotOf(plotId);
+      const saved = this.shownMap.plots.find(each => each.plotId === plotId);
+      if (!plot || !saved) {
+        return plot;
+      }
+      return {
+        ...plot,
+        lengthInInches: saved.rotated ? saved.widthOnMap : saved.lengthOnMap,
+        widthInInches: saved.rotated ? saved.lengthOnMap : saved.widthOnMap,
+      };
     },
 
     nameOf(plotId) {
@@ -320,7 +339,7 @@ export default {
     // typed while it isn't a whole number yet. Null when it can't be turned:
     // turned, it's longer or wider than the map
     turnedPlacement(placed) {
-      const plot = this.plotOf(placed.plotId);
+      const plot = this.sizedPlotOf(placed.plotId);
       if (!plot) {
         return null;
       }
@@ -378,13 +397,13 @@ export default {
   },
 
   async mounted() {
-    const [, , placements] = await Promise.all([
+    await Promise.all([
       this.fetchMap(this.mapId),
       this.fetchPlots(),
-      this.fetchPlacements(),
     ]);
-    this.placements = placements ?? [];
     if (this.shownMap) {
+      // a plot is on one map in each year, so only this map's year can hold it elsewhere
+      this.placements = await this.fetchPlacements(this.shownMap.plantingYear) ?? [];
       this.form = {
         name: this.shownMap.name,
         description: this.shownMap.description ?? '',

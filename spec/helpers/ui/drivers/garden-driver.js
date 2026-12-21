@@ -77,7 +77,7 @@ export function createGardenDriver() {
         },
 
         /** Creates the map, with its plots placed on it, each found by name. */
-        async createMap({ name, description, lengthInInches, widthInInches, placements }) {
+        async createMap({ name, description, plantingYear, lengthInInches, widthInInches, placements }) {
             const what = `arranging the map ${name}`;
 
             const reply = await asGardener(async token => {
@@ -86,7 +86,7 @@ export function createGardenDriver() {
                     plotId: findIn(listed, each => each.friendlyName === friendlyName, `the plot ${friendlyName}`).plotId,
                     x, y, rotated,
                 }));
-                return insertMap(token, { name, description, lengthInInches, widthInInches, plots });
+                return insertMap(token, { name, description, plantingYear, lengthInInches, widthInInches, plots });
             });
             expectThat(answered(reply, status.created), 'the service to create it (201)', describe(reply), what);
         },
@@ -94,7 +94,8 @@ export function createGardenDriver() {
         /**
          * Adds `year`. With a `previousPlantingYear`, it carries forward the
          * plantings named in `carrying`, found by name; the service needs the
-         * list, even empty, whenever it's sent the previous year.
+         * list, even empty, whenever it's sent the previous year. So too the
+         * maps to copy, which are none: a test copies maps on the add page.
          */
         async createPlantingYear(year, previousPlantingYear = undefined, carrying = []) {
             const what = `arranging the planting year ${year.plantingYear}`
@@ -107,7 +108,7 @@ export function createGardenDriver() {
                 const listed = await listPlantings(token);
                 const carryForwardPlantingIds = carrying.map(name =>
                     findIn(listed, each => each.name === name, `the planting ${name}`).plantingId);
-                return insertPlantingYear(token, { ...year, previousPlantingYear, carryForwardPlantingIds });
+                return insertPlantingYear(token, { ...year, previousPlantingYear, carryForwardPlantingIds, copyMapIds: [] });
             });
             expectThat(answered(reply, status.created), 'the service to create it (201)', describe(reply), what);
         },

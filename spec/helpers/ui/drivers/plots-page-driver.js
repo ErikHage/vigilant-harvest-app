@@ -3,9 +3,10 @@ import { saveIsRejectedSaying } from './messages';
 import { escaped } from './urls';
 import { createRoutedPageDriver } from './routed-page-driver';
 import { chooseOption } from './select';
+import { status } from '../support/status-codes';
 
 /** The plots page, and its add and edit dialog, as Playwright sees them. */
-export function createPlotsPageDriver(page) {
+export function createPlotsPageDriver(page, callControl) {
     const main = page.getByRole('main');
     const dialog = page.getByRole('dialog');
     const search = main.getByRole('textbox', { name: 'Search...' });
@@ -81,6 +82,15 @@ export function createPlotsPageDriver(page) {
             await editButtonOf(formerName).click();
             await fillIn('Edit Plot', edited);
             await dialog.getByRole('button', { name: 'Update' }).click();
+        },
+
+        /**
+         * From here on, the service's answer to every plot saved is made the
+         * 409 it gives a size that doesn't fit the map `name`, in its words.
+         */
+        async refuseSavesAsNotFitting({ name }) {
+            await callControl.fail('PUT', /^\/plots$/, status.conflict,
+                `The new size does not fit the map "${name}": a plot overlaps another`);
         },
 
         /**

@@ -4,16 +4,19 @@ import { test } from '../../helpers/ui/ui-test';
 // page, as the gardener would
 
 test.describe("A map's page", () => {
-    test.beforeEach(async ({ loginPage, dashboardPage }) => {
+    test.beforeEach(async ({ garden, loginPage, dashboardPage }) => {
+        // before the dashboard loads, so its year picker lists it
+        await garden.hasPlantingYear('year: this');
         await loginPage.logIn('user: gardener');
         await dashboardPage.checkIsShown();
+        await dashboardPage.chooseYear('year: this');
     });
 
     test.describe('with plots on it', () => {
         test.beforeEach(async ({ garden, mapsPage, mapDetailsPage }) => {
             await garden.hasPlot('plot: bed');
             await garden.hasPlot('plot: fig');
-            await garden.hasMap('map: back', 'length: 480', 'width: 240',
+            await garden.hasMap('map: back', 'year: this', 'length: 480', 'width: 240',
                 'plot: bed', 'x: 24', 'y: 36',
                 'plot: fig', 'x: 300', 'y: 120', 'rotated: yes');
             await mapsPage.open();
@@ -61,7 +64,7 @@ test.describe("A map's page", () => {
 
     test('draws an inactive plot as inactive, and its card says so', async ({ garden, mapsPage, mapDetailsPage }) => {
         await garden.hasPlot('plot: old', 'active: no');
-        await garden.hasMap('map: back', 'length: 240', 'width: 120', 'plot: old', 'x: 0', 'y: 0');
+        await garden.hasMap('map: back', 'year: this', 'length: 240', 'width: 120', 'plot: old', 'x: 0', 'y: 0');
         await mapsPage.open();
         await mapsPage.checkIsShown();
         await mapsPage.openMap('map: back');
@@ -72,9 +75,32 @@ test.describe("A map's page", () => {
         await mapDetailsPage.checkShowsCardFor('map: back', 'plot: old');
     });
 
+    // The service keeps the size a plot was placed at, and gives a plot's new
+    // size only to the latest planting year's map. "this" has "next" after
+    // it, so it's never the latest, whatever other workers add: its map keeps
+    // the bed as it was, and a record of how the garden looked
+    test("draws a plot resized since at the size it was placed at, on an earlier year's map", async ({
+        garden, plotsPage, mapsPage, mapDetailsPage,
+    }) => {
+        await garden.hasPlot('plot: bed');
+        await garden.hasPlantingYear('year: next', 'after: this');
+        await garden.hasMap('map: back', 'year: this', 'length: 240', 'width: 120', 'plot: bed', 'x: 48', 'y: 24');
+        await plotsPage.open();
+        await plotsPage.checkIsShown();
+        await plotsPage.editPlot('plot: bed');
+        await mapsPage.open();
+        await mapsPage.checkIsShown();
+        await mapsPage.openMap('map: back');
+        await mapDetailsPage.checkIsShownFor('map: back');
+
+        await mapDetailsPage.checkShowsMap('map: back');
+        await mapDetailsPage.pointAt('plot: bed');
+        await mapDetailsPage.checkShowsCardFor('map: back', 'plot: bed');
+    });
+
     // 100' long: 1' squares would be 100 along it, more than 60
     test("spaces a large map's grid wider by default", async ({ garden, mapsPage, mapDetailsPage }) => {
-        await garden.hasMap('map: field', 'length: 1200', 'width: 240');
+        await garden.hasMap('map: field', 'year: this', 'length: 1200', 'width: 240');
         await mapsPage.open();
         await mapsPage.checkIsShown();
         await mapsPage.openMap('map: field');
@@ -84,7 +110,7 @@ test.describe("A map's page", () => {
     });
 
     test('says when no plot is on the map yet', async ({ garden, mapsPage, mapDetailsPage }) => {
-        await garden.hasMap('map: bare');
+        await garden.hasMap('map: bare', 'year: this');
         await mapsPage.open();
         await mapsPage.checkIsShown();
         await mapsPage.openMap('map: bare');
@@ -107,7 +133,7 @@ test.describe("A map's page", () => {
             garden, mapsPage, mapDetailsPage,
         }) => {
             await garden.hasPlot('plot: bed');
-            await garden.hasMap('map: back', 'length: 240', 'width: 120', 'plot: bed', 'x: 48', 'y: 24');
+            await garden.hasMap('map: back', 'year: this', 'length: 240', 'width: 120', 'plot: bed', 'x: 48', 'y: 24');
             await mapsPage.open();
             await mapsPage.checkIsShown();
             await mapsPage.openMap('map: back');
