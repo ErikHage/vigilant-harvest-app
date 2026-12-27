@@ -31,7 +31,7 @@ export function createPlantsPageDriver(page) {
         }),
 
         async openAddDialog() {
-            await main.getByRole('button', { name: 'Add' }).click();
+            await main.getByRole('button', { name: 'Add', exact: true }).click();
             await expectVisible(dialog.getByText('Add Plant', { exact: true }), 'opening the Add Plant dialog');
         },
 

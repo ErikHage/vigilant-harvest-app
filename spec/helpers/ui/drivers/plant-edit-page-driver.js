@@ -126,7 +126,7 @@ export function createPlantEditPageDriver(page) {
             await card('Schedules').getByRole('button', { name: 'Manage Schedules', exact: true }).click();
             await expectVisible(dialog.getByText('Manage Schedules', { exact: true }), what);
             await chooseOption(page, dialog.getByRole('combobox', { name: 'Select schedule' }), name);
-            await dialog.getByRole('button', { name: 'Add' }).click();
+            await dialog.getByRole('button', { name: 'Add', exact: true }).click();
             await dialog.getByRole('button', { name: 'Save' }).click();
             await expectHidden(dialog, what);
         },
