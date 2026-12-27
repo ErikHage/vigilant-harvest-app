@@ -1,6 +1,6 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
-import { planting, plantings, year } from '../params';
+import { actions, numbered, planTab, planting, plantings, plot, year } from '../params';
 import { routedPageSteps, shellComponents } from './routed-page';
 
 /**
@@ -51,6 +51,144 @@ export function createPlanningPage(world, driver) {
             const params = parseDslArgs(args, { planting: planting() });
 
             await driver.openPlanting(world.plantingNamed(params.planting));
+        },
+
+        /** On `tab`, ticks the `planting`s, by alias, comma-separated, for a bulk action. */
+        async selectPlantings(...args) {
+            const params = parseDslArgs(args, { tab: planTab(), planting: plantings() });
+
+            world.selectForBulkAction(params.planting);
+            await driver.select(params.tab, params.planting.map(alias => world.plantingNamed(alias)));
+        },
+
+        /** On `tab`, ticks all it lists with one button: the `planting`s, by alias, comma-separated. */
+        async selectAllPlantings(...args) {
+            const params = parseDslArgs(args, { tab: planTab(), planting: plantings() });
+
+            world.selectForBulkAction(params.planting);
+            await driver.selectAll(params.tab, params.planting.map(alias => world.plantingNamed(alias)));
+        },
+
+        /** None of the `planting`s, listed on `tab`, is ticked. */
+        async checkNoneSelected(...args) {
+            const params = parseDslArgs(args, { tab: planTab(), planting: plantings() });
+
+            await driver.selectsNone(params.tab, params.planting.map(alias => world.plantingNamed(alias)));
+        },
+
+        /** Opens the bulk action dialog for the plantings ticked. No parameters. */
+        async openBulkAction(...args) {
+            parseDslArgs(args, {});
+
+            await driver.openBulkAction();
+        },
+
+        /** The bulk action dialog offers these `actions`, comma-separated, and withholds the rest. */
+        async checkBulkActionOffers(...args) {
+            const params = parseDslArgs(args, { actions: actions() });
+
+            await driver.offersBulkActions(params.actions);
+        },
+
+        /** Enters a Start, with the `number` sown of each `planting`, on the day shown, and goes on to the review. */
+        async enterStart(...args) {
+            const params = parseDslArgs(args, { plantings: numbered().atLeastOne() });
+
+            const numbers = params.plantings.map(({ planting: alias, number }) => ({ ...world.plantingNamed(alias), alias, number }));
+            const sowDate = await driver.enterStart(numbers);
+            world.planBulkAction({
+                action: 'Start',
+                changes: Object.fromEntries(numbers.map(({ alias, number }) =>
+                    [alias, { status: 'STARTED', numberSown: number, sowDate }])),
+            });
+        },
+
+        /**
+         * Enters a Plant in the `plot` the test named, on the day shown, and
+         * goes on to the review. A `planting` with none sown on record takes a
+         * `number`; the rest are planted whole, as many as were sown.
+         */
+        async enterPlant(...args) {
+            const params = parseDslArgs(args, { plot: plot(), plantings: numbered() });
+
+            const { friendlyName } = world.plotNamed(params.plot);
+            const numbers = params.plantings.map(({ planting: alias, number }) => ({ ...world.plantingNamed(alias), alias, number }));
+            const transplantDate = await driver.enterPlant(friendlyName, numbers);
+            const typed = Object.fromEntries(numbers.map(({ alias, number }) => [alias, number]));
+            world.planBulkAction({
+                action: 'Plant',
+                changes: Object.fromEntries(world.selectedForBulkAction().map(alias => [alias, {
+                    status: 'PLANTED',
+                    plotName: friendlyName,
+                    transplantDate,
+                    numberTransplanted: typed[alias] ?? world.plantingNamed(alias).numberSown,
+                }])),
+            });
+        },
+
+        /** Enters a Retire, with no comment, and goes on to the review. No parameters. */
+        async enterRetire(...args) {
+            parseDslArgs(args, {});
+
+            await driver.enterRetire();
+            world.planBulkAction({
+                action: 'Retire',
+                changes: Object.fromEntries(world.selectedForBulkAction().map(alias => [alias, { status: 'RETIRED' }])),
+            });
+        },
+
+        /** Enters a made-up comment, and goes on to the review. No parameters. */
+        async enterComment(...args) {
+            parseDslArgs(args, {});
+
+            world.planBulkAction({ action: 'Comment', commented: true });
+            await driver.enterComment(world.plannedBulkAction().comment);
+        },
+
+        /** The review shows the action, what was entered, and each planting ticked. No parameters. */
+        async checkReviewShowsBulkAction(...args) {
+            parseDslArgs(args, {});
+
+            await driver.reviewShows(world.plannedBulkAction());
+        },
+
+        /** Goes back from the review: the numbers entered to start are still there. No parameters. */
+        async checkBackKeepsTheNumbersSown(...args) {
+            parseDslArgs(args, {});
+
+            await driver.backKeepsNumbersSown(world.plannedBulkAction().plantings);
+        },
+
+        /** Goes on to the review again. No parameters. */
+        async reviewBulkAction(...args) {
+            parseDslArgs(args, {});
+
+            await driver.review();
+        },
+
+        /** Confirms the bulk action: the dialog closes, and a message counts the plantings. No parameters. */
+        async confirmBulkAction(...args) {
+            parseDslArgs(args, {});
+
+            await driver.confirmBulkAction(world.plannedBulkAction());
+            world.bulkActionIsDone();
+        },
+
+        /**
+         * Confirming the bulk action is refused: the dialog stays open, says
+         * nothing was saved, and names the `planting` that stands in the way.
+         */
+        async checkBulkActionIsRefusedFor(...args) {
+            const params = parseDslArgs(args, { planting: planting() });
+
+            await driver.bulkActionIsRefusedFor(world.plannedBulkAction(), world.plantingNamed(params.planting));
+        },
+
+        /** Leaves the bulk action dialog by Cancel. No parameters. */
+        async cancelBulkAction(...args) {
+            parseDslArgs(args, {});
+
+            await driver.cancelBulkAction();
         },
     };
 }

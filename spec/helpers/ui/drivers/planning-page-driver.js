@@ -1,8 +1,15 @@
-import { expectText } from './assertions';
-import { daysAfter, daysBetween, monthAndDay, todayInNewYork } from './days';
+import {
+    expectChecked, expectDisabled, expectEnabled, expectHidden, expectText, expectValue, expectVisible,
+} from './assertions';
+import { daysAfter, daysBetween, dayOfShown, monthAndDay, shownInDateField, todayInNewYork } from './days';
+import { messageSays } from './messages';
 import { createRoutedPageDriver } from './routed-page-driver';
+import { chooseOption } from './select';
 
 // The page counts from the browser's today, in New York
+const BULK_ACTIONS = ['Start', 'Plant', 'Retire', 'Comment'];
+const DONE = { Start: 'started', Plant: 'planted', Retire: 'retired', Comment: 'commented on' };
+
 const daysUntil = day => daysBetween(todayInNewYork(), day);
 
 /**
@@ -14,13 +21,35 @@ export function createPlanningPageDriver(page) {
     const chips = main.locator('.fr-chip');
     const rows = main.getByRole('tabpanel').locator('tbody tr');
 
+    const checkbox = name => main.getByRole('checkbox', { name: `Select ${name}`, exact: true });
+    const dialog = page.getByRole('dialog');
+    const button = name => dialog.getByRole('button', { name, exact: true });
+    const numberOf = (title, name) => dialog.getByRole('spinbutton', { name: `${title}: ${name}`, exact: true });
+    const dayIn = async label => dayOfShown(await dialog.getByRole('textbox', { name: label, exact: true }).inputValue());
+    const titled = ({ action, plantings }) =>
+        `${action} ${plantings.length === 1 ? '1 planting' : `${plantings.length} plantings`}?`;
+
+    async function showTab(tab) {
+        await main.getByRole('tab', { name: tab }).click();
+    }
+
+    async function countsSelected(count, of, what) {
+        await expectVisible(main.getByText(`${count} of ${of} selected`, { exact: true }), what);
+    }
+
+    async function review() {
+        await button('Next').click();
+        await expectVisible(button('Confirm'), 'going on to the review');
+    }
+
     async function listsIn(tab, plantings, actionDayOf) {
         await main.getByRole('tab', { name: tab }).click();
         await expectText(rows, plantings.map(({ name }) => new RegExp(name)), `the plantings ${tab}`);
         for (const [index, planting] of plantings.entries()) {
             const day = actionDayOf(planting);
             await expectText(rows.nth(index).locator('td'),
-                [planting.name, planting.plantName, monthAndDay(day), String(daysUntil(day)), ''],
+                // the first cell is the checkbox
+                ['', planting.name, planting.plantName, monthAndDay(day), String(daysUntil(day)), ''],
                 `${planting.name}, ${tab}`);
         }
     }
@@ -67,6 +96,145 @@ export function createPlanningPageDriver(page) {
         /** Opens the planting from its row in the tab shown. */
         async openPlanting({ name }) {
             await rows.filter({ hasText: name }).getByRole('button', { name: `Open ${name}`, exact: true }).click();
+        },
+
+        /** On `tab`, ticks each planting, and the count keeps up. */
+        async select(tab, plantings) {
+            await showTab(tab);
+            for (const { name } of plantings) {
+                await checkbox(name).check();
+                await expectChecked(checkbox(name), true, `ticking ${name}`);
+            }
+            await expectVisible(main.getByText(new RegExp(`^\\s*${plantings.length} of \\d+ selected\\s*$`)), `ticking them, ${tab}`);
+        },
+
+        /** On `tab`, ticks these plantings, all it lists, with Select all. */
+        async selectAll(tab, plantings) {
+            const what = `Select all, ${tab}`;
+
+            await showTab(tab);
+            await main.getByRole('button', { name: 'Select all', exact: true }).click();
+            for (const { name } of plantings) {
+                await expectChecked(checkbox(name), true, what);
+            }
+            await countsSelected(plantings.length, plantings.length, what);
+        },
+
+        /** On `tab`, which lists these plantings and no others, none is ticked. */
+        async selectsNone(tab, plantings) {
+            const what = `nothing ticked, ${tab}`;
+
+            await showTab(tab);
+            await countsSelected(0, plantings.length, what);
+            for (const { name } of plantings) {
+                await expectChecked(checkbox(name), false, what);
+            }
+            await expectDisabled(main.getByRole('button', { name: 'Bulk action', exact: true }), what);
+        },
+
+        async openBulkAction() {
+            await main.getByRole('button', { name: 'Bulk action', exact: true }).click();
+            await expectVisible(dialog.getByText('Bulk Action', { exact: true }), 'opening the bulk action dialog');
+        },
+
+        /** Offers the actions named, and disables the rest, each with its reason. */
+        async offersBulkActions(names) {
+            const what = 'the bulk actions offered';
+
+            for (const name of BULK_ACTIONS) {
+                if (names.includes(name)) {
+                    await expectEnabled(button(name), what);
+                } else {
+                    await expectDisabled(button(name), what);
+                    await expectVisible(dialog.getByText(new RegExp(`^${name}: \\d+ of \\d+ `)), what);
+                }
+            }
+        },
+
+        /** Types each planting's `number` sown, and returns the day shown. */
+        async enterStart(plantings) {
+            await button('Start').click();
+            for (const { name, number } of plantings) {
+                await numberOf('Number Sown', name).fill(String(number));
+            }
+            const day = await dayIn('Date sown');
+            await review();
+            return day;
+        },
+
+        /** Chooses the plot, types a `number` for each planting given, and returns the day shown. */
+        async enterPlant(plotName, plantings) {
+            await button('Plant').click();
+            await chooseOption(page, dialog.getByRole('combobox', { name: 'Select Plot' }), plotName);
+            for (const { name, number } of plantings) {
+                await numberOf('Number Planted', name).fill(String(number));
+            }
+            const day = await dayIn('Date planted');
+            await review();
+            return day;
+        },
+
+        async enterRetire() {
+            await button('Retire').click();
+            await review();
+        },
+
+        async enterComment(text) {
+            await button('Comment').click();
+            await dialog.getByRole('textbox', { name: 'Comment', exact: true }).fill(text);
+            await review();
+        },
+
+        /** The review names the action and its data, and lists each planting, with its number if it takes one. */
+        async reviewShows({ action, plantings, comment }) {
+            const what = `the review of a bulk ${action}`;
+            const [{ plotName, sowDate, transplantDate }] = plantings;
+            const data = {
+                Start: () => [shownInDateField(sowDate)],
+                Plant: () => [plotName, shownInDateField(transplantDate)],
+                Retire: () => [],
+                Comment: () => [comment],
+            }[action]();
+            const numbers = { Start: 'numberSown', Plant: 'numberTransplanted' }[action];
+
+            await expectVisible(dialog.getByText(titled({ action, plantings }), { exact: true }), what);
+            await expectText(dialog.locator('dd'), data, what);
+            for (const planting of plantings) {
+                await expectText(dialog.locator('tbody tr').filter({ hasText: planting.name }).locator('td'),
+                    [planting.name, planting.plantName, ...(numbers ? [String(planting[numbers])] : [])], what);
+            }
+        },
+
+        async backKeepsNumbersSown(plantings) {
+            await button('Back').click();
+            for (const { name, numberSown } of plantings) {
+                await expectValue(numberOf('Number Sown', name), String(numberSown), 'going back from the review');
+            }
+        },
+
+        review,
+
+        async confirmBulkAction({ action, plantings }) {
+            const what = `confirming a bulk ${action}`;
+
+            await button('Confirm').click();
+            await expectHidden(dialog, what);
+            await messageSays(page, `${plantings.length} ${plantings.length === 1 ? 'planting' : 'plantings'} ${DONE[action]}`, what);
+        },
+
+        async bulkActionIsRefusedFor({ action, plantings }, { name, status }) {
+            const what = `confirming a bulk ${action} that ${name}, ${status}, can't take`;
+            const refusal = dialog.locator('.fr-alert');
+
+            await button('Confirm').click();
+            await expectText(refusal, /^\s*Nothing was saved\. /, what);
+            await expectText(refusal, new RegExp(`"${name}" is ${status}`), what);
+            await expectVisible(dialog.getByText(titled({ action, plantings }), { exact: true }), what);
+        },
+
+        async cancelBulkAction() {
+            await button('Cancel').click();
+            await expectHidden(dialog, 'cancelling the bulk action');
         },
     };
 }

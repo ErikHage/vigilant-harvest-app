@@ -38,6 +38,22 @@ async function performPlantingAction(actorToken, plantingId, action, actionData)
     return response.data;
 }
 
+// One action on several plantings: all of them, or none. `plantings` are
+// `{ plantingId }`, each with its own number when the action needs one
+async function performBulkPlantingAction(actorToken, action, actionData, plantings) {
+    const response = await axios.post(`${vigilantHarvestServiceUrl.v0}/plantings/bulk-actions`,
+        {
+            actionType: action,
+            ...actionData,
+            plantings,
+        }, {
+            headers: {
+                'x-feral-auth-token': actorToken,
+            },
+        });
+    return response.data;
+}
+
 async function fetchPlantingsByYear(actorToken, plantingYear) {
     const response = await axios.get(`${vigilantHarvestServiceUrl.v0}/plantings`, {
         params: {
@@ -63,6 +79,7 @@ export default {
     updatePlanting: withServiceErrorHandling(updatePlanting),
     createPlanting: withServiceErrorHandling(createPlanting),
     performPlantingAction: withServiceErrorHandling(performPlantingAction),
+    performBulkPlantingAction: withServiceErrorHandling(performBulkPlantingAction),
     fetchPlantingsByYear: withServiceErrorHandling(fetchPlantingsByYear),
     fetchPlantingById: withServiceErrorHandling(fetchPlantingById),
 };

@@ -42,6 +42,14 @@ describe('plantingsApi', () => {
             body: { actionType: 'RETIRE' },
         },
         {
+            name: 'performBulkPlantingAction, with the action, its data and the plantings in one body',
+            call: () => plantingsApi.performBulkPlantingAction('a-token', 'START', { sowDate: '2026-03-04' },
+                [{ plantingId: 'planting-1', numberSown: 6 }]),
+            verb: 'post',
+            url: `${serviceUrl}/plantings/bulk-actions`,
+            body: { actionType: 'START', sowDate: '2026-03-04', plantings: [{ plantingId: 'planting-1', numberSown: 6 }] },
+        },
+        {
             name: 'fetchPlantingsByYear',
             call: () => plantingsApi.fetchPlantingsByYear('a-token', 2026),
             verb: 'get',

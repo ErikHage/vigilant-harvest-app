@@ -73,6 +73,13 @@ export function createGarden(world, driver) {
             await driver.createPlanting(world.plantingNamed(params.planting));
         },
 
+        /** The `planting` the test named, which is started, is retired behind the app's back. */
+        async retirePlanting(...args) {
+            const params = parseDslArgs(args, { planting: planting() });
+
+            await driver.retirePlanting(world.updatePlanting(params.planting, { status: 'RETIRED' }));
+        },
+
         /**
          * There is a journal entry called `entry`, in the `year` the test named,
          * dated `on` a day, `YYYY-MM-DD`, in 2026: the service keeps entries as

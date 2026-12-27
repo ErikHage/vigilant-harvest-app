@@ -2,9 +2,11 @@ import { flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
 import { FrChip } from '@feral-auth/vue-components';
 import PlanningPage from '@/components/views/dashboard/planning/PlanningPage.vue';
+import BulkPlantingActionDialog from '@/components/planning/BulkPlantingActionDialog.vue';
 import PlanningTable from '@/components/planning/PlanningTable.vue';
-import { usePlanningStore } from '@/store';
+import { usePlanningStore, usePlantingsStore, usePlotsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
+import { buttonLabelled } from '../../../../../helpers/fields';
 import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const toStart = [{ plantingId: 'planting-1', plantingName: 'Sungold', plantName: 'Sungold tomato', plannedActionDay: 95, daysUntilAction: -5 }];
@@ -29,7 +31,7 @@ async function mountPage({ plantingYear = 2026, today = '2026-04-10', state = {}
     const store = usePlanningStore(pinia);
     const wrapper = mountWithPlugins(PlanningPage, { global: { plugins: [pinia] } });
     await flushPromises();
-    return { wrapper, store };
+    return { wrapper, store, plantingsStore: usePlantingsStore(pinia), plotsStore: usePlotsStore(pinia) };
 }
 
 const chips = wrapper => wrapper.findAllComponents(FrChip).map(chip => [chip.text(), chip.props('color')]);
@@ -110,6 +112,91 @@ describe('PlanningPage', () => {
 
         expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(1);
         expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toPlant, year: 2026, actionDayTitle: 'Planting Day' });
+    });
+
+    describe('selecting plantings', () => {
+        const [sungold, beans] = [...toStart, { ...toPlant[0], plantingId: 'planting-3' }];
+        const two = { planningDetails: planningDetails({ toStart: { plantings: [sungold, beans] } }) };
+        const dialog = wrapper => wrapper.findComponent(BulkPlantingActionDialog);
+        const selected = wrapper => dialog(wrapper).props('plantings').map(planting => planting.plantingId);
+        const select = (wrapper, ids) => wrapper.findComponent(PlanningTable).setValue(ids, 'selectedIds');
+
+        it('starts with none, and gives the bulk action those ticked, with the plots', async () => {
+            const { wrapper, plotsStore } = await mountPage({ state: two });
+            expect(plotsStore.fetchPlots).toHaveBeenCalled();
+            expect(selected(wrapper)).toEqual([]);
+            expect(wrapper.text()).toContain('0 of 2 selected');
+
+            await select(wrapper, ['planting-3']);
+
+            expect(selected(wrapper)).toEqual(['planting-3']);
+            expect(wrapper.text()).toContain('1 of 2 selected');
+        });
+
+        it('selects all, then none', async () => {
+            const { wrapper } = await mountPage({ state: two });
+
+            await buttonLabelled(wrapper, 'Select all').trigger('click');
+            expect(selected(wrapper)).toEqual(['planting-1', 'planting-3']);
+
+            await buttonLabelled(wrapper, 'Deselect all').trigger('click');
+            expect(selected(wrapper)).toEqual([]);
+        });
+
+        it('forgets the selection on the other tab, and on coming back', async () => {
+            const { wrapper } = await mountPage({ state: two });
+            await select(wrapper, ['planting-1']);
+
+            await wrapper.findAll('[role="tab"]')[1].trigger('click');
+            await flushPromises();
+            expect(selected(wrapper)).toEqual([]);
+            await wrapper.findAll('[role="tab"]')[0].trigger('click');
+            await flushPromises();
+
+            expect(selected(wrapper)).toEqual([]);
+            expect(wrapper.text()).toContain('0 of 2 selected');
+        });
+
+        it('performs the action, then clears the selection and loads the plan again', async () => {
+            const { wrapper, store, plantingsStore } = await mountPage({ state: two });
+            await select(wrapper, ['planting-1']);
+            const args = ['START', { sowDate: '2026-04-10', comment: null }, [{ plantingId: 'planting-1', numberSown: 6 }]];
+
+            await dialog(wrapper).props('onSubmit')(...args);
+            await flushPromises();
+
+            expect(plantingsStore.performBulkPlantingAction).toHaveBeenCalledWith(...args);
+            expect(selected(wrapper)).toEqual([]);
+            expect(store.fetchPlanningDetailsByYear).toHaveBeenCalledTimes(2);
+        });
+
+        // A refusal says the plan is out of date. It's loaded again once the
+        // dialog is left, so the dialog keeps what it shows until then
+        it('keeps the selection when the action fails, and loads the plan again on Cancel', async () => {
+            const { wrapper, store, plantingsStore } = await mountPage({ state: two });
+            await select(wrapper, ['planting-1']);
+            const err = new Error('refused');
+            plantingsStore.performBulkPlantingAction.mockRejectedValue(err);
+
+            await expect(dialog(wrapper).props('onSubmit')('RETIRE', {}, [])).rejects.toBe(err);
+            await flushPromises();
+            expect(selected(wrapper)).toEqual(['planting-1']);
+            expect(store.fetchPlanningDetailsByYear).toHaveBeenCalledTimes(1);
+
+            dialog(wrapper).vm.$emit('cancel');
+            dialog(wrapper).vm.$emit('cancel'); // a later one, with nothing failed since
+            expect(store.fetchPlanningDetailsByYear).toHaveBeenCalledTimes(2);
+        });
+
+        it('drops a planting that has left the plan', async () => {
+            const { wrapper, store } = await mountPage({ state: two });
+            await select(wrapper, ['planting-1', 'planting-3']);
+
+            store.planningDetails = planningDetails();
+            await flushPromises();
+
+            expect(selected(wrapper)).toEqual(['planting-1']);
+        });
     });
 
     it("shows the planning store's load error", async () => {

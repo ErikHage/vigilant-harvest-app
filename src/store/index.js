@@ -13,6 +13,7 @@ import activityLogApi from "@/api/activity-log-api";
 import harvestTypesApi from "@/api/harvest-types-api";
 
 import harvestUtils from "@/utils/harvest-utils";
+import { bulkActionDone } from "@/utils/bulk-actions";
 import { loadFailure, notify, notifyFailure } from "./notifications";
 
 import { currentToken, signOnClient } from "@/utils/sign-on";
@@ -522,6 +523,17 @@ export const usePlantingsStore = defineStore('plantings', {
                     actionData);
             } catch (err) {
                 notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error performing planting action ' + action));
+                throw err;
+            }
+        },
+        // One action on several plantings, all or none. The service answers with
+        // no plantings, so the page that asked loads what it shows again
+        async performBulkPlantingAction(action, actionData, plantings) {
+            try {
+                await plantingsApi.performBulkPlantingAction(await currentToken(), action, actionData, plantings);
+                notify('success', bulkActionDone(action, plantings.length));
+            } catch (err) {
+                notifyFailure(err, harvestUtils.upsertErrorMessage(err, 'error performing bulk action ' + action));
                 throw err;
             }
         },

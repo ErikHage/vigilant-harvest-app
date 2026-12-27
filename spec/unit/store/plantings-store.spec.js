@@ -216,4 +216,29 @@ describe('usePlantingsStore', () => {
             expect(store.plantingsById['planting-1']).toEqual(early);
         });
     });
+
+    describe('performBulkPlantingAction', () => {
+        const plantings = [{ plantingId: 'planting-1' }, { plantingId: 'planting-2' }];
+
+        it('performs the action on them all, and says how many', async () => {
+            plantingsApi.performBulkPlantingAction.mockResolvedValue('');
+
+            await store.performBulkPlantingAction('RETIRE', { comment: null }, plantings);
+
+            expect(plantingsApi.performBulkPlantingAction)
+                .toHaveBeenCalledWith('a-token', 'RETIRE', { comment: null }, plantings);
+            expect(messages()).toEqual([{ color: 'success', text: '2 plantings retired' }]);
+        });
+
+        // The dialog that called it stays open, and says why
+        it('says so in a toast, logs, and rejects, when it fails', async () => {
+            const err = httpError(500);
+            plantingsApi.performBulkPlantingAction.mockRejectedValue(err);
+
+            await expect(store.performBulkPlantingAction('RETIRE', { comment: null }, plantings)).rejects.toBe(err);
+
+            expect(messages()).toEqual([{ color: 'error', text: 'error performing bulk action RETIRE' }]);
+            expect(consoleError).toHaveBeenCalledWith(err);
+        });
+    });
 });

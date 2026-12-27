@@ -280,6 +280,8 @@ export function createWorld(page) {
     // Schedule items: not deleted on their own, but with their schedule
     const scheduleItemsByAlias = new Map();
     const plantingsByAlias = new Map();
+    // The planning page's bulk action: the plantings ticked, and what it will do to them
+    let bulkAction = null;
     // Journal and activity-log entries: not deleted on their own, but with their year
     const entriesByAlias = new Map();
     // Names typed for a plant but never saved, so nothing to delete
@@ -659,6 +661,47 @@ export function createWorld(page) {
             const comment = `A note from the UI suite, ${suffix()}.`;
             plantingsByAlias.get(alias).comments.push(comment);
             return comment;
+        },
+
+        /** Remembers the plantings ticked for a bulk action, by alias. */
+        selectForBulkAction(aliases) {
+            aliases.forEach(alias => known(plantingsByAlias, alias, 'planting', 'garden.hasPlanting'));
+            bulkAction = { aliases, changes: {} };
+        },
+
+        /** The plantings ticked, by alias. */
+        selectedForBulkAction: () => bulkAction.aliases,
+
+        /**
+         * Remembers what the bulk action will do, once confirmed, to the
+         * plantings ticked: `changes` has each one's, by alias. With
+         * `commented`, it has a made-up comment too.
+         */
+        planBulkAction({ action, changes = {}, commented = false }) {
+            Object.assign(bulkAction, {
+                action, changes, comment: commented ? `A note from the UI suite, ${suffix()}.` : null,
+            });
+        },
+
+        /** The bulk action as planned: its name, its comment, and each planting as it will be. */
+        plannedBulkAction() {
+            const { action, aliases, changes, comment } = bulkAction;
+            return {
+                action,
+                comment,
+                plantings: aliases.map(alias => ({ ...copyOf(plantingsByAlias.get(alias)), ...changes[alias] })),
+            };
+        },
+
+        /** Remembers the planned bulk action as done. */
+        bulkActionIsDone() {
+            const { aliases, changes, comment } = bulkAction;
+            for (const alias of aliases) {
+                Object.assign(plantingsByAlias.get(alias), changes[alias]);
+                if (comment !== null) {
+                    plantingsByAlias.get(alias).comments.push(comment);
+                }
+            }
         },
 
         /**

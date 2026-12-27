@@ -38,6 +38,13 @@ export function createPlantingDetailsPage(world, driver) {
             await driver.showsPlanting(world.plantingNamed(params.planting));
         },
 
+        /** The Details tab names the `planting`'s plant. */
+        async checkNamesThePlant(...args) {
+            const params = parseDslArgs(args, { planting: planting() });
+
+            await driver.showsThePlantsIdInPlaceOfItsName(world.plantingNamed(params.planting));
+        },
+
         /** The page offers these `actions`, by their buttons' names, in order. */
         async checkOffersActions(...args) {
             const params = parseDslArgs(args, { actions: actions() });

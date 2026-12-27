@@ -86,6 +86,11 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
             await expectValue(dateField(main, 'Date planted'), shownDay(planting.transplantDate), what);
         },
 
+        /** Select Plant shows an id, not the plant's name (backlog A32). */
+        async showsThePlantsIdInPlaceOfItsName({ name }) {
+            await expectText(chosenIn(main, 'Select Plant'), /^\s*[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\s*$/, `the plant of ${name}`);
+        },
+
         /** The actions offered, by their buttons' names, in order. */
         async offersActions(names) {
             const buttons = actionsCard.getByRole('button').filter({ hasNotText: /^Update$/ });

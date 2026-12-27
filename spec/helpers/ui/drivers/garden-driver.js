@@ -137,6 +137,15 @@ export function createGardenDriver() {
             expectThat(answered(reply, status.created), 'the service to create it (201)', describe(reply), what);
         },
 
+        /** Retires the planting, found by its name. */
+        async retirePlanting({ name }) {
+            const reply = await asGardener(async token => {
+                const { plantingId } = findIn(await listPlantings(token), each => each.name === name, `the planting ${name}`);
+                return performPlantingAction(token, plantingId, 'RETIRE', { comment: null });
+            });
+            expectThat(answered(reply, status.ok), 'the service to retire it (200)', describe(reply), `retiring ${name}`);
+        },
+
         /**
          * Creates `planting`; if its status is STARTED or PLANTED, starts it
          * too, sown on its sow date, and if PLANTED plants it out, in no plot.

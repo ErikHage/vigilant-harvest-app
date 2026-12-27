@@ -155,6 +155,12 @@ export const actions = () => optional().multiple({ separator: ', ' });
 /** A split of a planting: its alias, then `count`, the seedlings it takes. Repeats. */
 export const splitInto = () => group({ split: required(), count: count() }).identifiedBy('split');
 
+/** A planting in a bulk action: its alias, then `number`, how many were sown or planted. Repeats. */
+export const numbered = () => group({ planting: required(), number: count() }).identifiedBy('planting');
+
+/** One of the planning page's lists, by its tab. */
+export const planTab = () => required().allowedValues('To Start', 'To Plant');
+
 /** A moment, as ISO 8601 with its offset: `2026-07-01T23:30:00-04:00`. */
 export const time = () => required();
 

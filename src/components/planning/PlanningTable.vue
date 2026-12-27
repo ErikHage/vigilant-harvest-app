@@ -2,6 +2,7 @@
   <fr-table>
     <thead>
     <tr>
+      <th></th>
       <!-- TODO add target planting date override, planned sow?, planned transplant? -->
       <th>Planting Name</th>
       <th>Plant Name</th>
@@ -13,6 +14,13 @@
 
     <tbody>
     <tr v-for="item in items" :key="item.plantingId">
+      <td>
+        <fr-checkbox
+            :model-value="selectedIds"
+            :value="item.plantingId"
+            :aria-label="`Select ${item.plantingName}`"
+            @update:model-value="$emit('update:selectedIds', $event)"/>
+      </td>
       <td>{{ item.plantingName }}</td>
       <td>{{ item.plantName }}</td>
       <td>
@@ -32,11 +40,11 @@
 </template>
 
 <script>
-import { FrIconBtn, FrTable, FrText } from '@feral-auth/vue-components';
+import { FrCheckbox, FrIconBtn, FrTable, FrText } from '@feral-auth/vue-components';
 import { dayOfYearIn, daysFromToday } from '@/utils/dates';
 
 export default {
-  components: { FrIconBtn, FrTable, FrText },
+  components: { FrCheckbox, FrIconBtn, FrTable, FrText },
 
   props: {
     items: {
@@ -51,7 +59,15 @@ export default {
       type: String,
       default: 'Action Day',
     },
+    // the ids of the plantings ticked
+    selectedIds: {
+      type: Array,
+      default: () => [],
+    },
   },
+
+  emits: ['update:selectedIds'],
+
   methods: {
     formatActionDate(item) {
       if (!item.plannedActionDay) return '—';

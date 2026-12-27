@@ -13,18 +13,27 @@
         <!-- v-if: only the chosen tab's table is mounted -->
         <fr-tabs v-model="activeTab" :options="tabs" grow>
           <template #default="{ tab }">
-            <planning-table
-                v-if="tab === 'planning'"
-                :items="planningDetails.toStart.plantings"
-                :year="plantingYear"
-                action-day-title="Sowing Day"
-            />
-            <planning-table
-                v-else
-                :items="planningDetails.toPlant.plantings"
-                :year="plantingYear"
-                action-day-title="Planting Day"
-            />
+            <fr-stack>
+              <fr-inline align="center" wrap>
+                <fr-btn size="small" variant="tonal" :disabled="shownPlantings.length === 0" @click="toggleSelectAll">
+                  {{ allSelected ? 'Deselect all' : 'Select all' }}
+                </fr-btn>
+                <fr-text variant="body2" muted>
+                  {{ selectedPlantings.length }} of {{ shownPlantings.length }} selected
+                </fr-text>
+                <bulk-planting-action-dialog
+                    :plantings="selectedPlantings"
+                    :plots="plots"
+                    :on-submit="performBulkAction"
+                    @cancel="reloadAfterFailure"/>
+              </fr-inline>
+              <planning-table
+                  v-model:selected-ids="selectedIds"
+                  :items="shownPlantings"
+                  :year="plantingYear"
+                  :action-day-title="tab === 'planning' ? 'Sowing Day' : 'Planting Day'"
+              />
+            </fr-stack>
           </template>
         </fr-tabs>
       </fr-stack>
@@ -34,10 +43,11 @@
 
 <script>
 import {mapActions, mapState} from "pinia";
-import {useCommonStore, usePlanningStore} from "@/store";
+import {useCommonStore, usePlanningStore, usePlantingsStore, usePlotsStore} from "@/store";
 
 import LoadErrors from "@/components/utils/LoadErrors.vue";
-import { FrCard, FrChip, FrInline, FrPage, FrStack, FrTabs } from "@feral-auth/vue-components";
+import { FrBtn, FrCard, FrChip, FrInline, FrPage, FrStack, FrTabs, FrText } from "@feral-auth/vue-components";
+import BulkPlantingActionDialog from "@/components/planning/BulkPlantingActionDialog.vue";
 import PlanningTable from "@/components/planning/PlanningTable.vue";
 import dayjs from "dayjs";
 import { dayOfYearIn, daysFromToday } from "@/utils/dates";
@@ -46,12 +56,15 @@ export default {
   name: "PlanningPage",
 
   components: {
+    BulkPlantingActionDialog,
+    FrBtn,
     FrCard,
     FrChip,
     FrInline,
     FrPage,
     FrStack,
     FrTabs,
+    FrText,
     LoadErrors,
     PlanningTable
   },
@@ -66,6 +79,10 @@ export default {
       // the user's own day, as the plan was asked for it; the service's
       // currentDay is today's number in this year, so not today in another
       today: dayjs(),
+      // the plantings ticked in the tab shown
+      selectedIds: [],
+      // a bulk action failed, so the plan shown may be out of date
+      bulkActionFailed: false,
     };
   },
 
@@ -78,10 +95,30 @@ export default {
       planningDetails: 'planningDetails',
     }),
 
+    ...mapState(usePlotsStore, {
+      plots: 'plots',
+    }),
+
     loadErrors() {
       return [
         usePlanningStore().planningDetailsLoadError,
+        usePlotsStore().plotsLoadError,
       ];
+    },
+
+    shownPlantings() {
+      const { toStart, toPlant } = this.planningDetails;
+      return (this.activeTab === 'planning' ? toStart : toPlant).plantings;
+    },
+
+    // of those ticked, the ones still listed: a planting may leave the plan
+    // when it's loaded again
+    selectedPlantings() {
+      return this.shownPlantings.filter(planting => this.selectedIds.includes(planting.plantingId));
+    },
+
+    allSelected() {
+      return this.shownPlantings.length > 0 && this.selectedPlantings.length === this.shownPlantings.length;
     },
 
     dayDifference() {
@@ -126,6 +163,37 @@ export default {
       'fetchPlanningDetailsByYear',
     ]),
 
+    ...mapActions(usePlantingsStore, [
+      'performBulkPlantingAction',
+    ]),
+
+    ...mapActions(usePlotsStore, [
+      'fetchPlots',
+    ]),
+
+    toggleSelectAll() {
+      this.selectedIds = this.allSelected ? [] : this.shownPlantings.map(planting => planting.plantingId);
+    },
+
+    // Rejects when it fails, so the dialog stays open and says why
+    async performBulkAction(action, actionData, plantings) {
+      this.bulkActionFailed = true;
+      await this.performBulkPlantingAction(action, actionData, plantings);
+      this.bulkActionFailed = false;
+      this.selectedIds = [];
+      await this.fetchPlanningDetailsByYear(this.plantingYear);
+    },
+
+    // A refusal means a planting changed elsewhere, and no answer may mean
+    // this one was saved. The plan is loaded again once the dialog is left,
+    // not under it
+    async reloadAfterFailure() {
+      if (this.bulkActionFailed) {
+        this.bulkActionFailed = false;
+        await this.fetchPlanningDetailsByYear(this.plantingYear);
+      }
+    },
+
     formatDayOfYear(dayOfYear) {
       if (!dayOfYear) return '—';
 
@@ -133,8 +201,16 @@ export default {
     },
   },
 
+  watch: {
+    // so that no action takes in a planting that isn't on show
+    activeTab() {
+      this.selectedIds = [];
+    },
+  },
+
   mounted() {
     this.fetchPlanningDetailsByYear(this.plantingYear);
+    this.fetchPlots();
   }
 }
 </script>
