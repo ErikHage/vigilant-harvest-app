@@ -1,7 +1,7 @@
 import plantingUtils from '@/utils/plantings';
 
 describe('plantingUtils', () => {
-    it('names the six planting actions', () => {
+    it('names the seven planting actions', () => {
         expect(plantingUtils.plantingActions).toEqual({
             start: 'START',
             split: 'SPLIT',
@@ -9,6 +9,7 @@ describe('plantingUtils', () => {
             retire: 'RETIRE',
             comment: 'COMMENT',
             delete: 'DELETE',
+            reschedule: 'RESCHEDULE',
         });
     });
 

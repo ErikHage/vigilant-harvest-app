@@ -21,6 +21,7 @@ const bulkActions = [
         done: 'started',
     },
     { type: plantingActions.plant, label: 'Plant', from: [created, started], done: 'planted' },
+    { type: plantingActions.reschedule, label: 'Reschedule', from: [created, started], done: 'rescheduled' },
     {
         type: plantingActions.retire,
         label: 'Retire',
@@ -66,6 +67,14 @@ export function isPlantingNumber(value) {
 export function needsNumber(type, planting) {
     return type === plantingActions.start
         || (type === plantingActions.plant && !isPlantingNumber(planting.numberSown));
+}
+
+// The service takes a shift of up to a year
+const MAX_SHIFT_WEEKS = 52;
+
+/** Weeks a planting can be moved by, earlier or later. */
+export function isShiftWeeks(value) {
+    return isWholeNumber(value, 1) && Number(value) <= MAX_SHIFT_WEEKS;
 }
 
 /** What was done, for the toast: "3 plantings started". */

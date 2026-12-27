@@ -5,6 +5,8 @@ const plantingActions = {
     retire: 'RETIRE',
     comment: 'COMMENT',
     delete: 'DELETE',
+    // only for several at once: for one, its edit form does the same
+    reschedule: 'RESCHEDULE',
 };
 
 const plantingStatuses = {

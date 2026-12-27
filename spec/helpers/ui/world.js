@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 
 import { gardener } from './setup/config';
 import { createDrivers } from './drivers/drivers';
+import { daysAfter } from './drivers/days';
 import { FIXTURE_PREFIX, FIXTURE_YEARS } from './support/residue';
 import { asGardener, endSignInsIn } from './support/sessions';
 import { status } from './support/status-codes';
@@ -677,17 +678,36 @@ export function createWorld(page) {
          * plantings ticked: `changes` has each one's, by alias. With
          * `commented`, it has a made-up comment too.
          */
-        planBulkAction({ action, changes = {}, commented = false }) {
+        planBulkAction({ action, changes = {}, commented = false, move = null }) {
             Object.assign(bulkAction, {
-                action, changes, comment: commented ? `A note from the UI suite, ${suffix()}.` : null,
+                action, move, changes, comment: commented ? `A note from the UI suite, ${suffix()}.` : null,
+            });
+        },
+
+        /**
+         * Remembers a Reschedule, once confirmed, of the plantings ticked: to
+         * a `day`, YYYY-MM-DD, or by `weeks`, `Later` or `Earlier`. Each has
+         * a line in its history with both dates.
+         */
+        planReschedule(move) {
+            const weeks = move.direction === 'Earlier' ? -move.weeks : move.weeks;
+            this.planBulkAction({
+                action: 'Reschedule',
+                move,
+                changes: Object.fromEntries(bulkAction.aliases.map(alias => {
+                    const { targetPlantingDate: from, comments } = plantingsByAlias.get(alias);
+                    const targetPlantingDate = move.day ?? daysAfter(from, 7 * weeks);
+                    return [alias, { targetPlantingDate, comments: [...comments, `Rescheduled from ${from} to ${targetPlantingDate}`] }];
+                })),
             });
         },
 
         /** The bulk action as planned: its name, its comment, and each planting as it will be. */
         plannedBulkAction() {
-            const { action, aliases, changes, comment } = bulkAction;
+            const { action, aliases, changes, comment, move } = bulkAction;
             return {
                 action,
+                move,
                 comment,
                 plantings: aliases.map(alias => ({ ...copyOf(plantingsByAlias.get(alias)), ...changes[alias] })),
             };

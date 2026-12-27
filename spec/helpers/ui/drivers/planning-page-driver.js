@@ -2,14 +2,15 @@ import {
     expectChecked, expectDisabled, expectEnabled, expectHidden, expectText, expectValue, expectVisible,
 } from './assertions';
 import { createThroughDialog } from './add-planting-dialog';
+import { pickDay } from './date-field';
 import { daysAfter, daysBetween, dayOfShown, monthAndDay, shownInDateField, todayInNewYork } from './days';
 import { messageSays } from './messages';
 import { createRoutedPageDriver } from './routed-page-driver';
 import { chooseOption } from './select';
 
 // The page counts from the browser's today, in New York
-const BULK_ACTIONS = ['Start', 'Plant', 'Retire', 'Comment'];
-const DONE = { Start: 'started', Plant: 'planted', Retire: 'retired', Comment: 'commented on' };
+const BULK_ACTIONS = ['Start', 'Plant', 'Reschedule', 'Retire', 'Comment'];
+const DONE = { Start: 'started', Plant: 'planted', Reschedule: 'rescheduled', Retire: 'retired', Comment: 'commented on' };
 
 const daysUntil = day => daysBetween(todayInNewYork(), day);
 
@@ -50,13 +51,18 @@ export function createPlanningPageDriver(page) {
         await main.getByRole('tab', { name: tab }).click();
         await expectText(rows, plantings.map(({ name }) => new RegExp(name)), `the plantings ${tab}`);
         for (const [index, planting] of plantings.entries()) {
-            const day = actionDayOf(planting);
-            await expectText(rows.nth(index).locator('td'),
-                // the first cell is the checkbox
-                ['', planting.name, planting.plantName, ...stageOf(planting), monthAndDay(day), String(daysUntil(day)), ''],
-                `${planting.name}, ${tab}`);
+            await rowShows(rows.nth(index), tab, planting, actionDayOf(planting), stageOf(planting));
         }
     }
+
+    async function rowShows(row, tab, { name, plantName }, day, stage) {
+        // the first cell is the checkbox
+        await expectText(row.locator('td'),
+            ['', name, plantName, ...stage, monthAndDay(day), String(daysUntil(day)), ''], `${name}, ${tab}`);
+    }
+
+    const sowingDay = ({ targetPlantingDate, leadTimeWeeks }) => daysAfter(targetPlantingDate, -7 * leadTimeWeeks);
+    const startedStage = ({ numberSown }) => [`Started, ${numberSown} sown`];
 
     return {
         ...createRoutedPageDriver(page, {
@@ -88,14 +94,24 @@ export function createPlanningPageDriver(page) {
          * before its target planting date, as the world has them.
          */
         async listsToStart(plantings) {
-            await listsIn('To Start', plantings,
-                ({ targetPlantingDate, leadTimeWeeks }) => daysAfter(targetPlantingDate, -7 * leadTimeWeeks));
+            await listsIn('To Start', plantings, sowingDay);
         },
 
         /** To Plant lists these started plantings, in order: each with how many were sown, planted out on its target planting date. */
         async listsToPlant(plantings) {
-            await listsIn('To Plant', plantings, ({ targetPlantingDate }) => targetPlantingDate,
-                ({ numberSown }) => [`Started, ${numberSown} sown`]);
+            await listsIn('To Plant', plantings, ({ targetPlantingDate }) => targetPlantingDate, startedStage);
+        },
+
+        /** To Start lists this planting, in any place. */
+        async plansToStart(planting) {
+            await showTab('To Start');
+            await rowShows(rows.filter({ hasText: planting.name }), 'To Start', planting, sowingDay(planting), []);
+        },
+
+        /** To Plant lists this started planting, in any place. */
+        async plansToPlant(planting) {
+            await showTab('To Plant');
+            await rowShows(rows.filter({ hasText: planting.name }), 'To Plant', planting, planting.targetPlantingDate, startedStage(planting));
         },
 
         /** On `tab`, whose label counts them, all of these plantings are due later: the test's years are far ahead. */
@@ -220,6 +236,22 @@ export function createPlanningPageDriver(page) {
             return day;
         },
 
+        /** Picks `day`, YYYY-MM-DD, as the day they're all planted. */
+        async enterRescheduleTo(day) {
+            await button('Reschedule').click();
+            await pickDay(page, dialog.getByRole('textbox', { name: 'New planting day', exact: true }), day, 'rescheduling to a day');
+            await review();
+        },
+
+        /** Moves each by a number of weeks, `Later` or `Earlier`. */
+        async enterShift(weeks, direction) {
+            await button('Reschedule').click();
+            await button('By weeks').click();
+            await dialog.getByRole('spinbutton', { name: 'Weeks', exact: true }).fill(String(weeks));
+            await button(direction).click();
+            await review();
+        },
+
         async enterRetire() {
             await button('Retire').click();
             await review();
@@ -232,12 +264,13 @@ export function createPlanningPageDriver(page) {
         },
 
         /** The review names the action and its data, and lists each planting, with its number if it takes one. */
-        async reviewShows({ action, plantings, comment }) {
+        async reviewShows({ action, plantings, comment, move }) {
             const what = `the review of a bulk ${action}`;
             const [{ plotName, sowDate, transplantDate }] = plantings;
             const data = {
                 Start: () => [shownInDateField(sowDate)],
                 Plant: () => [plotName, shownInDateField(transplantDate)],
+                Reschedule: () => [move.day ? shownInDateField(move.day) : `${move.weeks} weeks ${move.direction.toLowerCase()}`],
                 Retire: () => [],
                 Comment: () => [comment],
             }[action]();
@@ -276,6 +309,17 @@ export function createPlanningPageDriver(page) {
             await expectText(refusal, /^\s*Nothing was saved\. /, what);
             await expectText(refusal, new RegExp(`"${name}" is ${status}`), what);
             await expectVisible(dialog.getByText(titled({ action, plantings }), { exact: true }), what);
+        },
+
+        /** Confirming is refused, as the planting named would be due outside its year. */
+        async rescheduleIsRefusedFor({ plantings }, { name, plantingYear }) {
+            const what = `confirming a reschedule that takes ${name} out of ${plantingYear}`;
+            const refusal = dialog.locator('.fr-alert');
+
+            await button('Confirm').click();
+            await expectText(refusal, /^\s*Nothing was saved\. /, what);
+            await expectText(refusal, new RegExp(`"${name}" would be due on [\\d-]+, outside its year, ${plantingYear}`), what);
+            await expectVisible(dialog.getByText(titled({ action: 'Reschedule', plantings }), { exact: true }), what);
         },
 
         async cancelBulkAction() {

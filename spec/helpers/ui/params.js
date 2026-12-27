@@ -149,6 +149,12 @@ export const status = () => required().allowedValues('CREATED', 'STARTED', 'PLAN
 /** A count of seeds or seedlings, a whole number. */
 export const count = () => required().asInteger();
 
+/** A day of the plan's year, MM-DD. */
+export const dayInYear = () => required();
+
+/** Which way plantings are moved, by its button's name. */
+export const direction = () => required().allowedValues('Later', 'Earlier');
+
 /** The planting actions offered, by their buttons' names, comma-separated, in order. */
 export const actions = () => optional().multiple({ separator: ', ' });
 

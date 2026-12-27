@@ -103,7 +103,7 @@ test.describe('Bulk actions on the planning page', () => {
     test('starts plantings, each with its own number', async ({ planningPage, plantingsPage, plantingDetailsPage }) => {
         await planningPage.selectAllPlantings('tab: To Start', 'planting: early, late');
         await planningPage.openBulkAction();
-        await planningPage.checkBulkActionOffers('actions: Start, Plant, Comment');
+        await planningPage.checkBulkActionOffers('actions: Start, Plant, Reschedule, Comment');
         await planningPage.enterStart('planting: early', 'number: 9', 'planting: late', 'number: 24');
         await planningPage.checkReviewShowsBulkAction();
         await planningPage.checkBackKeepsTheNumbersSown();
@@ -122,7 +122,7 @@ test.describe('Bulk actions on the planning page', () => {
     test('plants out all that were sown', async ({ planningPage, plantingsPage, plantingDetailsPage }) => {
         await planningPage.selectPlantings('tab: To Plant', 'planting: tray, pot');
         await planningPage.openBulkAction();
-        await planningPage.checkBulkActionOffers('actions: Plant, Retire, Comment');
+        await planningPage.checkBulkActionOffers('actions: Plant, Reschedule, Retire, Comment');
         await planningPage.enterPlant('plot: bed');
         await planningPage.checkReviewShowsBulkAction();
         await planningPage.confirmBulkAction();
@@ -171,6 +171,46 @@ test.describe('Bulk actions on the planning page', () => {
         await planningPage.enterRetire();
 
         await planningPage.checkReviewShowsBulkAction();
+    });
+
+    // The sowing day moves with the planting day
+    test('reschedules plantings to a day', async ({ planningPage, plantingDetailsPage }) => {
+        await planningPage.selectAllPlantings('tab: To Start', 'planting: early, late');
+        await planningPage.openBulkAction();
+        await planningPage.enterRescheduleTo('day: 05-20');
+        await planningPage.checkReviewShowsBulkAction();
+        await planningPage.confirmBulkAction();
+
+        await planningPage.checkNoneSelected('tab: To Start', 'planting: early, late');
+        await planningPage.checkPlansToStart('planting: early');
+        await planningPage.checkPlansToStart('planting: late');
+        await planningPage.openPlanting('planting: early');
+        await plantingDetailsPage.checkHistoryShows('planting: early');
+    });
+
+    test('moves plantings by weeks, later and earlier', async ({ planningPage }) => {
+        await planningPage.selectPlantings('tab: To Plant', 'planting: tray');
+        await planningPage.openBulkAction();
+        await planningPage.enterShift('weeks: 2', 'direction: Later');
+        await planningPage.checkReviewShowsBulkAction();
+        await planningPage.confirmBulkAction();
+        await planningPage.checkListsToPlant('planting: pot, tray');
+
+        await planningPage.selectAllPlantings('tab: To Plant', 'planting: pot, tray');
+        await planningPage.openBulkAction();
+        await planningPage.enterShift('weeks: 3', 'direction: Earlier');
+        await planningPage.confirmBulkAction();
+        await planningPage.checkListsToPlant('planting: pot, tray');
+    });
+
+    test('moves nothing out of the plan\'s year', async ({ planningPage }) => {
+        await planningPage.selectPlantings('tab: To Plant', 'planting: tray');
+        await planningPage.openBulkAction();
+        await planningPage.enterShift('weeks: 40', 'direction: Later');
+        await planningPage.checkRescheduleIsRefusedFor('planting: tray');
+        await planningPage.cancelBulkAction();
+
+        await planningPage.checkPlansToPlant('planting: tray');
     });
 
     test('retires plantings', async ({ planningPage }) => {

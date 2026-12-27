@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import { FrSegmentedControl, FrSelect } from '@feral-auth/vue-components';
+import { FrDateField, FrSegmentedControl, FrSelect } from '@feral-auth/vue-components';
 import { apiError, noAnswer, serviceErrorBody } from '../../../helpers/http-errors';
 import { mountWithPlugins } from '../../../helpers/mount';
 import { buttonLabelled, inputLabelled } from '../../../helpers/fields';
@@ -16,11 +16,12 @@ const sungold = { plantingId: 'planting-3', plantingName: 'Sungold', plantName: 
 const plots = () => [{ plotId: 'plot-2', friendlyName: 'south bed' }, { plotId: 'plot-1', friendlyName: 'North bed' }];
 
 const DATE = 'bulk-action-date';
+const TARGET = 'bulk-action-target-date';
 
 function mountDialog({ now = '2026-05-10T22:15:00', ...props } = {}) {
     vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
     return mountWithPlugins(BulkPlantingActionDialog, {
-        props: { plantings: [beans, peas], plots: plots(), onSubmit: vi.fn(), ...props },
+        props: { plantings: [beans, peas], plots: plots(), year: 2027, plantingDay: '2027-05-15', onSubmit: vi.fn(), ...props },
         attachTo: document.body,
     });
 }
@@ -65,7 +66,7 @@ describe('BulkPlantingActionDialog', () => {
         const dialog = await open(wrapper);
 
         const offered = wrapper.findComponent(FrSegmentedControl).props('options');
-        expect(offered.filter(action => !action.disabled).map(action => action.label)).toEqual(['Plant', 'Comment']);
+        expect(offered.filter(action => !action.disabled).map(action => action.label)).toEqual(['Plant', 'Reschedule', 'Comment']);
         expect(dialog.findAll('.action-reason').map(reason => reason.text())).toEqual([
             'Start: 1 of 2 has already been started',
             "Retire: 1 of 2 hasn't been started",
@@ -137,6 +138,63 @@ describe('BulkPlantingActionDialog', () => {
             'PLANT',
             { transplantDate: '2026-05-10', plotId: 'plot-1', comment: null },
             [{ plantingId: 'planting-3' }, { plantingId: 'planting-1', numberTransplanted: 30 }]);
+    });
+
+    // the year's planting day opens the calendar in the plan's year, not today's
+    it('reschedules to a day of the plan\'s year, its planting day until one is picked', async () => {
+        const wrapper = mountDialog({ plantings: [beans, sungold] });
+        const dialog = await openFor(wrapper, 'Reschedule');
+        expect(dayShown(dialog, TARGET)).toBe('May 15, 2027');
+        const field = wrapper.findAllComponents(FrDateField).find(found => found.props('id') === TARGET);
+        expect([field.props('min'), field.props('max')]).toEqual(['2027-01-01', '2027-12-31']);
+
+        await pickDay(dialog, TARGET, '2027-05-22');
+        await press(dialog, 'Next');
+
+        const review = dialogTitled('Reschedule 2 plantings?');
+        expect(shared(review)).toEqual([['New planting day', 'May 22, 2027']]);
+        expect(tableHeaders(review)).toEqual(['Planting', 'Plant']);
+        await press(review, 'Confirm');
+        expect(wrapper.props('onSubmit')).toHaveBeenCalledExactlyOnceWith(
+            'RESCHEDULE',
+            { targetPlantingDate: '2027-05-22', comment: null },
+            [{ plantingId: 'planting-1' }, { plantingId: 'planting-3' }]);
+    });
+
+    it.each([
+        ['Later', '2', 2, '2 weeks later'],
+        ['Earlier', '1', -1, '1 week earlier'],
+    ])('shifts plantings %s by %s', async (direction, typed, shiftWeeks, says) => {
+        const wrapper = mountDialog();
+        const dialog = await openFor(wrapper, 'Reschedule');
+        await press(dialog, 'By weeks');
+        expect(dialog.find(`[id="${TARGET}"]`).exists()).toBe(false);
+        await press(dialog, direction);
+        await inputLabelled(dialog, 'Weeks').setValue(typed);
+        await dialog.find('textarea').setValue('Cold spring');
+        await press(dialog, 'Next');
+
+        expect(shared(dialog)).toEqual([['Move', says], ['Comment', 'Cold spring']]);
+        await press(dialog, 'Confirm');
+        expect(wrapper.props('onSubmit')).toHaveBeenCalledWith(
+            'RESCHEDULE',
+            { shiftWeeks, comment: 'Cold spring' },
+            [{ plantingId: 'planting-1' }, { plantingId: 'planting-2' }]);
+    });
+
+    it.each([['', false], ['0', false], ['1.5', false], ['53', false], ['52', true]])(
+        'shifts by whole weeks, up to a year: "%s" is one of them: %s', async (typed, ok) => {
+            const dialog = await openFor(mountDialog(), 'Reschedule');
+            await press(dialog, 'By weeks');
+            await inputLabelled(dialog, 'Weeks').setValue(typed);
+
+            expect(canGoOn(dialog)).toBe(ok);
+        });
+
+    it('needs a day picked, when the year has no planting day', async () => {
+        const dialog = await openFor(mountDialog({ plantingDay: null }), 'Reschedule');
+
+        expect(canGoOn(dialog)).toBe(false);
     });
 
     it('retires with only a comment to give, and no numbers', async () => {

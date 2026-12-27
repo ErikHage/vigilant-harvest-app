@@ -1,6 +1,6 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
-import { actions, numbered, planTab, plant, planting, plantings, plot, year } from '../params';
+import { actions, count, dayInYear, direction, numbered, planTab, plant, planting, plantings, plot, year } from '../params';
 import { routedPageSteps, shellComponents } from './routed-page';
 
 /**
@@ -44,6 +44,20 @@ export function createPlanningPage(world, driver) {
             const params = parseDslArgs(args, { planting: plantings() });
 
             await driver.listsToPlant(params.planting.map(alias => world.plantingNamed(alias)));
+        },
+
+        /** To Start lists the `planting`, among any others, with its sowing day and the days until it. */
+        async checkPlansToStart(...args) {
+            const params = parseDslArgs(args, { planting: planting() });
+
+            await driver.plansToStart(world.plantingNamed(params.planting));
+        },
+
+        /** To Plant lists the `planting`, among any others, with its planting day and the days until it. */
+        async checkPlansToPlant(...args) {
+            const params = parseDslArgs(args, { planting: planting() });
+
+            await driver.plansToPlant(world.plantingNamed(params.planting));
         },
 
         /** `tab` counts the `planting`s, by alias, comma-separated, and lists them all as due later. */
@@ -160,6 +174,31 @@ export function createPlanningPage(world, driver) {
                     numberTransplanted: typed[alias] ?? world.plantingNamed(alias).numberSown,
                 }])),
             });
+        },
+
+        /** Enters a Reschedule to `day`, MM-DD in the plan's year, in its planting day's month, and goes on to the review. */
+        async enterRescheduleTo(...args) {
+            const params = parseDslArgs(args, { day: dayInYear() });
+
+            const [{ plantingYear }] = world.selectedForBulkAction().map(alias => world.plantingNamed(alias));
+            const day = `${plantingYear}-${params.day}`;
+            world.planReschedule({ day });
+            await driver.enterRescheduleTo(day);
+        },
+
+        /** Enters a Reschedule by `weeks`, 2 or more, `Later` or `Earlier`, and goes on to the review. */
+        async enterShift(...args) {
+            const params = parseDslArgs(args, { weeks: count(), direction: direction() });
+
+            world.planReschedule(params);
+            await driver.enterShift(params.weeks, params.direction);
+        },
+
+        /** As checkBulkActionIsRefusedFor, for a `planting` that would leave its year. */
+        async checkRescheduleIsRefusedFor(...args) {
+            const params = parseDslArgs(args, { planting: planting() });
+
+            await driver.rescheduleIsRefusedFor(world.plannedBulkAction(), world.plantingNamed(params.planting));
         },
 
         /** Enters a Retire, with no comment, and goes on to the review. No parameters. */

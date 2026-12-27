@@ -8,9 +8,11 @@ const started = { plantingId: 'planting-2', currentStatus: 'STARTED', numberSown
 const disabled = plantings => bulkActionsFor(plantings).filter(action => action.disabled).map(action => action.reason);
 
 describe('bulk actions', () => {
-    it('are Start, Plant, Retire and Comment', () => {
+    it('are Start, Plant, Reschedule, Retire and Comment', () => {
         expect(bulkActionsFor([created]).map(({ type, label }) => [type, label]))
-            .toEqual([['START', 'Start'], ['PLANT', 'Plant'], ['RETIRE', 'Retire'], ['COMMENT', 'Comment']]);
+            .toEqual([
+                ['START', 'Start'], ['PLANT', 'Plant'], ['RESCHEDULE', 'Reschedule'], ['RETIRE', 'Retire'], ['COMMENT', 'Comment'],
+            ]);
     });
 
     it('are offered only when every planting can take them, saying how many can\'t', () => {
@@ -27,7 +29,7 @@ describe('bulk actions', () => {
     });
 
     it('take a number for each planting to start or plant', () => {
-        expect(['START', 'PLANT', 'RETIRE', 'COMMENT'].map(takesNumbers)).toEqual([true, true, false, false]);
+        expect(['START', 'PLANT', 'RESCHEDULE', 'RETIRE', 'COMMENT'].map(takesNumbers)).toEqual([true, true, false, false, false]);
     });
 
     it.each([
@@ -52,6 +54,7 @@ describe('bulk actions', () => {
         expect(bulkActionDone('PLANT', 1)).toBe('1 planting planted');
         expect(bulkActionDone('RETIRE', 2)).toBe('2 plantings retired');
         expect(bulkActionDone('COMMENT', 2)).toBe('2 plantings commented on');
+        expect(bulkActionDone('RESCHEDULE', 2)).toBe('2 plantings rescheduled');
     });
 
     it.each([[null, true], [502, true], [504, true], [400, false], [500, false], [503, false]])(

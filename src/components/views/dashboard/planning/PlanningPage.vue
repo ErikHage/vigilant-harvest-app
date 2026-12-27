@@ -32,6 +32,8 @@
                 <bulk-planting-action-dialog
                     :plantings="selectedPlantings"
                     :plots="plots"
+                    :year="plantingYear"
+                    :planting-day="plantingDay"
                     :on-submit="performBulkAction"
                     @cancel="reloadAfterFailure"/>
               </fr-inline>
@@ -70,7 +72,7 @@ import AddPlantingDialog from "@/components/plantings/AddPlantingDialog.vue";
 import BulkPlantingActionDialog from "@/components/planning/BulkPlantingActionDialog.vue";
 import PlanningTable from "@/components/planning/PlanningTable.vue";
 import dayjs from "dayjs";
-import { dayOfYearIn, daysFromToday } from "@/utils/dates";
+import { dayOfYearIn, daysFromToday, toLocalDate } from "@/utils/dates";
 import { matchesAny } from "@/utils/filtering";
 import { isOverdue } from "@/utils/planning";
 
@@ -164,6 +166,12 @@ export default {
 
     allSelected() {
       return this.shownPlantings.length > 0 && this.selectedPlantings.length === this.shownPlantings.length;
+    },
+
+    // the year's own, YYYY-MM-DD, for a planting with none
+    plantingDay() {
+      const { targetPlantingDay } = this.planningDetails;
+      return targetPlantingDay ? toLocalDate(dayOfYearIn(this.plantingYear, targetPlantingDay)) : null;
     },
 
     dayDifference() {

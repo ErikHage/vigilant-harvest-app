@@ -23,6 +23,7 @@
     <fr-stack v-if="!reviewing">
       <fr-segmented-control
           v-model="form.action"
+          class="action-choice"
           :options="actions"
           option-label="label"
           option-value="type"
@@ -40,6 +41,27 @@
             label="Select Plot"
             clearable/>
         <fr-date-field v-if="dateLabel" v-model="day" id="bulk-action-date" :label="dateLabel"/>
+
+        <template v-if="isReschedule">
+          <fr-segmented-control v-model="form.moveBy" :options="movesBy" label="Move"/>
+          <!-- the service keeps a planting within its year -->
+          <fr-date-field
+              v-if="form.moveBy === 'day'"
+              v-model="targetDay"
+              id="bulk-action-target-date"
+              label="New planting day"
+              :min="`${year}-01-01`"
+              :max="`${year}-12-31`"/>
+          <template v-else>
+            <fr-inline align="end" wrap>
+              <fr-text-field v-model.number="form.weeks" type="number" min="1" max="52" label="Weeks"/>
+              <fr-segmented-control v-model="form.direction" :options="directions" label="Direction"/>
+            </fr-inline>
+            <fr-text variant="body2" muted>
+              Each planting moves from its own planting day, or from the year's if it has none.
+            </fr-text>
+          </template>
+        </template>
 
         <template v-if="asksForNumbers">
           <fr-inline v-if="plantingsToNumber.length > 1" align="center">
@@ -112,7 +134,9 @@ import {
 
 import plantingUtils from '@/utils/plantings';
 import sorting from '@/utils/sorting';
-import { bulkActionsFor, isPlantingNumber, mayHaveSaved, needsNumber, takesNumbers } from '@/utils/bulk-actions';
+import {
+  bulkActionsFor, isPlantingNumber, isShiftWeeks, mayHaveSaved, needsNumber, takesNumbers,
+} from '@/utils/bulk-actions';
 import { toLocalDate } from '@/utils/dates';
 import { hasText, isChosen } from '@/utils/form-rules';
 import { saveFailureMessage } from '@/utils/save-failures';
@@ -127,6 +151,11 @@ const emptyForm = () => ({
   plotId: null,
   numbers: {},
   numberForAll: null,
+  // for a Reschedule: to one day, or by weeks
+  moveBy: 'day',
+  targetDay: null,
+  weeks: null,
+  direction: 'later',
   comment: null,
 });
 
@@ -158,6 +187,16 @@ export default {
       type: Array,
       required: true,
     },
+    // the plan's
+    year: {
+      type: Number,
+      required: true,
+    },
+    // when the year is planted out, YYYY-MM-DD
+    plantingDay: {
+      type: String,
+      default: null,
+    },
     // given the action, the data they share, and each planting with its number
     onSubmit: {
       type: Function,
@@ -176,6 +215,8 @@ export default {
       // the plantings as they were when it opened
       acting: [],
       form: emptyForm(),
+      movesBy: [{ label: 'To a day', value: 'day' }, { label: 'By weeks', value: 'weeks' }],
+      directions: [{ label: 'Later', value: 'later' }, { label: 'Earlier', value: 'earlier' }],
     };
   },
 
@@ -200,6 +241,10 @@ export default {
       return this.form.action === plantingActions.plant;
     },
 
+    isReschedule() {
+      return this.form.action === plantingActions.reschedule;
+    },
+
     isComment() {
       return this.form.action === plantingActions.comment;
     },
@@ -218,6 +263,29 @@ export default {
           this.form.day = day;
         }
       },
+    },
+
+    targetDay: {
+      get() {
+        return this.form.targetDay;
+      },
+      set(day) {
+        if (day) {
+          this.form.targetDay = day;
+        }
+      },
+    },
+
+    movesEnough() {
+      return this.form.moveBy === 'day' ? isChosen(this.form.targetDay) : isShiftWeeks(this.form.weeks);
+    },
+
+    // the move, as the review shows it
+    move() {
+      const { moveBy, targetDay, weeks, direction } = this.form;
+      return moveBy === 'day'
+          ? { name: 'New planting day', value: dayjs(targetDay).format('MMM D, YYYY') }
+          : { name: 'Move', value: `${weeks} ${weeks === 1 ? 'week' : 'weeks'} ${direction}` };
     },
 
     sortedPlots() {
@@ -250,6 +318,7 @@ export default {
     canContinue() {
       return Boolean(this.chosen) && !this.chosen.disabled
           && this.plantingsToNumber.every(planting => isPlantingNumber(this.form.numbers[planting.plantingId]))
+          && (!this.isReschedule || this.movesEnough)
           && (!this.isPlant || isChosen(this.form.plotId))
           && (!this.isComment || hasText(this.form.comment));
     },
@@ -259,6 +328,7 @@ export default {
       return [
         ...(this.isPlant ? [{ name: 'Plot', value: this.plots.find(plot => plot.plotId === this.form.plotId)?.friendlyName }] : []),
         ...(this.dateLabel ? [{ name: this.dateLabel, value: dayjs(this.form.day).format('MMM D, YYYY') }] : []),
+        ...(this.isReschedule ? [this.move] : []),
         ...(hasText(this.form.comment) ? [{ name: 'Comment', value: this.form.comment }] : []),
       ];
     },
@@ -288,6 +358,10 @@ export default {
           return { sowDate: this.form.day, comment };
         case plantingActions.plant:
           return { transplantDate: this.form.day, plotId: this.form.plotId, comment };
+        case plantingActions.reschedule:
+          return this.form.moveBy === 'day'
+              ? { targetPlantingDate: this.form.targetDay, comment }
+              : { shiftWeeks: this.form.direction === 'later' ? this.form.weeks : -this.form.weeks, comment };
         default:
           return { comment };
       }
@@ -349,7 +423,7 @@ export default {
     show(open) {
       if (open) {
         this.acting = [...this.plantings];
-        this.form = emptyForm();
+        this.form = { ...emptyForm(), targetDay: this.plantingDay };
         this.reviewing = false;
         this.saveError = '';
       }
@@ -373,5 +447,18 @@ export default {
 
 .multiline {
   white-space: pre-line;
+}
+
+/* on a phone the actions take two rows: in one, the last was cut off */
+@media (max-width: 600px) {
+  .action-choice :deep(.v-btn-group) {
+    flex-wrap: wrap;
+    height: auto;
+  }
+
+  .action-choice :deep(.v-btn) {
+    flex: 1 1 auto;
+    min-height: 36px;
+  }
 }
 </style>

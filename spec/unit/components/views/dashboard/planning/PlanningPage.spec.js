@@ -137,6 +137,13 @@ describe('PlanningPage', () => {
             expect(wrapper.text()).toContain('1 of 2 selected');
         });
 
+        // the plan counts days; a reschedule needs the day itself
+        it('gives the bulk action the year, and its planting day as a date', async () => {
+            const { wrapper } = await mountPage({ plantingYear: 2028 });
+
+            expect(dialog(wrapper).props()).toMatchObject({ year: 2028, plantingDay: '2028-05-16' });
+        });
+
         it('selects all, then none', async () => {
             const { wrapper } = await mountPage({ state: two });
 
