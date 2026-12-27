@@ -6,7 +6,7 @@ import { dayShown, pickDay } from '../../../helpers/date-fields';
 import { aSaveInFlight, isOpen, openAction, press } from '../../../helpers/action-dialogs';
 import PlantPlantingActionDialog from '@/components/plantings/PlantPlantingActionDialog.vue';
 
-const planting = { plantingId: 'planting-1', name: 'Early beans' };
+const planting = { plantingId: 'planting-1', name: 'Early beans', numberSown: 24 };
 const plots = () => [
     { plotId: 'plot-2', friendlyName: 'south bed' },
     { plotId: 'plot-1', friendlyName: 'North bed' },
@@ -39,15 +39,37 @@ describe('PlantPlantingActionDialog', () => {
         vi.useRealTimers();
     });
 
-    it('offers the plots by name, ignoring case, and starts on today with none chosen', async () => {
+    it('offers the plots by name, ignoring case, and starts on today with none chosen, and all that were sown', async () => {
         const wrapper = mountDialog();
         const dialog = await open(wrapper);
 
         expect(plotSelect(wrapper).props('options').map(plot => plot.friendlyName)).toEqual(['North bed', 'south bed']);
         expect(plotSelect(wrapper).props('modelValue')).toBeNull();
-        expect(inputLabelled(dialog, 'Number Transplanted').element.value).toBe('0');
+        expect(inputLabelled(dialog, 'Number Transplanted').element.value).toBe('24');
         expect(shownDate(dialog)).toBe('May 10, 2026');
     });
+
+    // Never started, or recorded with 0 before the service refused it
+    it.each([undefined, null, 0])('starts with no number when %s were sown, so no Confirm', async numberSown => {
+        const wrapper = mountDialog({ planting: { ...planting, numberSown } });
+
+        const dialog = await openWithAPlot(wrapper);
+
+        expect(inputLabelled(dialog, 'Number Transplanted').element.value).toBe('');
+        expect(buttonLabelled(dialog, 'Confirm').attributes('disabled')).toBeDefined();
+    });
+
+    // A planting always has a number once it is planted, and 0 is none: the
+    // service refuses it
+    it.each([['0', true], ['-1', true], ['1.5', true], ['', true], ['1', false]])(
+        'given "%s", withholds Confirm: %s', async (typed, withheld) => {
+            const wrapper = mountDialog();
+            const dialog = await openWithAPlot(wrapper);
+
+            await inputLabelled(dialog, 'Number Transplanted').setValue(typed);
+
+            expect(buttonLabelled(dialog, 'Confirm').attributes('disabled') !== undefined).toBe(withheld);
+        });
 
     // It sorts the plots it was given, in place: the plots store's list (B21).
     // The dialog's contents render only once it opens, and the sort with them
@@ -130,7 +152,7 @@ describe('PlantPlantingActionDialog', () => {
 
         dialog = await open(wrapper);
 
-        expect(inputLabelled(dialog, 'Number Transplanted').element.value).toBe('0');
+        expect(inputLabelled(dialog, 'Number Transplanted').element.value).toBe('24');
     });
 
     it('waits for the plant, open', async () => {

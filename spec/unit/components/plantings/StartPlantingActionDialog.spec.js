@@ -1,6 +1,6 @@
 import { httpError } from '../../../helpers/http-errors';
 import { mountWithPlugins } from '../../../helpers/mount';
-import { inputLabelled } from '../../../helpers/fields';
+import { buttonLabelled, inputLabelled } from '../../../helpers/fields';
 import { dayShown, pickDay } from '../../../helpers/date-fields';
 import { aSaveInFlight, isOpen, openAction, press } from '../../../helpers/action-dialogs';
 import StartPlantingActionDialog from '@/components/plantings/StartPlantingActionDialog.vue';
@@ -18,6 +18,13 @@ function mountDialog({ now = '2026-03-15T10:00:00', ...props } = {}) {
 
 const open = wrapper => openAction(wrapper, 'Start', 'Start Planting');
 
+// Opened, with a number sown, which Confirm needs
+async function openWithANumber(wrapper) {
+    const dialog = await open(wrapper);
+    await inputLabelled(dialog, 'Number Sown').setValue('6');
+    return dialog;
+}
+
 // The date, as the dialog's field shows it
 const shownDate = dialog => dayShown(dialog, 'start-sow-date');
 
@@ -29,12 +36,25 @@ describe('StartPlantingActionDialog', () => {
         vi.useRealTimers();
     });
 
-    it('starts on today, none sown, and no comment', async () => {
+    it('starts on today, with no number yet, so no Confirm', async () => {
         const dialog = await open(mountDialog());
 
         expect(shownDate(dialog)).toBe('Mar 15, 2026');
-        expect(inputLabelled(dialog, 'Number Sown').element.value).toBe('0');
+        expect(inputLabelled(dialog, 'Number Sown').element.value).toBe('');
+        expect(buttonLabelled(dialog, 'Confirm').attributes('disabled')).toBeDefined();
     });
+
+    // A planting always has a number once it is started, and 0 is none: the
+    // service refuses it
+    it.each([['0', true], ['-1', true], ['1.5', true], ['', true], ['1', false]])(
+        'given "%s", withholds Confirm: %s', async (typed, withheld) => {
+            const wrapper = mountDialog();
+            const dialog = await open(wrapper);
+
+            await inputLabelled(dialog, 'Number Sown').setValue(typed);
+
+            expect(buttonLabelled(dialog, 'Confirm').attributes('disabled') !== undefined).toBe(withheld);
+        });
 
     it('submits a START action with the number sown, the date and the comment, and closes', async () => {
         const wrapper = mountDialog();
@@ -77,7 +97,7 @@ describe('StartPlantingActionDialog', () => {
     it('sends a New York evening as that day', async () => {
         const wrapper = mountDialog({ now: '2026-11-07T21:30:00' });
 
-        await press(await open(wrapper), 'Confirm');
+        await press(await openWithANumber(wrapper), 'Confirm');
 
         expect(wrapper.props('onSubmit').mock.calls[0][1].sowDate).toBe('2026-11-07');
     });
@@ -100,13 +120,13 @@ describe('StartPlantingActionDialog', () => {
 
         dialog = await open(wrapper);
 
-        expect(inputLabelled(dialog, 'Number Sown').element.value).toBe('0');
+        expect(inputLabelled(dialog, 'Number Sown').element.value).toBe('');
     });
 
     it('waits for the start, open', async () => {
         const wrapper = mountDialog({ onSubmit: aSaveInFlight() });
 
-        await press(await open(wrapper), 'Confirm');
+        await press(await openWithANumber(wrapper), 'Confirm');
 
         expect(wrapper.props('onSubmit')).toHaveBeenCalled();
         expect(isOpen()).toBe(true);
@@ -115,7 +135,7 @@ describe('StartPlantingActionDialog', () => {
     it('stays open, and says so, when the start fails', async () => {
         const wrapper = mountDialog({ onSubmit: vi.fn().mockRejectedValue(httpError(500)) });
 
-        await press(await open(wrapper), 'Confirm');
+        await press(await openWithANumber(wrapper), 'Confirm');
 
         expect(isOpen()).toBe(true);
         expect(document.body.textContent).toContain("Couldn't save. Try again.");

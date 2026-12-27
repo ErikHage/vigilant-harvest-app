@@ -20,7 +20,7 @@
           option-value="plotId"
           label="Select Plot"
           clearable/>
-      <fr-text-field v-model.number="form.numberTransplanted" type="number" label="Number Transplanted"/>
+      <fr-text-field v-model.number="form.numberTransplanted" type="number" min="1" label="Number Transplanted"/>
       <fr-date-field v-model="transplantDay" id="plant-transplant-date" label="Date planted"/>
       <fr-textarea v-model="form.comment" label="Comment (optional)" rows="4"/>
     </fr-stack>
@@ -35,14 +35,15 @@ import plantingUtils from '../../utils/plantings';
 import sorting from "@/utils/sorting";
 
 import { fromLocalDate, toLocalDate } from '@/utils/dates';
-import { isChosen } from '@/utils/form-rules';
+import { isChosen, isWholeNumber } from '@/utils/form-rules';
 
 const { plantingActions } = plantingUtils;
 
-// planted today: the day it's opened, not the day the page was
-const emptyForm = () => ({
+// planted today: the day it's opened, not the day the page was. All that were
+// sown, unless fewer are typed; a recorded 0 is no number
+const emptyForm = planting => ({
   transplantDate: new Date(),
-  numberTransplanted: 0,
+  numberTransplanted: planting?.numberSown || null,
   plotId: null,
   comment: null,
 });
@@ -79,14 +80,15 @@ export default {
     return {
       saveError: '',
       show: false,
-      form: emptyForm(),
+      form: emptyForm(this.planting),
     };
   },
 
   computed: {
-    // a plot: the garden lists only plantings that have one
+    // a plot: the garden lists only plantings that have one. And a number,
+    // which a planting always has once it's planted
     canConfirm() {
-      return isChosen(this.form.plotId);
+      return isChosen(this.form.plotId) && isWholeNumber(this.form.numberTransplanted, 1);
     },
 
     // the field's day, which is the form's date
@@ -138,7 +140,7 @@ export default {
     // each open starts afresh, so a cancelled entry is gone
     show(open) {
       if (open) {
-        this.form = emptyForm();
+        this.form = emptyForm(this.planting);
       }
     },
   },

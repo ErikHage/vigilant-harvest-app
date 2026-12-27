@@ -86,6 +86,24 @@ export function createPlantingDetailsPage(world, driver) {
             plantOut(params.planting, { plotName: null, count: params.count, transplantDate });
         },
 
+        /** The Start dialog opens with no number, and offers Confirm only once there's one of at least 1. No parameters. */
+        async checkStartNeedsANumber(...args) {
+            parseDslArgs(args, {});
+
+            await driver.withholdsStartWithNoNumber();
+        },
+
+        /** Plants the `planting` in the `plot` the test named, leaving the number as the dialog has it: all that were sown. */
+        async plantAllThatWereSown(...args) {
+            const params = parseDslArgs(args, { planting: planting(), plot: plot() });
+
+            const { friendlyName } = world.plotNamed(params.plot);
+            const { numberSown } = world.plantingNamed(params.planting);
+            const transplantDate = await driver.openPlantDialog(friendlyName);
+            plantOut(params.planting, { plotName: friendlyName, count: numberSown, transplantDate });
+            await driver.confirm();
+        },
+
         /** The open Plant dialog offers Confirm only once a plot is chosen. No parameters. */
         async checkPlantNeedsAPlot(...args) {
             parseDslArgs(args, {});

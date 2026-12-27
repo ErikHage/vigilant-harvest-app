@@ -1,5 +1,5 @@
 import {
-    expectAttribute, expectCount, expectDisabled, expectHidden, expectText, expectThat, expectUrl, expectValue, expectVisible,
+    expectAttribute, expectCount, expectDisabled, expectEnabled, expectHidden, expectText, expectThat, expectUrl, expectValue, expectVisible,
 } from './assertions';
 import { loadErrorSays, messageSays } from './messages';
 import { openCalendar } from './date-field';
@@ -106,17 +106,31 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
             return day;
         },
 
+        /** The Start dialog opens with an empty number, and withholds Confirm for it and for 0, but not for 1. */
+        async withholdsStartWithNoNumber() {
+            await openAction('Start', 'Start Planting');
+            const number = dialog.getByRole('spinbutton', { name: 'Number Sown' });
+            await expectValue(number, '', 'the Start dialog, as it opens');
+            await expectDisabled(confirm, 'the Start dialog, with no number');
+            await number.fill('0');
+            await expectDisabled(confirm, 'the Start dialog, with 0');
+            await number.fill('1');
+            await expectEnabled(confirm, 'the Start dialog, with 1');
+        },
+
         /**
          * Opens the Plant dialog, chooses the plot called `plotName` if there's
-         * one, and types `numberTransplanted`, without confirming. Returns the
-         * day the dialog shows.
+         * one, and types `numberTransplanted`, if given, without confirming.
+         * Returns the day the dialog shows.
          */
         async openPlantDialog(plotName, numberTransplanted) {
             await openAction('Plant', 'Plant Planting');
             if (plotName !== null) {
                 await chooseOption(page, dialog.getByRole('combobox', { name: 'Select Plot' }), plotName);
             }
-            await dialog.getByRole('spinbutton', { name: 'Number Transplanted' }).fill(String(numberTransplanted));
+            if (numberTransplanted !== undefined) {
+                await dialog.getByRole('spinbutton', { name: 'Number Transplanted' }).fill(String(numberTransplanted));
+            }
             return dayIn(dialog, 'Date planted');
         },
 

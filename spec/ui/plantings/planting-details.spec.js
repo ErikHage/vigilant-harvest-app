@@ -72,6 +72,25 @@ test.describe('A planting\'s details page', () => {
         await plantingsPage.checkPlantingFound('planting: early-remainder');
     });
 
+    // The dialog opened on 0, and planting 0 split all six off (service e7f8ea3)
+    test('plants all that were sown, unless told otherwise', async ({ garden, plantingsPage, plantingDetailsPage }) => {
+        await garden.hasPlot('plot: bed');
+        await garden.hasPlanting('planting: early', 'plant: sungold', 'year: spring', 'status: started');
+        await view(plantingsPage, plantingDetailsPage, 'early');
+
+        await plantingDetailsPage.plantAllThatWereSown('planting: early', 'plot: bed');
+
+        await plantingDetailsPage.checkIsShownFor('planting: early');
+        await plantingDetailsPage.checkShowsPlanting('planting: early');
+    });
+
+    test('starts a planting only with a number', async ({ garden, plantingsPage, plantingDetailsPage }) => {
+        await garden.hasPlanting('planting: early', 'plant: sungold', 'year: spring');
+        await view(plantingsPage, plantingDetailsPage, 'early');
+
+        await plantingDetailsPage.checkStartNeedsANumber();
+    });
+
     test('plants a planting only once a plot is chosen', async ({ garden, plantingsPage, plantingDetailsPage }) => {
         await garden.hasPlanting('planting: early', 'plant: sungold', 'year: spring', 'status: started');
         await view(plantingsPage, plantingDetailsPage, 'early');
