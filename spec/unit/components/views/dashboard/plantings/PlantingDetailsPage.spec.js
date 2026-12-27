@@ -10,7 +10,7 @@ import SplitPlantingActionDialog from '@/components/plantings/SplitPlantingActio
 import PlantPlantingActionDialog from '@/components/plantings/PlantPlantingActionDialog.vue';
 import DeletePlantingActionDialog from '@/components/plantings/DeletePlantingActionDialog.vue';
 import RetirePlantingActionDialog from '@/components/plantings/RetirePlantingActionDialog.vue';
-import { useHarvestsStore, usePlantingsStore } from '@/store';
+import { useHarvestsStore, usePlantingsStore, usePlantsStore, usePlotsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled } from '../../../../../helpers/fields';
 import { aPlanting } from '../../../../../helpers/plantings';
@@ -78,10 +78,15 @@ describe('PlantingDetailsPage', () => {
     });
 
     describe('loading', () => {
-        it('loads the plots, then the planting', async () => {
-            const { store } = await mountPage();
+        // It loaded no plants, so opened from the plan it showed the plant's id
+        // (backlog A32). The planting comes last, to be shown with their names
+        it('loads the plots and the plants, then the planting', async () => {
+            const { store, pinia } = await mountPage();
+            const order = action => vi.mocked(action).mock.invocationCallOrder[0];
 
             expect(store.fetchPlantingById).toHaveBeenCalledWith('planting-1');
+            expect(order(usePlotsStore(pinia).fetchPlots)).toBeLessThan(order(store.fetchPlantingById));
+            expect(order(usePlantsStore(pinia).fetchPlants)).toBeLessThan(order(store.fetchPlantingById));
         });
 
         it('shows the planting: its name, id and status', async () => {
@@ -139,6 +144,7 @@ describe('PlantingDetailsPage', () => {
         it.each([
             ['plantings', 'plantingLoadError', 'error fetching planting by id: planting-1'],
             ['plots', 'plotsLoadError', 'error fetching plots'],
+            ['plants', 'plantsLoadError', 'error fetching plants'],
             ['harvests', 'harvestsLoadError', 'error searching harvests page'],
         ])("shows the %s store's %s", async (store, field, message) => {
             const { wrapper } = await mountPage({ state: { [store]: { [field]: message } } });

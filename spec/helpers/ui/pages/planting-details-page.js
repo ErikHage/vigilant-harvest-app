@@ -42,7 +42,7 @@ export function createPlantingDetailsPage(world, driver) {
         async checkNamesThePlant(...args) {
             const params = parseDslArgs(args, { planting: planting() });
 
-            await driver.showsThePlantsIdInPlaceOfItsName(world.plantingNamed(params.planting));
+            await driver.namesThePlant(world.plantingNamed(params.planting));
         },
 
         /** The page offers these `actions`, by their buttons' names, in order. */

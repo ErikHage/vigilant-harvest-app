@@ -241,6 +241,7 @@ export default {
         usePlantingsStore().plantingLoadError,
         useHarvestsStore().harvestsLoadError,
         usePlotsStore().plotsLoadError,
+        usePlantsStore().plantsLoadError,
       ];
     },
   },
@@ -248,6 +249,10 @@ export default {
   methods: {
     ...mapActions(usePlotsStore, [
       'fetchPlots',
+    ]),
+
+    ...mapActions(usePlantsStore, [
+      'fetchPlants',
     ]),
 
     ...mapActions(useHarvestsStore, [
@@ -265,7 +270,8 @@ export default {
     },
 
     async refreshData() {
-      await this.fetchPlots();
+      // for the names of its plot and plant: whatever led here may have loaded neither
+      await Promise.all([this.fetchPlots(), this.fetchPlants()]);
       await this.fetchPlantingById(this.plantingId);
 
       const planting = this.plantingsById[this.plantingId];

@@ -40,9 +40,8 @@ test.describe('The planning page', () => {
         await plantingDetailsPage.checkIsShownFor('planting: starts');
     });
 
-    // DocumentsCurrentBehavior: the details page doesn't load the plants, so
-    // reached from the plan it shows the plant's id. Should show its name
-    // (backlog A32)
+    // The details page loaded no plants, so reached from the plan, which
+    // doesn't either, it showed the plant's id (backlog A32)
     test('names the plant of a planting opened from the plan', async ({ planningPage, plantingDetailsPage }) => {
         await planningPage.open();
         await planningPage.checkListsToPlant('planting: starts');
