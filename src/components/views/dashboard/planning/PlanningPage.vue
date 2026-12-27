@@ -12,8 +12,16 @@
 
         <!-- v-if: only the chosen tab's table is mounted -->
         <fr-tabs v-model="activeTab" :options="tabs" grow>
+          <template #option="{ option }">
+            <!-- on a phone the count goes under the name, or one tab hides the other -->
+            <span>{{ option.label }} <span class="tab-count">{{ option.count }}</span></span>
+          </template>
           <template #default="{ tab }">
             <fr-stack>
+              <fr-inline align="end" wrap>
+                <fr-text-field v-model="searchText" label="Search..." clearable/>
+                <fr-btn @click="adding = true">Add planting</fr-btn>
+              </fr-inline>
               <fr-inline align="center" wrap>
                 <fr-btn size="small" variant="tonal" :disabled="shownPlantings.length === 0" @click="toggleSelectAll">
                   {{ allSelected ? 'Deselect all' : 'Select all' }}
@@ -27,35 +35,50 @@
                     :on-submit="performBulkAction"
                     @cancel="reloadAfterFailure"/>
               </fr-inline>
+              <fr-text v-if="searchText && shownPlantings.length === 0" muted>
+                No plantings match "{{ searchText }}".
+              </fr-text>
               <planning-table
+                  v-else
                   v-model:selected-ids="selectedIds"
                   :items="shownPlantings"
                   :year="plantingYear"
                   :action-day-title="tab === 'planning' ? 'Sowing Day' : 'Planting Day'"
+                  :show-stage="tab === 'propagation'"
               />
             </fr-stack>
           </template>
         </fr-tabs>
       </fr-stack>
     </fr-card>
+
+    <add-planting-dialog
+        :show="adding"
+        :plants="plants"
+        :on-submit="addPlanting"
+        :on-cancel="() => { adding = false; }"/>
   </fr-page>
 </template>
 
 <script>
 import {mapActions, mapState} from "pinia";
-import {useCommonStore, usePlanningStore, usePlantingsStore, usePlotsStore} from "@/store";
+import {useCommonStore, usePlanningStore, usePlantingsStore, usePlantsStore, usePlotsStore} from "@/store";
 
 import LoadErrors from "@/components/utils/LoadErrors.vue";
-import { FrBtn, FrCard, FrChip, FrInline, FrPage, FrStack, FrTabs, FrText } from "@feral-auth/vue-components";
+import { FrBtn, FrCard, FrChip, FrInline, FrPage, FrStack, FrTabs, FrText, FrTextField } from "@feral-auth/vue-components";
+import AddPlantingDialog from "@/components/plantings/AddPlantingDialog.vue";
 import BulkPlantingActionDialog from "@/components/planning/BulkPlantingActionDialog.vue";
 import PlanningTable from "@/components/planning/PlanningTable.vue";
 import dayjs from "dayjs";
 import { dayOfYearIn, daysFromToday } from "@/utils/dates";
+import { matchesAny } from "@/utils/filtering";
+import { isOverdue } from "@/utils/planning";
 
 export default {
   name: "PlanningPage",
 
   components: {
+    AddPlantingDialog,
     BulkPlantingActionDialog,
     FrBtn,
     FrCard,
@@ -65,6 +88,7 @@ export default {
     FrStack,
     FrTabs,
     FrText,
+    FrTextField,
     LoadErrors,
     PlanningTable
   },
@@ -72,13 +96,12 @@ export default {
   data() {
     return {
       activeTab: 'planning',
-      tabs: [
-        { label: 'To Start', value: 'planning' },
-        { label: 'To Plant', value: 'propagation' },
-      ],
       // the user's own day, as the plan was asked for it; the service's
       // currentDay is today's number in this year, so not today in another
       today: dayjs(),
+      searchText: '',
+      // the Add Planting dialog is open
+      adding: false,
       // the plantings ticked in the tab shown
       selectedIds: [],
       // a bulk action failed, so the plan shown may be out of date
@@ -99,20 +122,42 @@ export default {
       plots: 'plots',
     }),
 
+    ...mapState(usePlantsStore, {
+      plants: 'plants',
+    }),
+
     loadErrors() {
       return [
         usePlanningStore().planningDetailsLoadError,
         usePlotsStore().plotsLoadError,
+        usePlantsStore().plantsLoadError,
       ];
     },
 
-    shownPlantings() {
+    // each with all it lists, whatever the search
+    tabs() {
       const { toStart, toPlant } = this.planningDetails;
-      return (this.activeTab === 'planning' ? toStart : toPlant).plantings;
+      const countOf = ({ plantings }) => {
+        const overdue = plantings.filter(planting => isOverdue(planting, this.plantingYear)).length;
+        return `(${plantings.length}${overdue > 0 ? `, ${overdue} overdue` : ''})`;
+      };
+      return [
+        { label: 'To Start', count: countOf(toStart), value: 'planning' },
+        { label: 'To Plant', count: countOf(toPlant), value: 'propagation' },
+      ];
     },
 
-    // of those ticked, the ones still listed: a planting may leave the plan
-    // when it's loaded again
+    // the tab's plantings that the search matches
+    shownPlantings() {
+      const { toStart, toPlant } = this.planningDetails;
+      const { plantings } = this.activeTab === 'planning' ? toStart : toPlant;
+      return this.searchText
+          ? plantings.filter(({ plantingName, plantName }) => matchesAny(this.searchText, plantingName, plantName))
+          : plantings;
+    },
+
+    // of those ticked, the ones on show: a planting may leave the plan when
+    // it's loaded again, or be hidden by the search, which keeps it ticked
     selectedPlantings() {
       return this.shownPlantings.filter(planting => this.selectedIds.includes(planting.plantingId));
     },
@@ -164,6 +209,7 @@ export default {
     ]),
 
     ...mapActions(usePlantingsStore, [
+      'createPlanting',
       'performBulkPlantingAction',
     ]),
 
@@ -171,8 +217,14 @@ export default {
       'fetchPlots',
     ]),
 
+    ...mapActions(usePlantsStore, [
+      'fetchPlants',
+    ]),
+
     toggleSelectAll() {
-      this.selectedIds = this.allSelected ? [] : this.shownPlantings.map(planting => planting.plantingId);
+      const shown = this.shownPlantings.map(planting => planting.plantingId);
+      const others = this.selectedIds.filter(id => !shown.includes(id));
+      this.selectedIds = this.allSelected ? others : [...others, ...shown];
     },
 
     // Rejects when it fails, so the dialog stays open and says why
@@ -180,7 +232,15 @@ export default {
       this.bulkActionFailed = true;
       await this.performBulkPlantingAction(action, actionData, plantings);
       this.bulkActionFailed = false;
-      this.selectedIds = [];
+      const done = plantings.map(planting => planting.plantingId);
+      this.selectedIds = this.selectedIds.filter(id => !done.includes(id));
+      await this.fetchPlanningDetailsByYear(this.plantingYear);
+    },
+
+    // Rejects when it fails, so the dialog stays open and says why
+    async addPlanting(planting) {
+      await this.createPlanting({ ...planting, plantingYear: this.plantingYear });
+      this.adding = false;
       await this.fetchPlanningDetailsByYear(this.plantingYear);
     },
 
@@ -211,6 +271,15 @@ export default {
   mounted() {
     this.fetchPlanningDetailsByYear(this.plantingYear);
     this.fetchPlots();
+    this.fetchPlants();
   }
 }
 </script>
+
+<style scoped>
+@media (max-width: 600px) {
+  .tab-count {
+    display: block;
+  }
+}
+</style>

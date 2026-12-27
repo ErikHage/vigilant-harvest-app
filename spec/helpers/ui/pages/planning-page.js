@@ -1,6 +1,6 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
-import { actions, numbered, planTab, planting, plantings, plot, year } from '../params';
+import { actions, numbered, planTab, plant, planting, plantings, plot, year } from '../params';
 import { routedPageSteps, shellComponents } from './routed-page';
 
 /**
@@ -44,6 +44,42 @@ export function createPlanningPage(world, driver) {
             const params = parseDslArgs(args, { planting: plantings() });
 
             await driver.listsToPlant(params.planting.map(alias => world.plantingNamed(alias)));
+        },
+
+        /** `tab` counts the `planting`s, by alias, comma-separated, and lists them all as due later. */
+        async checkListsAsLater(...args) {
+            const params = parseDslArgs(args, { tab: planTab(), planting: plantings() });
+
+            await driver.listsAsLater(params.tab, params.planting.map(alias => world.plantingNamed(alias)));
+        },
+
+        /** On `tab`, ticks all that are due later with one box: the `planting`s, by alias, comma-separated. */
+        async selectLaterPlantings(...args) {
+            const params = parseDslArgs(args, { tab: planTab(), planting: plantings() });
+
+            world.selectForBulkAction(params.planting);
+            await driver.selectLater(params.tab, params.planting.map(alias => world.plantingNamed(alias)));
+        },
+
+        /** On `tab`, searching for the `planting`'s name lists it alone. */
+        async checkSearchFinds(...args) {
+            const params = parseDslArgs(args, { tab: planTab(), planting: planting() });
+
+            await driver.findsPlanting(params.tab, world.plantingNamed(params.planting));
+        },
+
+        /** On `tab`, searching for the name of a `planting` that isn't listed there says nothing matches. */
+        async checkSearchFindsNothing(...args) {
+            const params = parseDslArgs(args, { tab: planTab(), planting: planting() });
+
+            await driver.findsNothingFor(params.tab, world.plantingNamed(params.planting).name);
+        },
+
+        /** Adds a new `planting` of the `plant` the test named, through the dialog, to the `year` chosen. */
+        async addPlanting(...args) {
+            const params = parseDslArgs(args, { planting: planting(), plant: plant(), year: year() });
+
+            await driver.addPlanting(world.newPlantingFromDialog(params.planting, params.plant, params.year));
         },
 
         /** Opens the `planting` from its row in the tab shown. */

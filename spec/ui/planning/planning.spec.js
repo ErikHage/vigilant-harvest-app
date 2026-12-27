@@ -30,6 +30,34 @@ test.describe('The planning page', () => {
         await planningPage.checkListsToPlant('planting: starts');
     });
 
+    test('groups the plantings by when they\'re due, and counts them', async ({ planningPage }) => {
+        await planningPage.open();
+        await planningPage.checkIsShown();
+
+        await planningPage.checkListsAsLater('tab: To Start', 'planting: seeds');
+        await planningPage.checkListsAsLater('tab: To Plant', 'planting: starts');
+    });
+
+    test('finds a planting by name', async ({ garden, planningPage }) => {
+        await garden.hasPlanting('planting: more', 'plant: sungold', 'year: spring');
+        await planningPage.open();
+        await planningPage.checkIsShown();
+
+        await planningPage.checkSearchFinds('tab: To Start', 'planting: more');
+        await planningPage.checkSearchFindsNothing('tab: To Start', 'planting: starts');
+    });
+
+    test('adds a planting to the plan', async ({ planningPage, plantingDetailsPage }) => {
+        await planningPage.open();
+        await planningPage.checkIsShown();
+
+        await planningPage.addPlanting('planting: fresh', 'plant: sungold', 'year: spring');
+
+        await planningPage.checkSearchFinds('tab: To Start', 'planting: fresh');
+        await planningPage.openPlanting('planting: fresh');
+        await plantingDetailsPage.checkShowsPlanting('planting: fresh');
+    });
+
     test('opens a planting from the plan', async ({ planningPage, plantingDetailsPage }) => {
         await planningPage.open();
         await planningPage.checkIsShown();
@@ -135,6 +163,14 @@ test.describe('Bulk actions on the planning page', () => {
         await planningPage.checkNoneSelected('tab: To Plant', 'planting: tray, pot');
         await planningPage.openPlanting('planting: pot');
         await plantingDetailsPage.checkHistoryShows('planting: pot');
+    });
+
+    test('ticks all that are due at the same time', async ({ planningPage }) => {
+        await planningPage.selectLaterPlantings('tab: To Plant', 'planting: tray, pot');
+        await planningPage.openBulkAction();
+        await planningPage.enterRetire();
+
+        await planningPage.checkReviewShowsBulkAction();
     });
 
     test('retires plantings', async ({ planningPage }) => {

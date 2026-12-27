@@ -1,5 +1,5 @@
 import { mountWithPlugins } from '../../../helpers/mount';
-import { tableHeaders, tableRows } from '../../../helpers/tables';
+import { tableHeaders, tableRows as everyRow } from '../../../helpers/tables';
 import { FrCheckbox, FrText } from '@feral-auth/vue-components';
 import PlanningTable from '@/components/planning/PlanningTable.vue';
 
@@ -11,6 +11,10 @@ const items = [
     { plantingId: 'planting-1', plantingName: 'Early beans', plantId: 'plant-1', plantName: 'Provider bush bean', plannedActionDay: 60, daysUntilAction: -5 },
     { plantingId: 'planting-2', plantingName: 'Sungold', plantId: 'plant-2', plantName: 'Sungold tomato', plannedActionDay: undefined, daysUntilAction: undefined },
 ];
+
+// The plantings' rows. A group's heading row has no cells, only a heading
+const tableRows = wrapper => everyRow(wrapper).filter(cells => cells.length > 0);
+const headings = wrapper => wrapper.findAll('tbody th').map(heading => heading.text());
 
 function mountTable(props = {}) {
     const $router = { push: vi.fn() };
@@ -91,7 +95,51 @@ describe('PlanningTable', () => {
 
         await box('Early beans').setValue(false);
         expect(wrapper.emitted('update:selectedIds')[1]).toEqual([[]]);
-        expect(wrapper.findAllComponents(FrCheckbox)).toHaveLength(2);
+        // one each, and one for each of their groups
+        expect(wrapper.findAllComponents(FrCheckbox)).toHaveLength(4);
+    });
+
+    it('heads each group with when it is due, and how many', () => {
+        const { wrapper } = mountTable({
+            items: [items[0], { ...items[0], plantingId: 'planting-3' }, { ...items[0], plantingId: 'planting-4', plannedActionDay: 70 }, items[1]],
+        });
+
+        expect(headings(wrapper)).toEqual(['Overdue (2)', 'This week (1)', 'No date (1)']);
+    });
+
+    describe("a group's box", () => {
+        const three = [items[0], { ...items[0], plantingId: 'planting-3', plantingName: 'Late beans' }, items[1]];
+        const box = wrapper => wrapper.find('input[aria-label="Select all: Overdue"]');
+
+        it('ticks the whole group, keeping what else is ticked', async () => {
+            const { wrapper } = mountTable({ items: three, selectedIds: ['planting-2', 'planting-1'] });
+            expect(box(wrapper).element.checked).toBe(false);
+            expect(box(wrapper).element.indeterminate).toBe(true);
+
+            await box(wrapper).setValue(true);
+
+            expect(wrapper.emitted('update:selectedIds')).toEqual([[['planting-2', 'planting-1', 'planting-3']]]);
+        });
+
+        it('unticks the whole group, and nothing else', async () => {
+            const { wrapper } = mountTable({ items: three, selectedIds: ['planting-1', 'planting-2', 'planting-3'] });
+            expect(box(wrapper).element.checked).toBe(true);
+            expect(box(wrapper).element.indeterminate).toBe(false);
+
+            await box(wrapper).setValue(false);
+
+            expect(wrapper.emitted('update:selectedIds')).toEqual([[['planting-2']]]);
+        });
+    });
+
+    it('says which are seedlings and which are sown in place, when asked', () => {
+        const { wrapper } = mountTable({
+            showStage: true,
+            items: [{ ...items[0], currentStatus: 'STARTED', numberSown: 12 }, { ...items[1], currentStatus: 'CREATED' }],
+        });
+
+        expect(tableHeaders(wrapper)).toEqual(['', 'Planting Name', 'Plant Name', 'Stage', 'Action Day', 'Days Until', '']);
+        expect(tableRows(wrapper).map(cells => cells[3])).toEqual(['Started, 12 sown', 'Direct sow']);
     });
 
     // The common store's year, which PlanningPage passes, is a number

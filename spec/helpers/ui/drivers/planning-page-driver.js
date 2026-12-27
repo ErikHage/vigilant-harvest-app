@@ -1,6 +1,7 @@
 import {
     expectChecked, expectDisabled, expectEnabled, expectHidden, expectText, expectValue, expectVisible,
 } from './assertions';
+import { createThroughDialog } from './add-planting-dialog';
 import { daysAfter, daysBetween, dayOfShown, monthAndDay, shownInDateField, todayInNewYork } from './days';
 import { messageSays } from './messages';
 import { createRoutedPageDriver } from './routed-page-driver';
@@ -19,7 +20,10 @@ const daysUntil = day => daysBetween(todayInNewYork(), day);
 export function createPlanningPageDriver(page) {
     const main = page.getByRole('main');
     const chips = main.locator('.fr-chip');
-    const rows = main.getByRole('tabpanel').locator('tbody tr');
+    // the plantings' rows: a group's heading row has no cells
+    const rows = main.getByRole('tabpanel').locator('tbody tr:has(td)');
+    const groupHeadings = main.getByRole('tabpanel').locator('tbody th');
+    const search = main.getByRole('textbox', { name: 'Search...' });
 
     const checkbox = name => main.getByRole('checkbox', { name: `Select ${name}`, exact: true });
     const dialog = page.getByRole('dialog');
@@ -42,14 +46,14 @@ export function createPlanningPageDriver(page) {
         await expectVisible(button('Confirm'), 'going on to the review');
     }
 
-    async function listsIn(tab, plantings, actionDayOf) {
+    async function listsIn(tab, plantings, actionDayOf, stageOf = () => []) {
         await main.getByRole('tab', { name: tab }).click();
         await expectText(rows, plantings.map(({ name }) => new RegExp(name)), `the plantings ${tab}`);
         for (const [index, planting] of plantings.entries()) {
             const day = actionDayOf(planting);
             await expectText(rows.nth(index).locator('td'),
                 // the first cell is the checkbox
-                ['', planting.name, planting.plantName, monthAndDay(day), String(daysUntil(day)), ''],
+                ['', planting.name, planting.plantName, ...stageOf(planting), monthAndDay(day), String(daysUntil(day)), ''],
                 `${planting.name}, ${tab}`);
         }
     }
@@ -88,9 +92,51 @@ export function createPlanningPageDriver(page) {
                 ({ targetPlantingDate, leadTimeWeeks }) => daysAfter(targetPlantingDate, -7 * leadTimeWeeks));
         },
 
-        /** To Plant lists these plantings, in order: each planted out on its target planting date. */
+        /** To Plant lists these started plantings, in order: each with how many were sown, planted out on its target planting date. */
         async listsToPlant(plantings) {
-            await listsIn('To Plant', plantings, ({ targetPlantingDate }) => targetPlantingDate);
+            await listsIn('To Plant', plantings, ({ targetPlantingDate }) => targetPlantingDate,
+                ({ numberSown }) => [`Started, ${numberSown} sown`]);
+        },
+
+        /** On `tab`, whose label counts them, all of these plantings are due later: the test's years are far ahead. */
+        async listsAsLater(tab, plantings) {
+            const what = `the plantings ${tab}, by when they're due`;
+
+            await expectVisible(main.getByRole('tab', { name: `${tab} (${plantings.length})`, exact: true }), what);
+            await showTab(tab);
+            await expectText(groupHeadings, [`Later (${plantings.length})`], what);
+        },
+
+        /** On `tab`, ticks these plantings, all that are due later, by their group's box. */
+        async selectLater(tab, plantings) {
+            const what = `ticking those due later, ${tab}`;
+
+            await showTab(tab);
+            await main.getByRole('checkbox', { name: 'Select all: Later', exact: true }).check();
+            for (const { name } of plantings) {
+                await expectChecked(checkbox(name), true, what);
+            }
+            await countsSelected(plantings.length, plantings.length, what);
+        },
+
+        /** On `tab`, searching for the planting's name lists it alone. */
+        async findsPlanting(tab, { name }) {
+            await showTab(tab);
+            await search.fill(name);
+            await expectText(rows, [new RegExp(name)], `searching the plan for ${name}`);
+        },
+
+        /** On `tab`, searching for `text`, which nothing matches, says so. */
+        async findsNothingFor(tab, text) {
+            await showTab(tab);
+            await search.fill(text);
+            await expectVisible(main.getByText(`No plantings match "${text}".`, { exact: true }), `searching the plan for ${text}`);
+        },
+
+        /** Adds a planting through the Add Planting dialog. */
+        async addPlanting(planting) {
+            await main.getByRole('button', { name: 'Add planting', exact: true }).click();
+            await createThroughDialog(page, planting);
         },
 
         /** Opens the planting from its row in the tab shown. */

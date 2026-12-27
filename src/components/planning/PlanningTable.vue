@@ -6,14 +6,27 @@
       <!-- TODO add target planting date override, planned sow?, planned transplant? -->
       <th>Planting Name</th>
       <th>Plant Name</th>
+      <th v-if="showStage">Stage</th>
       <th>{{ actionDayTitle }}</th>
       <th>Days Until</th>
       <th></th>
     </tr>
     </thead>
 
-    <tbody>
-    <tr v-for="item in items" :key="item.plantingId">
+    <tbody v-for="group in groups" :key="group.label">
+    <tr>
+      <th :colspan="showStage ? 7 : 6" scope="rowgroup">
+        <fr-inline gap="small" align="center">
+          <fr-checkbox
+              :model-value="selectedIn(group).length === group.items.length"
+              :indeterminate="selectedIn(group).length > 0 && selectedIn(group).length < group.items.length"
+              :aria-label="`Select all: ${group.label}`"
+              @update:model-value="toggleGroup(group, $event)"/>
+          <span>{{ group.label }} ({{ group.items.length }})</span>
+        </fr-inline>
+      </th>
+    </tr>
+    <tr v-for="item in group.items" :key="item.plantingId">
       <td>
         <fr-checkbox
             :model-value="selectedIds"
@@ -23,12 +36,13 @@
       </td>
       <td>{{ item.plantingName }}</td>
       <td>{{ item.plantName }}</td>
+      <td v-if="showStage">{{ stageOf(item) }}</td>
       <td>
         {{ formatActionDate(item) }}
       </td>
       <td>
-        <fr-text variant="inherit" :color="daysUntilActionColor(daysUntilAction(item))">
-          {{ daysUntilAction(item) ?? '—' }}
+        <fr-text variant="inherit" :color="daysUntilActionColor(daysUntilAction(item, year))">
+          {{ daysUntilAction(item, year) ?? '—' }}
         </fr-text>
       </td>
       <td>
@@ -40,11 +54,12 @@
 </template>
 
 <script>
-import { FrCheckbox, FrIconBtn, FrTable, FrText } from '@feral-auth/vue-components';
-import { dayOfYearIn, daysFromToday } from '@/utils/dates';
+import { FrCheckbox, FrIconBtn, FrInline, FrTable, FrText } from '@feral-auth/vue-components';
+import { dayOfYearIn } from '@/utils/dates';
+import { daysUntilAction, groupByDue, stageOf } from '@/utils/planning';
 
 export default {
-  components: { FrCheckbox, FrIconBtn, FrTable, FrText },
+  components: { FrCheckbox, FrIconBtn, FrInline, FrTable, FrText },
 
   props: {
     items: {
@@ -59,6 +74,8 @@ export default {
       type: String,
       default: 'Action Day',
     },
+    // whether to say which are seedlings, and which are sown in place
+    showStage: Boolean,
     // the ids of the plantings ticked
     selectedIds: {
       type: Array,
@@ -68,19 +85,32 @@ export default {
 
   emits: ['update:selectedIds'],
 
+  computed: {
+    groups() {
+      return groupByDue(this.items, this.year);
+    },
+  },
+
   methods: {
+    daysUntilAction,
+    stageOf,
+
+    selectedIn(group) {
+      return group.items.filter(item => this.selectedIds.includes(item.plantingId));
+    },
+
+    // the plantings of the other groups stay as they are
+    toggleGroup(group, selected) {
+      const ids = group.items.map(item => item.plantingId);
+      const others = this.selectedIds.filter(id => !ids.includes(id));
+      const added = ids.filter(id => !this.selectedIds.includes(id));
+      this.$emit('update:selectedIds', selected ? [...this.selectedIds, ...added] : others);
+    },
+
     formatActionDate(item) {
       if (!item.plannedActionDay) return '—';
 
       return dayOfYearIn(this.year, item.plannedActionDay).format('MMM D');
-    },
-
-    // From the user's today. The service's daysUntilAction counts from
-    // today's number in its own year, so it's wrong when that isn't this one
-    daysUntilAction(item) {
-      if (!item.plannedActionDay) return null;
-
-      return daysFromToday(dayOfYearIn(this.year, item.plannedActionDay));
     },
 
     daysUntilActionColor(days) {

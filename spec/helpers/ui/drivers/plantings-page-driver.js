@@ -1,6 +1,6 @@
+import { createThroughDialog } from './add-planting-dialog';
 import { expectCount, expectDisabled, expectHidden, expectText, expectVisible } from './assertions';
 import { createRoutedPageDriver } from './routed-page-driver';
-import { chooseOption } from './select';
 
 // What the Qty column shows: the seeds sown once started, the seedlings
 // planted once planted, and nothing otherwise
@@ -43,14 +43,9 @@ export function createPlantingsPageDriver(page) {
         },
 
         /** Adds a planting through the Add dialog, with what it asks for, then waits for it to close. */
-        async addPlanting({ name, plantName, leadTimeWeeks, seedSource, lotNumber }) {
+        async addPlanting(planting) {
             await this.openAddDialog();
-            await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
-            await chooseOption(page, dialog.getByRole('combobox', { name: 'Select Plant', exact: true }), plantName);
-            await dialog.getByRole('spinbutton', { name: 'Indoor Sow Lead Time (weeks)' }).fill(String(leadTimeWeeks));
-            await dialog.getByRole('textbox', { name: 'Seed Source', exact: true }).fill(seedSource);
-            await dialog.getByRole('textbox', { name: 'Lot#', exact: true }).fill(lotNumber);
-            await this.create();
+            await createThroughDialog(page, planting);
         },
 
         /** With nothing entered, the Add Planting dialog withholds Create. */

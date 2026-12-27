@@ -4,13 +4,16 @@ import { FrChip } from '@feral-auth/vue-components';
 import PlanningPage from '@/components/views/dashboard/planning/PlanningPage.vue';
 import BulkPlantingActionDialog from '@/components/planning/BulkPlantingActionDialog.vue';
 import PlanningTable from '@/components/planning/PlanningTable.vue';
-import { usePlanningStore, usePlantingsStore, usePlotsStore } from '@/store';
+import AddPlantingDialog from '@/components/plantings/AddPlantingDialog.vue';
+import { usePlanningStore, usePlantingsStore, usePlantsStore, usePlotsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
-import { buttonLabelled } from '../../../../../helpers/fields';
+import { buttonLabelled, inputLabelled } from '../../../../../helpers/fields';
 import { loadErrorsShown } from '../../../../../helpers/load-errors';
 
 const toStart = [{ plantingId: 'planting-1', plantingName: 'Sungold', plantName: 'Sungold tomato', plannedActionDay: 95, daysUntilAction: -5 }];
 const toPlant = [{ plantingId: 'planting-2', plantingName: 'Early beans', plantName: 'Provider bush bean', plannedActionDay: 137, daysUntilAction: 37 }];
+
+const plants = [{ plantId: 'plant-1', friendlyName: 'Provider bush bean' }];
 
 // GET /planning/:year. The days are days of the year: 100 is April 10 and
 // 137 is May 17 in 2026. The service counts currentDay from the app's today,
@@ -20,18 +23,19 @@ function planningDetails(overrides = {}) {
 }
 
 // Today is April 10, 2026, unless a test says otherwise
-async function mountPage({ plantingYear = 2026, today = '2026-04-10', state = {} } = {}) {
+async function mountPage({ plantingYear = 2026, today = '2026-04-10', state = {}, plantsState = {} } = {}) {
     vi.useFakeTimers({ now: new Date(`${today}T09:00:00`), toFake: ['Date'] });
     const pinia = createTestingPinia({
         initialState: {
             common: { plantingYear },
             planning: { planningDetails: planningDetails(), ...state },
+            plants: { plants, ...plantsState },
         },
     });
     const store = usePlanningStore(pinia);
     const wrapper = mountWithPlugins(PlanningPage, { global: { plugins: [pinia] } });
     await flushPromises();
-    return { wrapper, store, plantingsStore: usePlantingsStore(pinia), plotsStore: usePlotsStore(pinia) };
+    return { wrapper, store, plantingsStore: usePlantingsStore(pinia), plotsStore: usePlotsStore(pinia), plantsStore: usePlantsStore(pinia) };
 }
 
 const chips = wrapper => wrapper.findAllComponents(FrChip).map(chip => [chip.text(), chip.props('color')]);
@@ -102,16 +106,16 @@ describe('PlanningPage', () => {
     it('lists what to start, by sowing day, and what to plant, by planting day', async () => {
         const { wrapper } = await mountPage();
 
-        expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['To Start', 'To Plant']);
+        expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['To Start (1, 1 overdue)', 'To Plant (1)']);
         // Only the chosen tab's table is mounted
         expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(1);
-        expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toStart, year: 2026, actionDayTitle: 'Sowing Day' });
+        expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toStart, year: 2026, actionDayTitle: 'Sowing Day', showStage: false });
 
         await wrapper.findAll('[role="tab"]')[1].trigger('click');
         await flushPromises();
 
         expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(1);
-        expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toPlant, year: 2026, actionDayTitle: 'Planting Day' });
+        expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toPlant, year: 2026, actionDayTitle: 'Planting Day', showStage: true });
     });
 
     describe('selecting plantings', () => {
@@ -196,6 +200,117 @@ describe('PlanningPage', () => {
             await flushPromises();
 
             expect(selected(wrapper)).toEqual(['planting-1']);
+        });
+    });
+
+    describe('searching', () => {
+        const listed = [
+            { ...toStart[0], plantingId: 'a', plantingName: 'South row', plantName: 'Sungold tomato' },
+            { ...toStart[0], plantingId: 'b', plantingName: 'Beans, early', plantName: 'Provider' },
+            { ...toStart[0], plantingId: 'c', plantingName: 'North row', plantName: 'Provider bush BEAN' },
+        ];
+        const three = { planningDetails: planningDetails({ toStart: { plantings: listed } }) };
+        const search = (wrapper, text) => inputLabelled(wrapper, 'Search...').setValue(text);
+        const shown = wrapper => wrapper.findComponent(PlanningTable).props('items').map(item => item.plantingId);
+        const selected = wrapper => wrapper.findComponent(BulkPlantingActionDialog).props('plantings').map(item => item.plantingId);
+
+        it("lists what matches a planting's or a plant's name, still counting them all on the tab", async () => {
+            const { wrapper } = await mountPage({ state: three });
+
+            await search(wrapper, 'bean');
+
+            expect(shown(wrapper)).toEqual(['b', 'c']);
+            expect(wrapper.find('[role="tab"]').text()).toBe('To Start (3, 3 overdue)');
+        });
+
+        it('says when nothing matches, and lists them all once cleared', async () => {
+            const { wrapper } = await mountPage({ state: three });
+
+            await search(wrapper, 'kale');
+            expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(0);
+            expect(wrapper.text()).toContain('No plantings match "kale".');
+
+            await search(wrapper, '');
+            expect(shown(wrapper)).toEqual(['a', 'b', 'c']);
+        });
+
+        // No action takes in a planting that isn't on show
+        it('keeps a hidden planting ticked, but out of the bulk action until it shows again', async () => {
+            const { wrapper } = await mountPage({ state: three });
+            await wrapper.findComponent(PlanningTable).setValue(['a', 'b'], 'selectedIds');
+
+            await search(wrapper, 'bean');
+            expect(selected(wrapper)).toEqual(['b']);
+            expect(wrapper.text()).toContain('1 of 2 selected');
+
+            await search(wrapper, '');
+            expect(selected(wrapper)).toEqual(['a', 'b']);
+        });
+
+        it('selects all, and none, of what is on show', async () => {
+            const { wrapper } = await mountPage({ state: three });
+            await wrapper.findComponent(PlanningTable).setValue(['a'], 'selectedIds');
+            await search(wrapper, 'bean');
+
+            await buttonLabelled(wrapper, 'Select all').trigger('click');
+            await search(wrapper, '');
+            expect(selected(wrapper)).toEqual(['a', 'b', 'c']);
+
+            await search(wrapper, 'bean');
+            await buttonLabelled(wrapper, 'Deselect all').trigger('click');
+            await search(wrapper, '');
+            expect(selected(wrapper)).toEqual(['a']);
+        });
+
+        it('keeps a hidden planting ticked after an action on the others', async () => {
+            const { wrapper } = await mountPage({ state: three });
+            await wrapper.findComponent(PlanningTable).setValue(['a', 'b'], 'selectedIds');
+            await search(wrapper, 'bean');
+
+            await wrapper.findComponent(BulkPlantingActionDialog).props('onSubmit')('COMMENT', { comment: 'x' }, [{ plantingId: 'b' }]);
+            await search(wrapper, '');
+
+            expect(selected(wrapper)).toEqual(['a']);
+        });
+    });
+
+    describe('adding a planting', () => {
+        const dialog = wrapper => wrapper.findComponent(AddPlantingDialog);
+
+        it("offers the plants, creates it in the plan's year, and loads the plan again", async () => {
+            const { wrapper, store, plantingsStore, plantsStore } = await mountPage();
+            expect(plantsStore.fetchPlants).toHaveBeenCalled();
+            expect(dialog(wrapper).props()).toMatchObject({ show: false, plants });
+
+            await buttonLabelled(wrapper, 'Add planting').trigger('click');
+            expect(dialog(wrapper).props('show')).toBe(true);
+            await dialog(wrapper).props('onSubmit')({ name: 'Fall beans', plantId: 'plant-1' });
+            await flushPromises();
+
+            expect(plantingsStore.createPlanting).toHaveBeenCalledWith({ name: 'Fall beans', plantId: 'plant-1', plantingYear: 2026 });
+            expect(dialog(wrapper).props('show')).toBe(false);
+            expect(store.fetchPlanningDetailsByYear).toHaveBeenCalledTimes(2);
+        });
+
+        it('stays open, without loading, when it fails, and closes on Cancel', async () => {
+            const { wrapper, store, plantingsStore } = await mountPage();
+            const err = new Error('refused');
+            plantingsStore.createPlanting.mockRejectedValue(err);
+            await buttonLabelled(wrapper, 'Add planting').trigger('click');
+
+            await expect(dialog(wrapper).props('onSubmit')({})).rejects.toBe(err);
+            expect(dialog(wrapper).props('show')).toBe(true);
+            expect(store.fetchPlanningDetailsByYear).toHaveBeenCalledTimes(1);
+
+            dialog(wrapper).props('onCancel')();
+            await flushPromises();
+            expect(dialog(wrapper).props('show')).toBe(false);
+        });
+
+        it("shows the plants store's load error", async () => {
+            const { wrapper } = await mountPage({ plantsState: { plantsLoadError: 'error fetching plants' } });
+
+            expect(loadErrorsShown(wrapper)).toEqual(['error fetching plants']);
         });
     });
 
