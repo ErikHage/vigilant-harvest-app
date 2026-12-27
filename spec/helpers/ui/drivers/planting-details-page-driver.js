@@ -187,6 +187,21 @@ export function createPlantingDetailsPageDriver(page, pageErrors) {
             await messageSays(page, 'planting updated successfully', 'updating the planting');
         },
 
+        /** Unlocked, with the name edited too, the form withholds Update while `label`'s box is empty or 0, but not at 1. */
+        async withholdsUpdateWithNoNumber(label) {
+            const update = actionsCard.getByRole('button', { name: 'Update', exact: true });
+
+            await actionsCard.getByRole('checkbox').click();
+            await field('Name').fill('Edited, not saved');
+            await expectEnabled(update, 'the form, with its name edited');
+            await numberField(label).fill('');
+            await expectDisabled(update, `the form, with no ${label}`);
+            await numberField(label).fill('0');
+            await expectDisabled(update, `the form, with 0 as its ${label}`);
+            await numberField(label).fill('1');
+            await expectEnabled(update, `the form, with 1 as its ${label}`);
+        },
+
         /** Chooses `plantingYear` in the Harvests tab's year select. */
         async chooseHarvestYear(plantingYear) {
             await openHarvestsTab();

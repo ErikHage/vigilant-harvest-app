@@ -1,4 +1,4 @@
-import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
+import { parseDslArgs, required } from '@feral-auth/ts-simple-dsl';
 
 import { actions, count, planting, plot, splitInto, year } from '../params';
 import { shellComponents } from './routed-page';
@@ -168,6 +168,16 @@ export function createPlantingDetailsPage(world, driver) {
             const params = parseDslArgs(args, { planting: planting() });
 
             await driver.rename(world.renamePlanting(params.planting).name);
+        },
+
+        /**
+         * Unlocks the form, and Update is offered for an edit only while `field`,
+         * `Number Sown` or `Number Planted`, has a number of at least 1. Saves nothing.
+         */
+        async checkUpdateNeedsANumber(...args) {
+            const params = parseDslArgs(args, { field: required().allowedValues('Number Sown', 'Number Planted') });
+
+            await driver.withholdsUpdateWithNoNumber(params.field);
         },
 
         /** After `renamePlanting`: the History tab has the update, which names the `planting`'s new name. */

@@ -397,5 +397,72 @@ describe('PlantingDetailsPage', () => {
             await edit(wrapper, 'sowDate', new Date(2026, 3, 21));
             expect(updateEnabled(wrapper)).toBe(true);
         });
+
+        // The service refuses to take a planting's number away. A cleared box is ''
+        describe.each([['STARTED', 'numberSown'], ['PLANTED', 'numberTransplanted']])("a %s planting's %s", (currentStatus, field) => {
+            const unlocked = async number => {
+                const { wrapper } = await mountPage({ planting: aPlanting({ currentStatus, [field]: number }) });
+                await wrapper.find('.fr-toggle-switch input').setValue(true);
+                return wrapper;
+            };
+
+            it.each([[0], [''], [null], [-1], [1.5]])('holds back Update at %j, whatever else is edited', async number => {
+                const wrapper = await unlocked(12);
+                await edit(wrapper, 'name', 'Earliest beans');
+                expect(updateEnabled(wrapper)).toBe(true);
+
+                await edit(wrapper, field, number);
+
+                expect(updateEnabled(wrapper)).toBe(false);
+            });
+
+            it('offers Update for another number, down to 1', async () => {
+                const wrapper = await unlocked(12);
+
+                await edit(wrapper, field, 1);
+
+                expect(updateEnabled(wrapper)).toBe(true);
+            });
+
+            // from before a number was needed: the service lets it send the none it has
+            it.each([[0], [null]])('offers Update for another edit when %j is what it has', async number => {
+                const wrapper = await unlocked(number);
+
+                await edit(wrapper, 'name', 'Earliest beans');
+
+                expect(updateEnabled(wrapper)).toBe(true);
+            });
+
+            it('takes a box typed in and cleared again as the none it had', async () => {
+                const wrapper = await unlocked(null);
+                await edit(wrapper, 'name', 'Earliest beans');
+
+                await edit(wrapper, field, '');
+
+                expect(updateEnabled(wrapper)).toBe(true);
+            });
+
+            // the service refuses one kind of none for the other
+            it('holds back Update when a 0 it had is cleared', async () => {
+                const wrapper = await unlocked(0);
+                await edit(wrapper, 'name', 'Earliest beans');
+
+                await edit(wrapper, field, '');
+
+                expect(updateEnabled(wrapper)).toBe(false);
+            });
+        });
+
+        // Update sends neither number for these
+        it.each(['CREATED', 'RETIRED'])('needs no number of a %s planting', async currentStatus => {
+            const { wrapper } = await mountPage({
+                planting: aPlanting({ currentStatus, numberSown: null, numberTransplanted: null }),
+            });
+            await wrapper.find('.fr-toggle-switch input').setValue(true);
+
+            await edit(wrapper, 'name', 'Earliest beans');
+
+            expect(updateEnabled(wrapper)).toBe(true);
+        });
     });
 });

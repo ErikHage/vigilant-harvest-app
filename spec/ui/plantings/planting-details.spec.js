@@ -168,6 +168,21 @@ test.describe('A planting\'s details page', () => {
         await plantingDetailsPage.checkHistoryShowsRename('planting: early');
     });
 
+    // Update was offered, and the service refused it
+    test('updates a started planting only with a number sown', async ({ garden, plantingsPage, plantingDetailsPage }) => {
+        await garden.hasPlanting('planting: early', 'plant: sungold', 'year: spring', 'status: started');
+        await view(plantingsPage, plantingDetailsPage, 'early');
+
+        await plantingDetailsPage.checkUpdateNeedsANumber('field: Number Sown');
+    });
+
+    test('updates a planted planting only with a number planted', async ({ garden, plantingsPage, plantingDetailsPage }) => {
+        await garden.hasPlanting('planting: early', 'plant: sungold', 'year: spring', 'status: planted');
+        await view(plantingsPage, plantingDetailsPage, 'early');
+
+        await plantingDetailsPage.checkUpdateNeedsANumber('field: Number Planted');
+    });
+
     // The tab renders before the page has copied the planting, so the field
     // is created with no date: its calendar opens on the planting's date
     // (backlog A21)

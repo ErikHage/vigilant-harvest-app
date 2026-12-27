@@ -65,6 +65,7 @@
           v-model.number="planting.numberSown"
           label="Number Sown"
           type="number"
+          min="1"
           :disabled="isFieldEditDisabled(['STARTED'])"/>
       <fr-date-field
           :model-value="toLocalDate(planting.sowDate)"
@@ -90,6 +91,7 @@
           v-model.number="planting.numberTransplanted"
           label="Number Planted"
           type="number"
+          min="1"
           :disabled="isFieldEditDisabled(['PLANTED'])"/>
       <fr-date-field
           :model-value="toLocalDate(planting.transplantDate)"

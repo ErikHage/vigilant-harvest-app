@@ -52,7 +52,7 @@
 
           <fr-btn
               color="warning"
-              :disabled="!enableEdit || !isEdited"
+              :disabled="!enableEdit || !isEdited || !keepsItsNumber"
               @click="handleUpdatePlanting">Update</fr-btn>
         </fr-inline>
       </fr-inline>
@@ -91,6 +91,7 @@ import { useHarvestsStore, usePlantingsStore, usePlantsStore, usePlotsStore } fr
 import plantingUtils from '@/utils/plantings';
 import sorting from '@/utils/sorting';
 import { toLocalDate } from '@/utils/dates';
+import { isWholeNumber } from '@/utils/form-rules';
 
 import {
   FrBtn, FrCard, FrChip, FrIcon, FrInline, FrPage, FrTabs, FrToggleSwitch,
@@ -117,6 +118,12 @@ const editableValues = planting => JSON.stringify([
   ...EDITABLE_FIELDS.map(field => planting[field] ?? null),
   ...EDITABLE_DATES.map(field => toLocalDate(planting[field]) ?? null),
 ]);
+
+// The number Update sends, for the statuses that have one
+const NUMBER_SENT = {
+  [plantingStatuses.started]: 'numberSown',
+  [plantingStatuses.planted]: 'numberTransplanted',
+};
 
 export default {
   name: "PlantingDetailsPage",
@@ -215,6 +222,17 @@ export default {
       return this.planting != null && editableValues(this.plantingCopy) !== editableValues(this.planting);
     },
 
+    // The service won't take a planting's number away. One from before a number
+    // was needed may have none, or 0, and can still be edited with it as it is
+    keepsItsNumber() {
+      const field = NUMBER_SENT[this.plantingCopy.currentStatus];
+      if (!field || !this.planting) {
+        return true;
+      }
+      const number = this.plantingCopy[field];
+      const none = value => (value === undefined || value === '' ? null : value);
+      return isWholeNumber(number, 1) || none(number) === none(this.planting[field]);
+    },
 
     statusColor() {
       return plantingUtils.plantingStatusTone(this.plantingCopy?.currentStatus);
