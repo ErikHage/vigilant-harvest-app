@@ -1,5 +1,5 @@
 import {
-    expectChecked, expectDisabled, expectEnabled, expectHidden, expectText, expectValue, expectVisible,
+    expectChecked, expectCount, expectDisabled, expectEnabled, expectHidden, expectText, expectValue, expectVisible,
 } from './assertions';
 import { createThroughDialog } from './add-planting-dialog';
 import { pickDay } from './date-field';
@@ -243,12 +243,13 @@ export function createPlanningPageDriver(page) {
             await countsSelected(plantings.length, plantings.length, what);
         },
 
-        /** On `tab`, which lists these plantings and no others, none is ticked. */
+        /** On `tab`, which lists these plantings and no others, none is ticked, and no count shows. */
         async selectsNone(tab, plantings) {
             const what = `nothing ticked, ${tab}`;
 
             await showTab(tab);
-            await countsSelected(0, plantings.length, what);
+            await expectCount(rows, plantings.length, what);
+            await expectHidden(main.getByText(/\d+ of \d+ selected/), what);
             for (const { name } of plantings) {
                 await expectChecked(checkbox(name), false, what);
             }

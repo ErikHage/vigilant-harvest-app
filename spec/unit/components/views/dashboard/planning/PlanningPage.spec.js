@@ -136,6 +136,7 @@ describe('PlanningPage', () => {
             expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(0);
             expect(wrapper.findAllComponents(BulkPlantingActionDialog)).toHaveLength(0);
             expect(wrapper.text()).not.toContain('selected');
+            expect(wrapper.text()).not.toContain('Select all');
         });
 
         it('narrows to what the search matches, and says when nothing does', async () => {
@@ -157,11 +158,11 @@ describe('PlanningPage', () => {
         const selected = wrapper => dialog(wrapper).props('plantings').map(planting => planting.plantingId);
         const select = (wrapper, ids) => wrapper.findComponent(PlanningTable).setValue(ids, 'selectedIds');
 
-        it('starts with none, and gives the bulk action those ticked, with the plots', async () => {
+        it('starts with none, and no count, and gives the bulk action those ticked, with the plots', async () => {
             const { wrapper, plotsStore } = await mountPage({ state: two });
             expect(plotsStore.fetchPlots).toHaveBeenCalled();
             expect(selected(wrapper)).toEqual([]);
-            expect(wrapper.text()).toContain('0 of 2 selected');
+            expect(wrapper.text()).not.toContain('selected');
 
             await select(wrapper, ['planting-3']);
 
@@ -174,6 +175,15 @@ describe('PlanningPage', () => {
             const { wrapper } = await mountPage({ plantingYear: 2028 });
 
             expect(dialog(wrapper).props()).toMatchObject({ year: 2028, plantingDay: '2028-05-16' });
+        });
+
+        it('has its buttons beside the search and Add planting', async () => {
+            const { wrapper } = await mountPage({ state: two });
+            const row = wrapper.find('.plan-actions');
+
+            expect(['Add planting', 'Select all', 'Bulk action'].map(label => buttonLabelled(row, label).exists()))
+                .toEqual([true, true, true]);
+            expect(inputLabelled(row, 'Search...').exists()).toBe(true);
         });
 
         it('selects all, then none', async () => {
@@ -197,7 +207,7 @@ describe('PlanningPage', () => {
             await flushPromises();
 
             expect(selected(wrapper)).toEqual([]);
-            expect(wrapper.text()).toContain('0 of 2 selected');
+            expect(wrapper.text()).not.toContain('selected');
         });
 
         it('performs the action, then clears the selection and loads the plan again', async () => {

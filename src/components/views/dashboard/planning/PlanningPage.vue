@@ -19,26 +19,30 @@
           </template>
           <template #default="{ tab }">
             <fr-stack>
-              <fr-inline align="end" wrap>
+              <fr-inline class="plan-actions" align="end" wrap>
                 <fr-text-field v-model="searchText" label="Search..." clearable/>
                 <fr-btn @click="adding = true">Add planting</fr-btn>
+                <!-- the timeline is only for looking at -->
+                <template v-if="tab !== 'timeline'">
+                  <fr-btn variant="tonal" :disabled="shownPlantings.length === 0" @click="toggleSelectAll">
+                    {{ allSelected ? 'Deselect all' : 'Select all' }}
+                  </fr-btn>
+                  <bulk-planting-action-dialog
+                      :plantings="selectedPlantings"
+                      :plots="plots"
+                      :year="plantingYear"
+                      :planting-day="plantingDay"
+                      :on-submit="performBulkAction"
+                      @cancel="reloadAfterFailure"/>
+                </template>
               </fr-inline>
-              <!-- the timeline is only for looking at -->
-              <fr-inline v-if="tab !== 'timeline'" align="center" wrap>
-                <fr-btn size="small" variant="tonal" :disabled="shownPlantings.length === 0" @click="toggleSelectAll">
-                  {{ allSelected ? 'Deselect all' : 'Select all' }}
-                </fr-btn>
-                <fr-text variant="body2" muted>
+              <!-- its line is kept while empty, so ticking the first planting
+                   doesn't push the rows down from under the pointer -->
+              <div v-if="tab !== 'timeline'" class="selected-count">
+                <fr-text v-if="selectedPlantings.length > 0" variant="body2" muted>
                   {{ selectedPlantings.length }} of {{ shownPlantings.length }} selected
                 </fr-text>
-                <bulk-planting-action-dialog
-                    :plantings="selectedPlantings"
-                    :plots="plots"
-                    :year="plantingYear"
-                    :planting-day="plantingDay"
-                    :on-submit="performBulkAction"
-                    @cancel="reloadAfterFailure"/>
-              </fr-inline>
+              </div>
               <fr-text v-if="searchText && shownPlantings.length === 0" muted>
                 No plantings match "{{ searchText }}".
               </fr-text>
@@ -296,6 +300,10 @@ export default {
 </script>
 
 <style scoped>
+.selected-count {
+  min-height: 20px;
+}
+
 @media (max-width: 600px) {
   .tab-count {
     display: block;
