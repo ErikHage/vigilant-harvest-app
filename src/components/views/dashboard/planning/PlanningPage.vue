@@ -12,7 +12,7 @@
         </fr-inline>
 
         <!-- v-if: only the chosen tab's table is mounted -->
-        <fr-tabs v-model="activeTab" :options="tabs" grow>
+        <fr-tabs v-model="activeTab" class="plan-tabs" :options="tabs" grow>
           <template #option="{ option }">
             <!-- on a phone the count goes under the name, or one tab hides the other -->
             <span>{{ option.label }} <span class="tab-count">{{ option.count }}</span></span>
@@ -23,7 +23,8 @@
                 <fr-text-field v-model="searchText" label="Search..." clearable/>
                 <fr-btn @click="adding = true">Add planting</fr-btn>
               </fr-inline>
-              <fr-inline align="center" wrap>
+              <!-- the timeline is only for looking at -->
+              <fr-inline v-if="tab !== 'timeline'" align="center" wrap>
                 <fr-btn size="small" variant="tonal" :disabled="shownPlantings.length === 0" @click="toggleSelectAll">
                   {{ allSelected ? 'Deselect all' : 'Select all' }}
                 </fr-btn>
@@ -41,6 +42,7 @@
               <fr-text v-if="searchText && shownPlantings.length === 0" muted>
                 No plantings match "{{ searchText }}".
               </fr-text>
+              <planning-timeline v-else-if="tab === 'timeline'" :plan="planningDetails" :items="shownPlantings" :year="plantingYear"/>
               <planning-table
                   v-else
                   v-model:selected-ids="selectedIds"
@@ -73,6 +75,7 @@ import { FrBtn, FrCard, FrChip, FrInline, FrPage, FrStack, FrTabs, FrText, FrTex
 import AddPlantingDialog from "@/components/plantings/AddPlantingDialog.vue";
 import BulkPlantingActionDialog from "@/components/planning/BulkPlantingActionDialog.vue";
 import PlanningTable from "@/components/planning/PlanningTable.vue";
+import PlanningTimeline from "@/components/planning/PlanningTimeline.vue";
 import dayjs from "dayjs";
 import { dayOfYearIn, daysFromToday, toLocalDate } from "@/utils/dates";
 import { matchesAny } from "@/utils/filtering";
@@ -94,7 +97,8 @@ export default {
     FrText,
     FrTextField,
     LoadErrors,
-    PlanningTable
+    PlanningTable,
+    PlanningTimeline,
   },
 
   data() {
@@ -148,13 +152,18 @@ export default {
       return [
         { label: 'To Start', count: countOf(toStart), value: 'planning' },
         { label: 'To Plant', count: countOf(toPlant), value: 'propagation' },
+        { label: 'Timeline', value: 'timeline' },
       ];
     },
 
     // the tab's plantings that the search matches
     shownPlantings() {
       const { toStart, toPlant } = this.planningDetails;
-      const { plantings } = this.activeTab === 'planning' ? toStart : toPlant;
+      const plantings = {
+        planning: toStart.plantings,
+        propagation: toPlant.plantings,
+        timeline: [...toStart.plantings, ...toPlant.plantings],
+      }[this.activeTab];
       return this.searchText
           ? plantings.filter(({ plantingName, plantName }) => matchesAny(this.searchText, plantingName, plantName))
           : plantings;
@@ -290,6 +299,13 @@ export default {
 @media (max-width: 600px) {
   .tab-count {
     display: block;
+    white-space: normal;
+  }
+
+  /* at the library's width for a tab, only two of the three fit */
+  .plan-tabs :deep(.v-tab) {
+    min-width: 0;
+    padding: 0 6px;
   }
 }
 </style>

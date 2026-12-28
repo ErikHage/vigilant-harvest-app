@@ -59,6 +59,21 @@ test.describe('The planning page', () => {
         await planningPage.checkFrostRisk('tab: To Start', 'planting: hardy', 'expect: not at risk');
     });
 
+    test('shows the season on a timeline', async ({ garden, planningPage, plantingDetailsPage }) => {
+        await garden.hasPlanting('planting: more', 'plant: sungold', 'year: spring');
+        await planningPage.open();
+        await planningPage.checkIsShown();
+        await planningPage.selectPlantings('tab: To Start', 'planting: more');
+        await planningPage.openBulkAction();
+        await planningPage.enterShift('weeks: 2', 'direction: Later');
+        await planningPage.confirmBulkAction();
+
+        await planningPage.checkTimelineShows('planting: seeds, starts, more');
+        await planningPage.checkSearchFindsOnTimeline('planting: seeds');
+        await planningPage.openPlantingFromTimeline('planting: seeds');
+        await plantingDetailsPage.checkIsShownFor('planting: seeds');
+    });
+
     test('finds a planting by name', async ({ garden, planningPage }) => {
         await garden.hasPlanting('planting: more', 'plant: sungold', 'year: spring');
         await planningPage.open();

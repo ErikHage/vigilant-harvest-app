@@ -4,6 +4,7 @@ import { FrChip } from '@feral-auth/vue-components';
 import PlanningPage from '@/components/views/dashboard/planning/PlanningPage.vue';
 import BulkPlantingActionDialog from '@/components/planning/BulkPlantingActionDialog.vue';
 import PlanningTable from '@/components/planning/PlanningTable.vue';
+import PlanningTimeline from '@/components/planning/PlanningTimeline.vue';
 import AddPlantingDialog from '@/components/plantings/AddPlantingDialog.vue';
 import { usePlanningStore, usePlantingsStore, usePlantsStore, usePlotsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
@@ -108,7 +109,7 @@ describe('PlanningPage', () => {
     it('lists what to start, by sowing day, and what to plant, by planting day', async () => {
         const { wrapper } = await mountPage();
 
-        expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['To Start (1, 1 overdue)', 'To Plant (1)']);
+        expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['To Start (1, 1 overdue)', 'To Plant (1)', 'Timeline']);
         // Only the chosen tab's table is mounted
         expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(1);
         expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toStart, year: 2026, lastFrostDay: 110, actionDayTitle: 'Sowing Day', showStage: false });
@@ -118,6 +119,35 @@ describe('PlanningPage', () => {
 
         expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(1);
         expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toPlant, year: 2026, lastFrostDay: 110, actionDayTitle: 'Planting Day', showStage: true });
+    });
+
+    describe('the timeline', () => {
+        async function openTimeline() {
+            const { wrapper } = await mountPage();
+            await wrapper.findAll('[role="tab"]')[2].trigger('click');
+            await flushPromises();
+            return wrapper;
+        }
+
+        it('shows what to start and what to plant together, with nothing to tick', async () => {
+            const wrapper = await openTimeline();
+
+            expect(wrapper.findComponent(PlanningTimeline).props()).toEqual({ plan: planningDetails(), items: [...toStart, ...toPlant], year: 2026 });
+            expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(0);
+            expect(wrapper.findAllComponents(BulkPlantingActionDialog)).toHaveLength(0);
+            expect(wrapper.text()).not.toContain('selected');
+        });
+
+        it('narrows to what the search matches, and says when nothing does', async () => {
+            const wrapper = await openTimeline();
+
+            await inputLabelled(wrapper, 'Search...').setValue('bean');
+            expect(wrapper.findComponent(PlanningTimeline).props('items')).toEqual(toPlant);
+
+            await inputLabelled(wrapper, 'Search...').setValue('kale');
+            expect(wrapper.findAllComponents(PlanningTimeline)).toHaveLength(0);
+            expect(wrapper.text()).toContain('No plantings match "kale".');
+        });
     });
 
     describe('selecting plantings', () => {

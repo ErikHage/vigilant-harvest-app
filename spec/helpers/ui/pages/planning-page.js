@@ -74,6 +74,30 @@ export function createPlanningPage(world, driver) {
             }
         },
 
+        /**
+         * The timeline lists the `planting`s, by alias, comma-separated, the
+         * soonest to begin first, each with the days it's sown and planted.
+         */
+        async checkTimelineShows(...args) {
+            const params = parseDslArgs(args, { planting: plantings() });
+
+            await driver.timelineShows(params.planting.map(alias => world.plantingNamed(alias)));
+        },
+
+        /** On the timeline, searching for the `planting`'s name lists it alone. */
+        async checkSearchFindsOnTimeline(...args) {
+            const params = parseDslArgs(args, { planting: planting() });
+
+            await driver.findsOnTimeline(world.plantingNamed(params.planting));
+        },
+
+        /** Opens the `planting` from its bar on the timeline. */
+        async openPlantingFromTimeline(...args) {
+            const params = parseDslArgs(args, { planting: planting() });
+
+            await driver.openPlantingFromTimeline(world.plantingNamed(params.planting));
+        },
+
         /** `tab` counts the `planting`s, by alias, comma-separated, and lists them all as due later. */
         async checkListsAsLater(...args) {
             const params = parseDslArgs(args, { tab: planTab(), planting: plantings() });

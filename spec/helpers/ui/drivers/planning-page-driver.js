@@ -36,6 +36,9 @@ export function createPlanningPageDriver(page) {
 
     const frostRiskOf = name => rows.filter({ hasText: name }).getByRole('img', { name: 'Frost risk', exact: true });
 
+    const timelineRows = main.locator('.timeline-planting');
+    const drawn = name => timelineRows.filter({ hasText: name }).locator('.timeline-bar, .timeline-mark');
+
     async function showTab(tab) {
         await main.getByRole('tab', { name: tab }).click();
     }
@@ -135,6 +138,41 @@ export function createPlanningPageDriver(page) {
             await showTab(tab);
             await expectVisible(checkbox(name), what);
             await expectHidden(frostRiskOf(name), what);
+        },
+
+        /**
+         * The timeline lists these plantings, in order, and each one's
+         * tooltip has its days. The test's years are far ahead, so it has a
+         * line for the last frost and the planting day, but none for today.
+         */
+        async timelineShows(plantings) {
+            const what = 'the timeline';
+
+            await showTab('Timeline');
+            await expectText(timelineRows, plantings.map(({ name }) => new RegExp(name)), what);
+            await expectText(main.locator('.timeline-line-label'), ['Last frost', 'Planting day'], what);
+            for (const { name, status, leadTimeWeeks, sowDate, targetPlantingDate } of plantings) {
+                const planted = monthAndDay(targetPlantingDate);
+                const sown = {
+                    STARTED: () => `Sown ${monthAndDay(sowDate)}, plant ${planted}`,
+                    CREATED: () => (leadTimeWeeks
+                        ? `Sow ${monthAndDay(sowingDay({ targetPlantingDate, leadTimeWeeks }))}, plant ${planted}`
+                        : `Sow in place ${planted}`),
+                }[status]();
+                await drawn(name).hover();
+                await expectVisible(page.getByText(sown, { exact: true }), `${name}, on the timeline`);
+            }
+        },
+
+        async findsOnTimeline({ name }) {
+            await showTab('Timeline');
+            await search.fill(name);
+            await expectText(timelineRows, [new RegExp(name)], `searching the timeline for ${name}`);
+        },
+
+        async openPlantingFromTimeline({ name }) {
+            await showTab('Timeline');
+            await drawn(name).click();
         },
 
         /** On `tab`, whose label counts them, all of these plantings are due later: the test's years are far ahead. */
