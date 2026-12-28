@@ -38,6 +38,27 @@ test.describe('The planning page', () => {
         await planningPage.checkListsAsLater('tab: To Plant', 'planting: starts');
     });
 
+    // The last frost is April 15. The second plant is safe by its tag
+    test('marks the plantings due in the ground before the last frost', async ({ garden, planningPage }) => {
+        await garden.hasPlant('plant: kale', 'subcategory: cherry', 'tags: Cold Tolerant');
+        await garden.hasPlanting('planting: hardy', 'plant: kale', 'year: spring');
+        await planningPage.open();
+        await planningPage.checkFrostRisk('tab: To Start', 'planting: seeds', 'expect: not at risk');
+
+        await planningPage.selectAllPlantings('tab: To Start', 'planting: seeds, hardy');
+        await planningPage.openBulkAction();
+        await planningPage.enterShift('weeks: 3', 'direction: Earlier');
+        await planningPage.confirmBulkAction();
+        await planningPage.selectAllPlantings('tab: To Plant', 'planting: starts');
+        await planningPage.openBulkAction();
+        await planningPage.enterShift('weeks: 3', 'direction: Earlier');
+        await planningPage.confirmBulkAction();
+
+        await planningPage.checkFrostRisk('tab: To Plant', 'planting: starts', 'expect: at risk');
+        await planningPage.checkFrostRisk('tab: To Start', 'planting: seeds', 'expect: at risk');
+        await planningPage.checkFrostRisk('tab: To Start', 'planting: hardy', 'expect: not at risk');
+    });
+
     test('finds a planting by name', async ({ garden, planningPage }) => {
         await garden.hasPlanting('planting: more', 'plant: sungold', 'year: spring');
         await planningPage.open();

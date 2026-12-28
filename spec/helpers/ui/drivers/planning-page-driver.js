@@ -34,6 +34,8 @@ export function createPlanningPageDriver(page) {
     const titled = ({ action, plantings }) =>
         `${action} ${plantings.length === 1 ? '1 planting' : `${plantings.length} plantings`}?`;
 
+    const frostRiskOf = name => rows.filter({ hasText: name }).getByRole('img', { name: 'Frost risk', exact: true });
+
     async function showTab(tab) {
         await main.getByRole('tab', { name: tab }).click();
     }
@@ -72,16 +74,17 @@ export function createPlanningPageDriver(page) {
         }),
 
         /**
-         * The title names the year, and the chips show its target planting
-         * day, and the days from today until then. The test's years are ahead,
+         * The title names the year, and the chips show its last frost, its
+         * target planting day, and the days from today until then. The test's years are ahead,
          * so this never sees a day past, which once counted below zero (B31).
          */
-        async showsPlantingDay({ plantingYear, targetPlantingDate }) {
+        async showsPlantingDay({ plantingYear, lastFrostDate, targetPlantingDate }) {
             const what = `the plan for ${plantingYear}`;
 
             await expectText(main.getByRole('heading', { level: 1 }), `Planting Plan - ${plantingYear}`, what);
-            await expectText(chips.nth(1), `Planting Day: ${monthAndDay(targetPlantingDate)}`, what);
-            await expectText(chips.nth(2), `${daysUntil(targetPlantingDate)} days until planting!`, what);
+            await expectText(chips.nth(1), `Last frost: ${monthAndDay(lastFrostDate)}`, what);
+            await expectText(chips.nth(2), `Planting Day: ${monthAndDay(targetPlantingDate)}`, what);
+            await expectText(chips.nth(3), `${daysUntil(targetPlantingDate)} days until planting!`, what);
         },
 
         /** Today shows today's date, whatever the planting year. */
@@ -112,6 +115,26 @@ export function createPlanningPageDriver(page) {
         async plansToPlant(planting) {
             await showTab('To Plant');
             await rowShows(rows.filter({ hasText: planting.name }), 'To Plant', planting, planting.targetPlantingDate, startedStage(planting));
+        },
+
+        /** On `tab`, the planting is marked at risk of frost, and says when it's due and when the last frost is. */
+        async warnsOfFrost(tab, { name, targetPlantingDate }, { lastFrostDate }) {
+            const what = `the frost risk of ${name}, ${tab}`;
+
+            await showTab(tab);
+            await frostRiskOf(name).hover();
+            await expectVisible(page.getByText(
+                `Due in the ground ${monthAndDay(targetPlantingDate)}, before the last frost on ${monthAndDay(lastFrostDate)}`,
+                { exact: true }), what);
+        },
+
+        /** On `tab`, the planting is listed, and isn't marked at risk of frost. */
+        async warnsOfNoFrost(tab, { name }) {
+            const what = `no frost risk for ${name}, ${tab}`;
+
+            await showTab(tab);
+            await expectVisible(checkbox(name), what);
+            await expectHidden(frostRiskOf(name), what);
         },
 
         /** On `tab`, whose label counts them, all of these plantings are due later: the test's years are far ahead. */
@@ -263,7 +286,7 @@ export function createPlanningPageDriver(page) {
             await review();
         },
 
-        /** The review names the action and its data, and lists each planting, with its number if it takes one. */
+        /** The review names the action and its data, and lists each planting, with its number, or its new day, if it takes one. */
         async reviewShows({ action, plantings, comment, move }) {
             const what = `the review of a bulk ${action}`;
             const [{ plotName, sowDate, transplantDate }] = plantings;
@@ -274,13 +297,18 @@ export function createPlanningPageDriver(page) {
                 Retire: () => [],
                 Comment: () => [comment],
             }[action]();
+            const isShift = action === 'Reschedule' && !move.day;
             const numbers = { Start: 'numberSown', Plant: 'numberTransplanted' }[action];
 
             await expectVisible(dialog.getByText(titled({ action, plantings }), { exact: true }), what);
             await expectText(dialog.locator('dd'), data, what);
             for (const planting of plantings) {
                 await expectText(dialog.locator('tbody tr').filter({ hasText: planting.name }).locator('td'),
-                    [planting.name, planting.plantName, ...(numbers ? [String(planting[numbers])] : [])], what);
+                    [
+                        planting.name, planting.plantName,
+                        ...(numbers ? [String(planting[numbers])] : []),
+                        ...(isShift ? [shownInDateField(planting.targetPlantingDate)] : []),
+                    ], what);
             }
         },
 

@@ -15,11 +15,11 @@ const toPlant = [{ plantingId: 'planting-2', plantingName: 'Early beans', plantN
 
 const plants = [{ plantId: 'plant-1', friendlyName: 'Provider bush bean' }];
 
-// GET /planning/:year. The days are days of the year: 100 is April 10 and
-// 137 is May 17 in 2026. The service counts currentDay from the app's today,
+// GET /planning/:year. The days are days of the year: 100 is April 10, 110
+// is April 20 and 137 is May 17 in 2026. The service counts currentDay from the app's today,
 // as its number in today's year, so the page doesn't read it
 function planningDetails(overrides = {}) {
-    return { plantingYear: 2026, targetPlantingDay: 137, currentDay: 100, toStart: { plantings: toStart }, toPlant: { plantings: toPlant }, ...overrides };
+    return { plantingYear: 2026, lastFrostDay: 110, targetPlantingDay: 137, currentDay: 100, toStart: { plantings: toStart }, toPlant: { plantings: toPlant }, ...overrides };
 }
 
 // Today is April 10, 2026, unless a test says otherwise
@@ -59,11 +59,12 @@ describe('PlanningPage', () => {
         expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(0);
     });
 
-    it('shows today, the planting day, and the days until it', async () => {
+    it('shows today, the last frost, the planting day, and the days until it', async () => {
         const { wrapper } = await mountPage();
 
         expect(chips(wrapper)).toEqual([
             ['Today: Apr 10', 'primary'],
+            ['Last frost: Apr 20', 'primary'],
             ['Planting Day: May 17', 'primary'],
             ['37 days until planting!', 'success'],
         ]);
@@ -76,6 +77,7 @@ describe('PlanningPage', () => {
 
         expect(chips(wrapper)).toEqual([
             ['Today: Apr 10', 'primary'],
+            ['Last frost: Apr 19', 'primary'],
             ['Planting Day: May 16', 'primary'],
             ['767 days until planting!', 'success'],
         ]);
@@ -93,14 +95,14 @@ describe('PlanningPage', () => {
     ])('on %s, says "%s", in %s', async (today, countdown, colour) => {
         const { wrapper } = await mountPage({ today });
 
-        expect(chips(wrapper)[2]).toEqual([countdown, colour]);
+        expect(chips(wrapper)[3]).toEqual([countdown, colour]);
     });
 
     // It counted down to day 0, "0 days until planting!"
     it('shows a dash, and no countdown, for a planting day it was not given', async () => {
         const { wrapper } = await mountPage({ state: { planningDetails: planningDetails({ targetPlantingDay: undefined }) } });
 
-        expect(chips(wrapper).map(([text]) => text)).toEqual(['Today: Apr 10', 'Planting Day: —']);
+        expect(chips(wrapper).map(([text]) => text)).toEqual(['Today: Apr 10', 'Last frost: Apr 20', 'Planting Day: —']);
     });
 
     it('lists what to start, by sowing day, and what to plant, by planting day', async () => {
@@ -109,13 +111,13 @@ describe('PlanningPage', () => {
         expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['To Start (1, 1 overdue)', 'To Plant (1)']);
         // Only the chosen tab's table is mounted
         expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(1);
-        expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toStart, year: 2026, actionDayTitle: 'Sowing Day', showStage: false });
+        expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toStart, year: 2026, lastFrostDay: 110, actionDayTitle: 'Sowing Day', showStage: false });
 
         await wrapper.findAll('[role="tab"]')[1].trigger('click');
         await flushPromises();
 
         expect(wrapper.findAllComponents(PlanningTable)).toHaveLength(1);
-        expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toPlant, year: 2026, actionDayTitle: 'Planting Day', showStage: true });
+        expect(wrapper.findComponent(PlanningTable).props()).toMatchObject({ items: toPlant, year: 2026, lastFrostDay: 110, actionDayTitle: 'Planting Day', showStage: true });
     });
 
     describe('selecting plantings', () => {

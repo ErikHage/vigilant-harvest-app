@@ -9,9 +9,10 @@ import { dialogTitled } from '../../../helpers/dialogs';
 import { tableHeaders, tableRows } from '../../../helpers/tables';
 import BulkPlantingActionDialog from '@/components/planning/BulkPlantingActionDialog.vue';
 
-// Plantings as GET /planning/:year lists them
-const beans = { plantingId: 'planting-1', plantingName: 'Early beans', plantName: 'Provider', currentStatus: 'CREATED' };
-const peas = { plantingId: 'planting-2', plantingName: 'Peas', plantName: 'Sugar Ann', currentStatus: 'CREATED' };
+// Plantings as GET /planning/:year lists them. plantingDay is a day of the
+// year: in 2027, 135 is May 15 and 355 is December 21
+const beans = { plantingId: 'planting-1', plantingName: 'Early beans', plantName: 'Provider', currentStatus: 'CREATED', plantingDay: 135 };
+const peas = { plantingId: 'planting-2', plantingName: 'Peas', plantName: 'Sugar Ann', currentStatus: 'CREATED', plantingDay: 355 };
 const sungold = { plantingId: 'planting-3', plantingName: 'Sungold', plantName: 'Cherry', currentStatus: 'STARTED', numberSown: 12 };
 const plots = () => [{ plotId: 'plot-2', friendlyName: 'south bed' }, { plotId: 'plot-1', friendlyName: 'North bed' }];
 
@@ -162,9 +163,10 @@ describe('BulkPlantingActionDialog', () => {
     });
 
     it.each([
-        ['Later', '2', 2, '2 weeks later'],
-        ['Earlier', '1', -1, '1 week earlier'],
-    ])('shifts plantings %s by %s', async (direction, typed, shiftWeeks, says) => {
+        // out of the year, which the service refuses
+        ['Later', '2', 2, '2 weeks later', ['May 29, 2027', 'Jan 4, 2028']],
+        ['Earlier', '1', -1, '1 week earlier', ['May 8, 2027', 'Dec 14, 2027']],
+    ])('shifts plantings %s by %s, and shows the new day of each', async (direction, typed, shiftWeeks, says, days) => {
         const wrapper = mountDialog();
         const dialog = await openFor(wrapper, 'Reschedule');
         await press(dialog, 'By weeks');
@@ -175,6 +177,8 @@ describe('BulkPlantingActionDialog', () => {
         await press(dialog, 'Next');
 
         expect(shared(dialog)).toEqual([['Move', says], ['Comment', 'Cold spring']]);
+        expect(tableHeaders(dialog)).toEqual(['Planting', 'Plant', 'New Planting Day']);
+        expect(tableRows(dialog).map(cells => cells[2])).toEqual(days);
         await press(dialog, 'Confirm');
         expect(wrapper.props('onSubmit')).toHaveBeenCalledWith(
             'RESCHEDULE',

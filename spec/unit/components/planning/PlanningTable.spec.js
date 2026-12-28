@@ -1,6 +1,6 @@
 import { mountWithPlugins } from '../../../helpers/mount';
 import { tableHeaders, tableRows as everyRow } from '../../../helpers/tables';
-import { FrCheckbox, FrText } from '@feral-auth/vue-components';
+import { FrCheckbox, FrText, FrTooltip } from '@feral-auth/vue-components';
 import PlanningTable from '@/components/planning/PlanningTable.vue';
 
 // Planning items as GET /planning/:year sends them. plannedActionDay is a day
@@ -75,6 +75,24 @@ describe('PlanningTable', () => {
         [31, 'success'],
     ])('colours %s days until as %s', (days, colour) => {
         expect(daysUntil(days).props('color')).toBe(colour);
+    });
+
+    // Sown on day 40, and due in the ground on day 90, March 31
+    it('marks a planting due in the ground before the last frost, and says why', () => {
+        const { wrapper } = mountTable({
+            lastFrostDay: 110,
+            items: [
+                { ...items[0], plannedActionDay: 40, plantingDay: 90, frostRisk: true },
+                { ...items[1], plannedActionDay: 90, plantingDay: 90, frostRisk: false },
+            ],
+        });
+
+        const [atRisk, safe] = wrapper.findAll('tbody tr:has(td)');
+        expect(atRisk.findAll('td')[3].text()).toBe('Feb 9');
+        expect(atRisk.find('.mdi-snowflake-alert').attributes('aria-label')).toBe('Frost risk');
+        expect(atRisk.findAll('td')[3].findComponent(FrTooltip).props('text'))
+            .toBe('Due in the ground Mar 31, before the last frost on Apr 20');
+        expect(safe.find('.mdi-snowflake-alert').exists()).toBe(false);
     });
 
     it("goes to a planting's details from its magnifier", async () => {

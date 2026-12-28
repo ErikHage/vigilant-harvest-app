@@ -747,6 +747,12 @@ export function createWorld(page) {
             });
         },
 
+        /** The planting's year, with its dates. */
+        yearOfPlanting(alias) {
+            const { plantingYear } = this.plantingNamed(alias);
+            return [...plantingYearsByAlias.values()].find(year => year.plantingYear === plantingYear);
+        },
+
         plantingYearNamed: alias => known(plantingYearsByAlias, alias, 'year', 'garden.hasPlantingYear'),
 
         /**

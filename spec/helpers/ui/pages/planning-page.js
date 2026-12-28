@@ -1,6 +1,6 @@
 import { parseDslArgs } from '@feral-auth/ts-simple-dsl';
 
-import { actions, count, dayInYear, direction, numbered, planTab, plant, planting, plantings, plot, year } from '../params';
+import { actions, count, dayInYear, direction, frostRisk, numbered, planTab, plant, planting, plantings, plot, year } from '../params';
 import { routedPageSteps, shellComponents } from './routed-page';
 
 /**
@@ -12,7 +12,7 @@ export function createPlanningPage(world, driver) {
         ...shellComponents(world),
         ...routedPageSteps(driver),
 
-        /** The plan is the `year`'s, with its planting day, and the days until it. */
+        /** The plan is the `year`'s, with its last frost, its planting day, and the days until it. */
         async checkShowsPlantingDay(...args) {
             const params = parseDslArgs(args, { year: year() });
 
@@ -58,6 +58,20 @@ export function createPlanningPage(world, driver) {
             const params = parseDslArgs(args, { planting: planting() });
 
             await driver.plansToPlant(world.plantingNamed(params.planting));
+        },
+
+        /** On `tab`, whether the `planting` is marked as due in the ground before its year's last frost. */
+        async checkFrostRisk(...args) {
+            const params = parseDslArgs(args, {
+                tab: planTab(), planting: planting(), expect: frostRisk(),
+            });
+
+            const listed = world.plantingNamed(params.planting);
+            if (params.expect === 'at risk') {
+                await driver.warnsOfFrost(params.tab, listed, world.yearOfPlanting(params.planting));
+            } else {
+                await driver.warnsOfNoFrost(params.tab, listed);
+            }
         },
 
         /** `tab` counts the `planting`s, by alias, comma-separated, and lists them all as due later. */

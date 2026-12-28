@@ -111,6 +111,7 @@
           <th>Planting</th>
           <th>Plant</th>
           <th v-if="showsNumbers">{{ numberTitle }}</th>
+          <th v-if="isShift">New Planting Day</th>
         </tr>
         </thead>
         <tbody>
@@ -118,6 +119,7 @@
           <td>{{ planting.plantingName }}</td>
           <td>{{ planting.plantName }}</td>
           <td v-if="showsNumbers">{{ numberOf(planting) }}</td>
+          <td v-if="isShift">{{ newDayOf(planting) }}</td>
         </tr>
         </tbody>
       </fr-table>
@@ -137,7 +139,7 @@ import sorting from '@/utils/sorting';
 import {
   bulkActionsFor, isPlantingNumber, isShiftWeeks, mayHaveSaved, needsNumber, takesNumbers,
 } from '@/utils/bulk-actions';
-import { toLocalDate } from '@/utils/dates';
+import { dayOfYearIn, toLocalDate } from '@/utils/dates';
 import { hasText, isChosen } from '@/utils/form-rules';
 import { saveFailureMessage } from '@/utils/save-failures';
 
@@ -245,6 +247,15 @@ export default {
       return this.form.action === plantingActions.reschedule;
     },
 
+    // by weeks, so each planting has a new day of its own
+    isShift() {
+      return this.isReschedule && this.form.moveBy === 'weeks';
+    },
+
+    shiftWeeks() {
+      return this.form.direction === 'later' ? this.form.weeks : -this.form.weeks;
+    },
+
     isComment() {
       return this.form.action === plantingActions.comment;
     },
@@ -345,6 +356,11 @@ export default {
       return this.needsNumber(planting) ? this.form.numbers[planting.plantingId] : planting.numberSown;
     },
 
+    // with its year, as a shift can leave the plan's, which the service refuses
+    newDayOf(planting) {
+      return dayOfYearIn(this.year, planting.plantingDay).add(this.shiftWeeks, 'week').format('MMM D, YYYY');
+    },
+
     setAllNumbers() {
       this.plantingsToNumber.forEach(planting => {
         this.form.numbers[planting.plantingId] = this.form.numberForAll;
@@ -361,7 +377,7 @@ export default {
         case plantingActions.reschedule:
           return this.form.moveBy === 'day'
               ? { targetPlantingDate: this.form.targetDay, comment }
-              : { shiftWeeks: this.form.direction === 'later' ? this.form.weeks : -this.form.weeks, comment };
+              : { shiftWeeks: this.shiftWeeks, comment };
         default:
           return { comment };
       }

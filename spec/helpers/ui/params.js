@@ -167,6 +167,9 @@ export const numbered = () => group({ planting: required(), number: count() }).i
 /** One of the planning page's lists, by its tab. */
 export const planTab = () => required().allowedValues('To Start', 'To Plant');
 
+/** Whether the plan marks a planting as due in the ground before the last frost. */
+export const frostRisk = () => required().allowedValues('at risk', 'not at risk');
+
 /** A moment, as ISO 8601 with its offset: `2026-07-01T23:30:00-04:00`. */
 export const time = () => required();
 

@@ -6,6 +6,7 @@
       <fr-stack>
         <fr-inline justify="center" wrap>
           <fr-chip size="large" color="primary" :label="`Today: ${today.format('MMM D')}`"/>
+          <fr-chip size="large" color="primary" :label="`Last frost: ${formatDayOfYear(planningDetails.lastFrostDay)}`"/>
           <fr-chip size="large" color="primary" :label="`Planting Day: ${formatDayOfYear(planningDetails.targetPlantingDay)}`"/>
           <fr-chip v-if="planningDetails.targetPlantingDay" size="large" :color="currentVsTargetColor" :label="countdown"/>
         </fr-inline>
@@ -45,6 +46,7 @@
                   v-model:selected-ids="selectedIds"
                   :items="shownPlantings"
                   :year="plantingYear"
+                  :last-frost-day="planningDetails.lastFrostDay"
                   :action-day-title="tab === 'planning' ? 'Sowing Day' : 'Planting Day'"
                   :show-stage="tab === 'propagation'"
               />

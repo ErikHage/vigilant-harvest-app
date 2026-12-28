@@ -38,7 +38,13 @@
       <td>{{ item.plantName }}</td>
       <td v-if="showStage">{{ stageOf(item) }}</td>
       <td>
-        {{ formatActionDate(item) }}
+        <span class="action-date">
+          {{ formatDay(item.plannedActionDay) }}
+          <!-- a tap opens it as a hover does; open-on-click would shut it again at once -->
+          <fr-tooltip v-if="item.frostRisk" :text="frostWarning(item)">
+            <fr-icon icon="mdi-snowflake-alert" size="small" color="warning" label="Frost risk"/>
+          </fr-tooltip>
+        </span>
       </td>
       <td>
         <fr-text variant="inherit" :color="daysUntilActionColor(daysUntilAction(item, year))">
@@ -54,12 +60,12 @@
 </template>
 
 <script>
-import { FrCheckbox, FrIconBtn, FrInline, FrTable, FrText } from '@feral-auth/vue-components';
+import { FrCheckbox, FrIcon, FrIconBtn, FrInline, FrTable, FrText, FrTooltip } from '@feral-auth/vue-components';
 import { dayOfYearIn } from '@/utils/dates';
 import { daysUntilAction, groupByDue, stageOf } from '@/utils/planning';
 
 export default {
-  components: { FrCheckbox, FrIconBtn, FrInline, FrTable, FrText },
+  components: { FrCheckbox, FrIcon, FrIconBtn, FrInline, FrTable, FrText, FrTooltip },
 
   props: {
     items: {
@@ -69,6 +75,11 @@ export default {
     year: {
       type: Number,
       required: true,
+    },
+    // the year's, as its number in the year
+    lastFrostDay: {
+      type: Number,
+      default: null,
     },
     actionDayTitle: {
       type: String,
@@ -107,10 +118,15 @@ export default {
       this.$emit('update:selectedIds', selected ? [...this.selectedIds, ...added] : others);
     },
 
-    formatActionDate(item) {
-      if (!item.plannedActionDay) return '—';
+    formatDay(dayOfYear) {
+      if (!dayOfYear) return '—';
 
-      return dayOfYearIn(this.year, item.plannedActionDay).format('MMM D');
+      return dayOfYearIn(this.year, dayOfYear).format('MMM D');
+    },
+
+    // names the planting day, as To Start shows the sowing day
+    frostWarning(item) {
+      return `Due in the ground ${this.formatDay(item.plantingDay)}, before the last frost on ${this.formatDay(this.lastFrostDay)}`;
     },
 
     daysUntilActionColor(days) {
@@ -132,3 +148,10 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+/* the frost icon stays beside its date */
+.action-date {
+  white-space: nowrap;
+}
+</style>
