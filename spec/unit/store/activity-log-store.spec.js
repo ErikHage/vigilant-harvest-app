@@ -1,14 +1,14 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { useActivityLogStore } from '@/store';
 import activityLogApi from '@/api/activity-log-api';
-import scheduleConstants from '@/api/static-data/activity-schedule';
+import activityTypesList from '@/api/static-data/activity-types';
 import { httpError } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
 import { signedOnWith } from '../../helpers/sign-in';
 
 vi.mock('@/api/activity-log-api');
 
-const entry = { activityType: 'FERTILIZE', subType: 'Bone Meal', plantingYear: 2026, notes: 'beans' };
+const entry = { activityType: 'Fertilize', subType: 'Bone Meal', plantingYear: 2026, notes: 'beans' };
 
 describe('useActivityLogStore', () => {
     let store;
@@ -33,48 +33,9 @@ describe('useActivityLogStore', () => {
         expect(store.activityLogEntries).toEqual([]);
     });
 
-    describe('activityTypes', () => {
-        it('are two fixed types with their subtypes', () => {
-            expect(store.activityTypes).toEqual([
-                {
-                    name: 'FERTILIZE',
-                    subTypes: [
-                        'Miracle Grow',
-                        'CalMag',
-                        'Blood Meal',
-                        'Bone Meal',
-                        'Trifecta +',
-                        'Crab and Lobster Shell Meal',
-                        'True Organic Liquid All Purpose',
-                        'Sulphur',
-                        'Azomite',
-                        'True Organic Tomato & Vegetable',
-                        'Combo',
-                    ],
-                },
-                {
-                    name: 'TREAT',
-                    subTypes: [
-                        'Copper Fungicide',
-                        'Insecticidal Soap',
-                        'BT Thuricide',
-                        'Neem Oil',
-                        'Captain Jack Dead Bug',
-                    ],
-                },
-            ]);
-        });
-
-        // The activity log and the activity schedules each have their own list,
-        // with different names for the same kind of activity
-        it("share no type names with the schedules' static list", () => {
-            const logNames = store.activityTypes.map(type => type.name);
-            const scheduleNames = scheduleConstants.activityTypes.map(type => type.name);
-
-            expect(logNames.filter(name => scheduleNames.includes(name))).toEqual([]);
-            expect(scheduleNames).toContain('Fertilize');
-            expect(logNames).toContain('FERTILIZE');
-        });
+    // One list, so a logged activity and a scheduled one have the same name
+    it("offers the same activity types as the schedules", () => {
+        expect(store.activityTypes).toEqual(activityTypesList.activityTypes);
     });
 
     describe('fetchActivityLogEntriesByYear', () => {

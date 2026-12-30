@@ -2,7 +2,7 @@ import axios from "axios";
 
 import {withServiceErrorHandling} from './error-handler';
 import {vigilantHarvestServiceUrl} from "@/utils/constants";
-import scheduleConstants from './static-data/activity-schedule';
+import scheduleConstants from './static-data/activity-types';
 
 async function createActivitySchedule(actorToken, activitySchedule) {
     const response = await axios.post(`${vigilantHarvestServiceUrl.v0}/activity-schedules`, activitySchedule, {

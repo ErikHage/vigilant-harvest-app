@@ -630,7 +630,7 @@ export function createWorld(page) {
                 throw new Error(`there is already an entry called "${alias}" in this test`);
             }
             entriesByAlias.set(alias, {
-                plantingYear, entryDate, activityType: 'FERTILIZE', subType: 'CalMag',
+                plantingYear, entryDate, activityType: 'Fertilize', subType: 'CalMag',
                 comments: `${madeUpName(alias)}: fed the beds.`,
             });
             return copyOf(entriesByAlias.get(alias));

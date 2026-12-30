@@ -94,10 +94,9 @@ describe('EditScheduleItemDialog', () => {
         expect(isOpen()).toBe(false);
     });
 
-    // The activity log's types and the schedules' share no names (B11), so
-    // an item's type may not be one the dialog offers
+    // An item keeps its type's name, which may since have left the list
     it("opens with no type or subcategory for names it doesn't offer, and Save disabled", async () => {
-        const wrapper = mountDialog({ scheduleItem: aScheduleItem({ activityType: 'FERTILIZE', subType: 'CalMag' }) });
+        const wrapper = mountDialog({ scheduleItem: aScheduleItem({ activityType: 'Weeding', subType: 'By hand' }) });
         await open(wrapper);
 
         expect(form(wrapper)).toMatchObject({ type: null, subType: null });

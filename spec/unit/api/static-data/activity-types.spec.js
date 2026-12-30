@@ -1,4 +1,4 @@
-import scheduleConstants from '@/api/static-data/activity-schedule';
+import scheduleConstants from '@/api/static-data/activity-types';
 
 const { activityTypes } = scheduleConstants;
 
@@ -26,8 +26,24 @@ describe('the static activity types', () => {
                 'Calcium/Magnesium Supplement',
                 'Water Soluble All Purpose',
                 'Granular Slow Release',
+                'Miracle Grow',
+                'CalMag',
+                'Trifecta +',
+                'Crab and Lobster Shell Meal',
+                'True Organic Liquid All Purpose',
+                'Sulphur',
+                'Azomite',
+                'True Organic Tomato & Vegetable',
+                'Combo',
             ],
-            'Treatment': ['Fungicide', 'BT Thuricide', 'Neem Oil'],
+            'Treatment': [
+                'Fungicide',
+                'BT Thuricide',
+                'Neem Oil',
+                'Copper Fungicide',
+                'Insecticidal Soap',
+                'Captain Jack Dead Bug',
+            ],
             'Soil Amendment': ['Compost', 'Sulphur', 'Mulch'],
             'Action': ['Prune'],
             'Test': ['Soil pH'],

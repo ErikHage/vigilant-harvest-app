@@ -16,10 +16,10 @@ function anEntry(entryId, entryDate, activityType, subType, comments) {
 }
 
 const entries = [
-    anEntry('a-1', '2026-06-01T10:00:00', 'FERTILIZE', 'CalMag', 'Tomatoes only'),
+    anEntry('a-1', '2026-06-01T10:00:00', 'Fertilize', 'CalMag', 'Tomatoes only'),
     // already June 3 in UTC
-    anEntry('a-2', '2026-06-02T21:30:00', 'TREAT', 'Neem Oil', null),
-    anEntry('a-3', '2026-05-20T08:00:00', 'Fertilize', null, 'Before the type names were fixed'),
+    anEntry('a-2', '2026-06-02T21:30:00', 'Treatment', 'Neem Oil', null),
+    anEntry('a-3', '2026-05-20T08:00:00', 'Fertilize', null, 'No subtype chosen'),
 ];
 
 async function mountPage({ state = {} } = {}) {
@@ -81,25 +81,25 @@ describe('GardenActivityLogPage', () => {
         const { wrapper } = await mountPage();
 
         expect(selected(wrapper)).toBe('2026-06-02');
-        expect(shownEntries(wrapper)).toEqual([['TREAT', 'Neem Oil']]);
+        expect(shownEntries(wrapper)).toEqual([['Treatment', 'Neem Oil']]);
     });
 
     it("shows a day's entries with their comments, and no sub-type when there is none", async () => {
         const { wrapper } = await mountPage();
 
         await clickDay(wrapper, '2026-06-01');
-        expect(shownEntries(wrapper)).toEqual([['FERTILIZE', 'CalMag', 'Tomatoes only']]);
+        expect(shownEntries(wrapper)).toEqual([['Fertilize', 'CalMag', 'Tomatoes only']]);
 
         await clickDay(wrapper, '2026-05-20');
-        expect(shownEntries(wrapper)).toEqual([['Fertilize', 'Before the type names were fixed']]);
+        expect(shownEntries(wrapper)).toEqual([['Fertilize', 'No subtype chosen']]);
     });
 
     it("shows a day's entries by their time, then in the order they were recorded", async () => {
-        const later = { ...anEntry('b-1', '2026-06-01T10:00:00', 'WATER', null, 'Then watered'), dateCreated: '2026-06-10T17:00:00Z' };
-        const evening = anEntry('b-2', '2026-06-01T19:00:00', 'TREAT', null, 'Evening spray');
+        const later = { ...anEntry('b-1', '2026-06-01T10:00:00', 'Action', 'Prune', 'Then pruned'), dateCreated: '2026-06-10T17:00:00Z' };
+        const evening = anEntry('b-2', '2026-06-01T19:00:00', 'Treatment', null, 'Evening spray');
         const { wrapper } = await mountPage({ state: { activityLogEntries: [evening, later, entries[0]] } });
 
-        expect(shownEntries(wrapper).map(([type]) => type)).toEqual(['FERTILIZE', 'WATER', 'TREAT']);
+        expect(shownEntries(wrapper).map(([type]) => type)).toEqual(['Fertilize', 'Action', 'Treatment']);
     });
 
     it('says when the year has no entries', async () => {
@@ -119,9 +119,7 @@ describe('GardenActivityLogPage', () => {
         expect(wrapper.findComponent(AddActivityLogEntryDialog).props('activityTypes')).toEqual(store.activityTypes);
     });
 
-    // It compares the entry's type upper-cased, so a type stored in another
-    // case still matches
-    it('filters by activity, in any case, and shows all again when cleared', async () => {
+    it('filters by activity, and shows all again when cleared', async () => {
         const { wrapper, store } = await mountPage();
 
         await filter(wrapper).setValue(store.activityTypes[0]);
@@ -147,9 +145,9 @@ describe('GardenActivityLogPage', () => {
     it("saves a new entry with the year, reloads, and shows the entry's day", async () => {
         const { wrapper, store } = await mountPage();
         await clickDay(wrapper, '2026-05-20');
-        const entry = { entryDate: '2026-06-05T21:00:00', activityType: 'TREAT', subType: 'Neem Oil', comments: '' };
+        const entry = { entryDate: '2026-06-05T21:00:00', activityType: 'Treatment', subType: 'Neem Oil', comments: '' };
         store.fetchActivityLogEntriesByYear.mockImplementationOnce(async () => {
-            store.activityLogEntries = [...entries, anEntry('a-4', entry.entryDate, 'TREAT', 'Neem Oil', '')];
+            store.activityLogEntries = [...entries, anEntry('a-4', entry.entryDate, 'Treatment', 'Neem Oil', '')];
         });
 
         await logEntry(wrapper, entry);
@@ -157,15 +155,15 @@ describe('GardenActivityLogPage', () => {
         expect(store.upsertActivityLogEntry).toHaveBeenCalledWith({ plantingYear: 2026, ...entry });
         expect(store.fetchActivityLogEntriesByYear).toHaveBeenCalledTimes(2);
         expect(selected(wrapper)).toBe('2026-06-05');
-        expect(shownEntries(wrapper)).toEqual([['TREAT', 'Neem Oil']]);
+        expect(shownEntries(wrapper)).toEqual([['Treatment', 'Neem Oil']]);
     });
 
     it('clears a filter that would hide the new entry', async () => {
         const { wrapper, store } = await mountPage();
         await filter(wrapper).setValue(store.activityTypes[0]);
-        const entry = { entryDate: '2026-06-05T08:00:00', activityType: 'TREAT', subType: 'Neem Oil', comments: '' };
+        const entry = { entryDate: '2026-06-05T08:00:00', activityType: 'Treatment', subType: 'Neem Oil', comments: '' };
         store.fetchActivityLogEntriesByYear.mockImplementationOnce(async () => {
-            store.activityLogEntries = [...entries, anEntry('a-4', entry.entryDate, 'TREAT', 'Neem Oil', '')];
+            store.activityLogEntries = [...entries, anEntry('a-4', entry.entryDate, 'Treatment', 'Neem Oil', '')];
         });
 
         await logEntry(wrapper, entry);
@@ -177,9 +175,9 @@ describe('GardenActivityLogPage', () => {
     it('keeps a filter the new entry matches', async () => {
         const { wrapper, store } = await mountPage();
         await filter(wrapper).setValue(store.activityTypes[0]);
-        const entry = { entryDate: '2026-06-05T08:00:00', activityType: 'FERTILIZE', subType: 'CalMag', comments: '' };
+        const entry = { entryDate: '2026-06-05T08:00:00', activityType: 'Fertilize', subType: 'CalMag', comments: '' };
         store.fetchActivityLogEntriesByYear.mockImplementationOnce(async () => {
-            store.activityLogEntries = [...entries, anEntry('a-4', entry.entryDate, 'FERTILIZE', 'CalMag', '')];
+            store.activityLogEntries = [...entries, anEntry('a-4', entry.entryDate, 'Fertilize', 'CalMag', '')];
         });
 
         await logEntry(wrapper, entry);
@@ -195,7 +193,7 @@ describe('GardenActivityLogPage', () => {
         const err = httpError(500);
         store.upsertActivityLogEntry.mockRejectedValue(err);
 
-        await expect(wrapper.findComponent(AddActivityLogEntryDialog).props('onSubmit')({ entryDate: '2026-06-05T08:00:00', activityType: 'TREAT' }))
+        await expect(wrapper.findComponent(AddActivityLogEntryDialog).props('onSubmit')({ entryDate: '2026-06-05T08:00:00', activityType: 'Treatment' }))
             .rejects.toBe(err);
 
         expect(store.fetchActivityLogEntriesByYear).toHaveBeenCalledTimes(1);

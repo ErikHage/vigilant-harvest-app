@@ -1,6 +1,6 @@
 import axios from 'axios';
 import activitySchedulesApi from '@/api/activity-schedules-api';
-import scheduleConstants from '@/api/static-data/activity-schedule';
+import scheduleConstants from '@/api/static-data/activity-types';
 import { describeServiceCalls, serviceUrl } from '../../helpers/service-calls';
 
 vi.mock('axios', async importOriginal =>

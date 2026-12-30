@@ -58,9 +58,7 @@ import { FrChip, FrDiary, FrDivider, FrInline, FrPage, FrSelect, FrText } from "
 import AddActivityLogEntryDialog from "@/components/views/dashboard/garden/AddActivityLogEntryDialog.vue";
 import LoadErrors from "@/components/utils/LoadErrors.vue";
 
-// An entry's type matches a filter whatever its case: older entries were
-// logged as "Fertilize", newer ones as "FERTILIZE"
-const ofType = (entry, activityType) => entry.activityType.toUpperCase() === activityType.name;
+const ofType = (entry, activityType) => entry.activityType === activityType.name;
 
 export default {
   name: "GardenActivityLogPage",

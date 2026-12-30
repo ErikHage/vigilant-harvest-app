@@ -20,6 +20,7 @@ import { currentToken, signOnClient } from "@/utils/sign-on";
 import plantingYearsApi from "@/api/planting-years-api";
 import planningApi from "@/api/planning-api";
 import activitySchedulesApi from "@/api/activity-schedules-api";
+import activityTypesList from '@/api/static-data/activity-types';
 
 const localStorageKeys = {
     plantingYear: 'planting-year',
@@ -728,36 +729,7 @@ export const useActivityLogStore = defineStore('activity-log', {
     },
     state: () => {
         return {
-            // TODO select activity type (source from backend)
-            // TODO select sub type (source from backend)
-            activityTypes: [
-                {
-                    name: 'FERTILIZE',
-                    subTypes: [
-                        'Miracle Grow',
-                        'CalMag',
-                        'Blood Meal',
-                        'Bone Meal',
-                        'Trifecta +',
-                        'Crab and Lobster Shell Meal',
-                        'True Organic Liquid All Purpose',
-                        'Sulphur',
-                        'Azomite',
-                        'True Organic Tomato & Vegetable',
-                        'Combo',
-                    ]
-                },
-                {
-                    name: 'TREAT',
-                    subTypes: [
-                        'Copper Fungicide',
-                        'Insecticidal Soap',
-                        'BT Thuricide',
-                        'Neem Oil',
-                        'Captain Jack Dead Bug',
-                    ]
-                },
-            ],
+            activityTypes: activityTypesList.activityTypes,
             activityLogEntries: [],
             activityLogEntriesLoadError: null,
         };

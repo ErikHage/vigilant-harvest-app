@@ -8,11 +8,12 @@ import { calendarDay, dayShown, openCalendar, pickDay } from '../../../../../hel
 import { aSaveInFlight, isOpen, openAction, press } from '../../../../../helpers/action-dialogs';
 import AddActivityLogEntryDialog from '@/components/views/dashboard/garden/AddActivityLogEntryDialog.vue';
 
-// A short version of the activity-log store's fixed list
+// A short version of the list the log shares with the schedules
 const activityTypes = [
-    { name: 'FERTILIZE', subTypes: ['Miracle Grow', 'CalMag'] },
-    { name: 'TREAT', subTypes: ['Neem Oil'] },
+    { id: 1, name: 'Fertilize', subTypes: [{ id: 1, name: 'Miracle Grow' }, { id: 2, name: 'CalMag' }] },
+    { id: 2, name: 'Treatment', subTypes: [{ id: 1, name: 'Neem Oil' }] },
 ];
+const calMag = activityTypes[0].subTypes[1];
 
 // The dialog reads the clock when it's created, and again when it resets,
 // for its default entry date. An error thrown by a handler goes to
@@ -71,34 +72,37 @@ describe('AddActivityLogEntryDialog', () => {
 
         await choose(wrapper, 'Activity', activityTypes[0]);
 
-        expect(select(wrapper, 'SubType').props('options')).toEqual(['Miracle Grow', 'CalMag']);
+        expect(select(wrapper, 'SubType').props('options')).toEqual(activityTypes[0].subTypes);
+        // As with the activity, the select hands back the subtype itself
+        expect(select(wrapper, 'SubType').props('optionLabel')).toBe('name');
+        expect(select(wrapper, 'SubType').props('returnObject')).toBe(true);
     });
 
     it('clears the subtype when the activity changes', async () => {
         const wrapper = mountDialog();
         await open(wrapper);
         await choose(wrapper, 'Activity', activityTypes[0]);
-        await choose(wrapper, 'SubType', 'CalMag');
+        await choose(wrapper, 'SubType', calMag);
 
         await choose(wrapper, 'Activity', activityTypes[1]);
 
         expect(select(wrapper, 'SubType').props('modelValue')).toBeNull();
-        expect(select(wrapper, 'SubType').props('options')).toEqual(['Neem Oil']);
+        expect(select(wrapper, 'SubType').props('options')).toEqual(activityTypes[1].subTypes);
     });
 
-    it('submits the date, the activity by name, its subtype and the comments, and closes', async () => {
+    it('submits the date, the activity by name, its subtype by name and the comments, and closes', async () => {
         const wrapper = mountDialog();
         const dialog = await open(wrapper);
         await pickDay(dialog, 'activity-entry-date', '2026-07-01');
         await choose(wrapper, 'Activity', activityTypes[0]);
-        await choose(wrapper, 'SubType', 'CalMag');
+        await choose(wrapper, 'SubType', calMag);
         await dialog.find('textarea').setValue('Tomatoes only');
 
         await press(dialog, 'Confirm');
 
         expect(wrapper.props('onSubmit')).toHaveBeenCalledWith({
             entryDate: '2026-07-01T00:00:00',
-            activityType: 'FERTILIZE',
+            activityType: 'Fertilize',
             subType: 'CalMag',
             comments: 'Tomatoes only',
         });
@@ -112,7 +116,7 @@ describe('AddActivityLogEntryDialog', () => {
 
         await press(dialogTitled('Log Activity'), 'Confirm');
 
-        expect(wrapper.props('onSubmit').mock.calls[0][0]).toMatchObject({ activityType: 'TREAT', subType: null, comments: '' });
+        expect(wrapper.props('onSubmit').mock.calls[0][0]).toMatchObject({ activityType: 'Treatment', subType: null, comments: '' });
     });
 
     // An entry date is the user's wall-clock time, sent and returned with no
@@ -132,7 +136,7 @@ describe('AddActivityLogEntryDialog', () => {
         let dialog = await open(wrapper);
         await pickDay(dialog, 'activity-entry-date', '2026-07-01');
         await choose(wrapper, 'Activity', activityTypes[0]);
-        await choose(wrapper, 'SubType', 'CalMag');
+        await choose(wrapper, 'SubType', calMag);
         await dialog.find('textarea').setValue('Tomatoes only');
         await press(dialog, 'Confirm');
 

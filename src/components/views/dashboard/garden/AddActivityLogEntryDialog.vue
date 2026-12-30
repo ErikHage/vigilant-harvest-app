@@ -23,7 +23,13 @@
           return-object
           @update:model-value="onActivityTypeChanged"
       />
-      <fr-select v-model="activitySubType" :options="activitySubTypes" label="SubType"/>
+      <fr-select
+          v-model="activitySubType"
+          :options="activitySubTypes"
+          option-label="name"
+          label="SubType"
+          return-object
+      />
       <fr-textarea v-model="comments" label="Comments" rows="10"/>
     </fr-stack>
   </fr-dialog>
@@ -123,7 +129,7 @@ export default {
       const entry = {
         entryDate: toLocalDateTime(this.entryDate),
         activityType: this.activityType.name,
-        subType: this.activitySubType,
+        subType: this.activitySubType?.name ?? null,
         comments: this.comments,
       };
       this.saveError = '';
