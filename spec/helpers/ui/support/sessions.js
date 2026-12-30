@@ -1,5 +1,5 @@
 import { applicationId, gardener } from '../setup/config';
-import { login, logout, revoke } from './service-client';
+import { login, logout, revoke, verify } from './service-client';
 
 // Where @feral-auth/pkce-client keeps the app's sign-in in the browser's
 // localStorage, as JSON. Re-declared, not imported
@@ -61,6 +61,19 @@ export async function inSessionOf({ username, password }, work) {
         await logout(token);
     }
 }
+
+/**
+ * The id feral knows the user with `credentials` by, as `{ userId }`, or
+ * `{ error }` naming why it couldn't be had.
+ */
+export const userIdOf = credentials => inSessionOf(credentials, async token => {
+    const verified = await verify(token);
+    const userId = verified.body?.userId;
+
+    return typeof userId === 'string' ? { userId } : {
+        error: `feral didn't say who ${credentials.username} is (${verified.error ?? `status ${verified.status}`})`,
+    };
+});
 
 /** `inSessionOf`, as the gardener from .env.ui: for arranging, cleanup and the checks. */
 export const asGardener = work => inSessionOf(gardener, work);

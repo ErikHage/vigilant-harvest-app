@@ -3,7 +3,7 @@ import { messageSays } from './messages';
 import { createRoutedPageDriver } from './routed-page-driver';
 import { openPath, urlOf } from './urls';
 import { authAppUrl } from '../setup/config';
-import { signInIn } from '../support/sessions';
+import { signInIn, userIdOf } from '../support/sessions';
 import { authorize, login, logout, verify } from '../support/service-client';
 import { status } from '../support/status-codes';
 
@@ -95,6 +95,23 @@ export function createLoginPageDriver(page, serviceCalls) {
             earlier = await signInIn(page);
             return signOnAs(credentials, `landing?${portalAsIssuer}`,
                 `signing on as ${credentials.username} from feral's applications page`);
+        },
+
+        /**
+         * Once the app shows a page: the sign-in the browser keeps is the
+         * user's with `credentials`, as feral says. The app bar names no one.
+         */
+        async signedOnAs(credentials) {
+            const what = `checking the app is signed on as ${credentials.username}`;
+            const kept = await signInIn(page);
+
+            expectThat(kept !== undefined, 'a sign-in kept in the browser', 'none', what);
+            const { userId, error } = await userIdOf(credentials);
+            expectThat(error === undefined, `to learn ${credentials.username}'s id from feral`, error, what);
+            const verified = await verify(kept.accessToken);
+            expectThat(verified.status === status.ok && verified.body?.userId === userId,
+                `feral to say the sign-in is ${credentials.username}'s (${userId})`,
+                verified.error ?? `${verified.status} ${JSON.stringify(verified.body)}`, what);
         },
 
         /**

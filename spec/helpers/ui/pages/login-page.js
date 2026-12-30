@@ -32,6 +32,13 @@ export function createLoginPage(world, driver) {
             world.keepSignOnSession(await driver.arriveFromThePortalAs(world.credentialsFor(params.user)));
         },
 
+        /** The app's sign-in is `user`'s, as feral says. Check a page is shown first. */
+        async checkSignedOnAs(...args) {
+            const params = parseDslArgs(args, { user: user() });
+
+            await driver.signedOnAs(world.credentialsFor(params.user));
+        },
+
         /**
          * After `arriveFromThePortalAs`: feral ended the sign-in the browser
          * had before. Check a page is shown first. No parameters.

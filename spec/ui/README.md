@@ -20,7 +20,7 @@ npm run test:ui
 
 Before each commit, also run `npx playwright test --workers=4 --repeat-each=3`: races that one worker never shows turn up there.
 
-The suite signs on as `vigilant-test-gardener`, the local-only user vigilant-harvest-service's acceptance suite logs in as (that suite's README says how to create it). Copy `spec/helpers/ui/.env.ui.example` to `spec/helpers/ui/.env.ui` (gitignored), and fill in `UI_GARDENER_PASSWORD`; the service's `test/acceptance/.env.acceptance` has the same one. Never use a real user's account: one that also exists on the live services would let a misdirected run sign on there.
+The suite signs on as `vigilant-test-gardener`, the local-only user vigilant-harvest-service's acceptance suite logs in as (that suite's README says how to create it). Copy `spec/helpers/ui/.env.ui.example` to `spec/helpers/ui/.env.ui` (gitignored), and fill in `UI_GARDENER_PASSWORD`; the service's `test/acceptance/.env.acceptance` has the same one. The specs of one user signing on over another's sign-in need a second local-only user, `vigilant-test-gardener2`, made and granted the application the same way: fill in `UI_GARDENER2_PASSWORD`. Never use a real user's account: one that also exists on the live services would let a misdirected run sign on there.
 
 Any value can also be set from the shell, which wins over the file:
 - `UI_APP_URL` (default `http://localhost:5174/apps/vigilant-harvest/`)
@@ -29,7 +29,7 @@ Any value can also be set from the shell, which wins over the file:
 - `UI_AUTH_APP_URL` (default `http://localhost:5173/auth/`): feral's app, for the specs that sign on through its login page, or are sent there to sign on
 - `UI_APPLICATION_ID` (default: the app's own `VITE_APPLICATION_ID`)
 
-A preflight runs before any test. It checks that both services answer, that the gardener can log in and read the garden with feral's token, and that the app answers. Then it signs on through the page and checks where the app's calls went, and that the browser could read the answers (a CORS refusal hides them). If any of that fails, it stops with one message naming the fix.
+A preflight runs before any test. It checks that both services answer, that the two gardeners can log in and are two users, that the first can read the garden with feral's token, and that the app answers. Then it signs on through the page and checks where the app's calls went, and that the browser could read the answers (a CORS refusal hides them). If any of that fails, it stops with one message naming the fix.
 
 ### Safety: local services only
 
@@ -125,7 +125,7 @@ await dashboardPage.chooseYear('year: spring');
 
 ## Names and callers
 
-`user: gardener` is the one caller, and a reserved name: it resolves to the account in `.env.ui`. The service has no roles, so there's no one else to be.
+`user: gardener` and `user: other-gardener` are the callers, and reserved names: each resolves to its account in `.env.ui`. The service has no roles, so the two can do the same things, and every step but a sign-on over another user's is the gardener's.
 
 Everything else a spec names is an alias: `plot: bed` is a handle, and the real name is `ui-bed-<random>`, unique to the run. A later step resolves the alias through the world. A name used before it's given fails, naming the step that gives it.
 
@@ -138,7 +138,7 @@ Signing on is a step, `loginPage.logIn('user: gardener')`. It plays feral's `/au
 
 So every test runs the app's own sign-on code, and only feral's pages are skipped.
 
-`loginPage.arriveFromThePortalAs('user: gardener')` signs on the same way, as when feral's applications page sends someone: its link names the portal as `iss`, so the app signs out of whatever sign-in it kept and signs on again. `checkEarlierSignInEnded()` checks that feral refuses the sign-in kept before. The suite has one user, so signing on over another user's sign-in is venerable-chronicle-app's suite to check.
+`loginPage.arriveFromThePortalAs('user: gardener')` signs on the same way, as when feral's applications page sends someone: its link names the portal as `iss`, so the app signs out of whatever sign-in it kept and signs on again. `checkSignedOnAs('user: other-gardener')` asks feral whose sign-in the browser keeps, since the app bar names no one, and `checkEarlierSignInEnded()` that feral refuses the one kept before.
 
 One spec, `sign-on/round-trip.spec.js`, signs on as a person does instead: the SSO button, feral's `/authorize` and its login page (`feralLoginPage`), and back to the app's `/callback` with a code, which the app redeems for an access token and a refresh token, kept by `@feral-auth/pkce-client`. That's the authorization code flow with PKCE. It needs feral's app running too, and the redirect URI feral has registered for the app to be its callback, `http://localhost:5174/apps/vigilant-harvest/callback`, as `VITE_PKCE_REDIRECT_URI` in `.env.development` says. Without one, feral's `/authorize` says the app can't sign the user in, and the spec fails on feral's page.
 

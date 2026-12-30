@@ -40,7 +40,7 @@ export const appUrl = localOnly('UI_APP_URL', withTrailingSlash(
 export const serviceUrl = localOnly('UI_SERVICE_URL', withoutTrailingSlash(
     process.env.UI_SERVICE_URL || 'http://localhost:8002/api/vigilant-harvest-service/v0'));
 
-/** feral-authentication-service, which signs the gardener on. */
+/** feral-authentication-service, which signs the gardeners on. */
 export const authServiceUrl = localOnly('UI_AUTH_SERVICE_URL', withoutTrailingSlash(
     process.env.UI_AUTH_SERVICE_URL || 'http://localhost:8003/api/feral-authentication-service/v0'));
 
@@ -48,16 +48,34 @@ export const authServiceUrl = localOnly('UI_AUTH_SERVICE_URL', withoutTrailingSl
 export const authAppUrl = localOnly('UI_AUTH_APP_URL', withTrailingSlash(
     process.env.UI_AUTH_APP_URL || 'http://localhost:5173/auth/'));
 
-// The application the app signs on to (its VITE_APPLICATION_ID). The
+// The application the app signs on to (its VITE_APPLICATION_ID). Each
 // gardener needs a grant to it, or feral refuses the login with a 403
 export const applicationId = process.env.UI_APPLICATION_ID
     || '82d7d287-978b-4df1-bc3d-526838b2465b';
 
-/** The reserved `user: gardener`. Empty when .env.ui is missing; the preflight says so. */
-export const gardener = {
-    username: process.env.UI_GARDENER_USERNAME || '',
-    password: process.env.UI_GARDENER_PASSWORD || '',
+const credentials = prefix => ({
+    username: process.env[`${prefix}_USERNAME`] || '',
+    password: process.env[`${prefix}_PASSWORD`] || '',
+});
+
+/** The settings each reserved caller's username and password are in: `<prefix>_USERNAME` and `<prefix>_PASSWORD`. */
+export const callerSettings = {
+    gardener: 'UI_GARDENER',
+    'other-gardener': 'UI_GARDENER2',
 };
+
+/**
+ * The reserved callers, as a spec names them in `user: <name>`. Empty when
+ * .env.ui is missing; the preflight says so. The second is only for signing
+ * on over the first's sign-in.
+ */
+export const callers = {
+    gardener: credentials(callerSettings.gardener),
+    'other-gardener': credentials(callerSettings['other-gardener']),
+};
+
+/** `user: gardener`, who signs on in most specs, and whose session the suite's own calls use. */
+export const gardener = callers.gardener;
 
 export const envFileHint = 'Copy spec/helpers/ui/.env.ui.example to spec/helpers/ui/.env.ui and fill it in.';
 

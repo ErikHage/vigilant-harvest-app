@@ -23,25 +23,38 @@ test.describe('Signing on', () => {
 
 // feral's applications page names itself as iss on its links, so the app
 // signs on afresh: whoever the portal sent may not be whoever signed on
-// before. The suite has one user, so another user's sign-in is
-// venerable-chronicle-app's to check; the landing page is the same
+// before
 test.describe('Opened from feral\'s applications page', () => {
-    test('signs on afresh, though signed on', async ({ loginPage, dashboardPage }) => {
+    test('signs on as the user the portal sent, over another user\'s sign-in', async ({
+        loginPage, dashboardPage,
+    }) => {
         await loginPage.logIn('user: gardener');
         await dashboardPage.checkIsShown();
 
-        await loginPage.arriveFromThePortalAs('user: gardener');
+        await loginPage.arriveFromThePortalAs('user: other-gardener');
 
         await dashboardPage.checkIsShown();
+        await loginPage.checkSignedOnAs('user: other-gardener');
     });
 
-    test('ends the sign-in the browser had', async ({ loginPage, dashboardPage }) => {
+    test('ends the other user\'s sign-in', async ({ loginPage, dashboardPage }) => {
+        await loginPage.logIn('user: gardener');
+        await dashboardPage.checkIsShown();
+
+        await loginPage.arriveFromThePortalAs('user: other-gardener');
+        await dashboardPage.checkIsShown();
+
+        await loginPage.checkEarlierSignInEnded();
+    });
+
+    test('signs on afresh as the same user', async ({ loginPage, dashboardPage }) => {
         await loginPage.logIn('user: gardener');
         await dashboardPage.checkIsShown();
 
         await loginPage.arriveFromThePortalAs('user: gardener');
         await dashboardPage.checkIsShown();
 
+        await loginPage.checkSignedOnAs('user: gardener');
         await loginPage.checkEarlierSignInEnded();
     });
 });

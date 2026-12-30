@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
-import { gardener } from './setup/config';
+import { callers } from './setup/config';
 import { createDrivers } from './drivers/drivers';
 import { daysAfter } from './drivers/days';
 import { FIXTURE_PREFIX, FIXTURE_YEARS } from './support/residue';
@@ -267,8 +267,8 @@ async function endBrowserSession(page) {
  * What a spec has named so far, plus the drivers for this test.
  *
  * Page objects are stateless; a plot named on one page is checked on
- * another, so the names live here. `gardener` is reserved: it resolves to
- * the account in .env.ui.
+ * another, so the names live here. `gardener` and `other-gardener` are
+ * reserved: they resolve to the accounts in .env.ui.
  */
 export function createWorld(page) {
     // The feral sessions that signed the app on, ended at cleanup
@@ -939,12 +939,13 @@ export function createWorld(page) {
             }
         },
 
-        /** The username and password behind `user: <name>`. Only `gardener` for now. */
+        /** The username and password behind `user: <name>`: gardener or other-gardener. */
         credentialsFor(name) {
-            if (name !== 'gardener') {
-                throw new Error(`no user called "${name}": the suite signs on only as the reserved "gardener"`);
+            if (!Object.hasOwn(callers, name)) {
+                throw new Error(`no user called "${name}": the suite signs on only as the reserved `
+                    + Object.keys(callers).map(each => `"${each}"`).join(' or '));
             }
-            return { ...gardener };
+            return { ...callers[name] };
         },
 
         /** Deletes what this test named, newest first, ends its sessions, and forgets it all. */

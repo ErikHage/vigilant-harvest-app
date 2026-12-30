@@ -1,17 +1,18 @@
 import { chromium } from '@playwright/test';
 
 import {
-    appUrl, applicationId, authAppUrl, authServiceUrl, envFileHint, gardener, serviceUrl, startHint,
+    appUrl, applicationId, authAppUrl, authServiceUrl, callers, callerSettings, envFileHint, gardener, serviceUrl,
+    startHint,
 } from './config';
 import { createLoginPageDriver } from '../drivers/login-page-driver';
 import { recordServiceCalls } from '../drivers/service-calls';
 import { describeBlocked, guardNetwork, wiringHint } from '../support/network-guard';
 import { checkForResidue } from '../support/residue';
 import { health, listPlots, logout, pingAuth, probeApp } from '../support/service-client';
-import { asGardener, endSignInsIn } from '../support/sessions';
+import { asGardener, endSignInsIn, userIdOf } from '../support/sessions';
 
 /**
- * Preflight: checks the services, the gardener's login and the app once,
+ * Preflight: checks the services, the gardeners' logins and the app once,
  * before any test runs, and turns each way the suite can be misconfigured
  * into a message naming the fix, rather than a wall of identical timeouts.
  *
@@ -25,8 +26,11 @@ import { asGardener, endSignInsIn } from '../support/sessions';
 const describe = reply => reply.error || `status ${reply.status}`;
 
 export default async function globalSetup() {
-    if (!gardener.username || !gardener.password) {
-        throw new Error(`UI_GARDENER_USERNAME and UI_GARDENER_PASSWORD are not set. ${envFileHint}`);
+    for (const [name, { username, password }] of Object.entries(callers)) {
+        if (!username || !password) {
+            const settings = callerSettings[name];
+            throw new Error(`${settings}_USERNAME and ${settings}_PASSWORD are not set. ${envFileHint}`);
+        }
     }
 
     const auth = await pingAuth();
@@ -39,11 +43,24 @@ export default async function globalSetup() {
         throw new Error(`vigilant-harvest-service is not answering at ${serviceUrl} (${describe(service)}). ${startHint}`);
     }
 
+    const userIds = new Map();
+    for (const [name, credentials] of Object.entries(callers)) {
+        const { userId, error } = await userIdOf(credentials);
+        if (error) {
+            throw new Error(`${error}. Check ${callerSettings[name]}_USERNAME and ${callerSettings[name]}_PASSWORD in `
+                + 'spec/helpers/ui/.env.ui. A 403 means the user has no grant to the application '
+                + '(UI_APPLICATION_ID): the service\'s acceptance README says how to give it one.');
+        }
+        userIds.set(name, userId);
+    }
+    if (new Set(userIds.values()).size < userIds.size) {
+        throw new Error('UI_GARDENER_USERNAME and UI_GARDENER2_USERNAME in spec/helpers/ui/.env.ui are the same user. '
+            + 'They must be two, for the specs of one user signing on over the other.');
+    }
+
     const plots = await asGardener(token => listPlots(token));
     if (plots.error) {
-        throw new Error(`${plots.error}. Check UI_GARDENER_USERNAME and UI_GARDENER_PASSWORD in `
-            + 'spec/helpers/ui/.env.ui. A 403 means the user has no grant to the application '
-            + '(UI_APPLICATION_ID): the service\'s acceptance README says how to give it one.');
+        throw new Error(plots.error);
     }
     if (plots.status !== 200) {
         throw new Error(`vigilant-harvest-service refused the gardener's token (${describe(plots)}). `

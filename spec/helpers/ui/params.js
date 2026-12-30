@@ -7,7 +7,7 @@ import { navDestinations } from './drivers/nav-driver';
  * every one asks the same question with the same word.
  */
 
-/** Who signs on: the reserved `gardener`, from .env.ui. */
+/** Who signs on: the reserved `gardener` or `other-gardener`, from .env.ui. */
 export const user = () => required();
 
 /** A plot the test named, by its alias. */
