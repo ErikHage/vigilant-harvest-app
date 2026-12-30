@@ -10,7 +10,7 @@ import {
     deleteActivitySchedule, deletePlant, deletePlantCategory, deletePlantSubcategory, deletePlanting,
     deletePlantingYear, deletePlot, deleteMap, listEveryMap, listMaps, listActivitySchedules, listPlantCategories, listPlantingYears, listPlantings,
     listPlants, listPlots, searchHarvests, deleteHarvest, listJournalEntries, deleteJournalEntry,
-    listActivityLog, deleteActivityLogEntry,
+    listActivityLog, deleteActivityLogEntry, logout,
 } from './support/service-client';
 
 const suffix = () => randomUUID().slice(0, 8);
@@ -271,6 +271,8 @@ async function endBrowserSession(page) {
  * the account in .env.ui.
  */
 export function createWorld(page) {
+    // The feral sessions that signed the app on, ended at cleanup
+    const signOnSessions = [];
     const plotsByAlias = new Map();
     const mapsByAlias = new Map();
     const plantingYearsByAlias = new Map();
@@ -926,6 +928,17 @@ export function createWorld(page) {
             return copyOf(item);
         },
 
+        /**
+         * A feral session a sign-on step logged in, which asked for the
+         * app's sign-in. It stays open until cleanup, as a person's portal
+         * session does: feral ends the app's sign-in when it ends.
+         */
+        keepSignOnSession(token) {
+            if (token !== undefined) {
+                signOnSessions.push(token);
+            }
+        },
+
         /** The username and password behind `user: <name>`. Only `gardener` for now. */
         credentialsFor(name) {
             if (name !== 'gardener') {
@@ -934,12 +947,15 @@ export function createWorld(page) {
             return { ...gardener };
         },
 
-        /** Deletes what this test named, newest first, ends its session, and forgets it all. */
+        /** Deletes what this test named, newest first, ends its sessions, and forgets it all. */
         async cleanup() {
             const toDelete = named.splice(0, named.length);
             aliasMaps.forEach(map => map.clear());
 
             await endBrowserSession(page);
+            for (const token of signOnSessions.splice(0, signOnSessions.length)) {
+                await logout(token);
+            }
             if (toDelete.length > 0) {
                 await deleteAll(toDelete);
             }

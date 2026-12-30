@@ -6,6 +6,7 @@ import { mapActions, mapState } from "pinia";
 
 import { useAuthenticationStore } from "@/store";
 import { views } from "@/utils/constants";
+import { sentByPortal } from "@/utils/sign-on";
 import { takeDestination } from "@/utils/sign-on-destination";
 
 /**
@@ -15,7 +16,13 @@ import { takeDestination } from "@/utils/sign-on-destination";
  * feral-authentication session is open, that comes straight back. A sign-on
  * that fails stops on the callback page, never here, so this can't loop.
  *
- * Anything in the query is ignored, an old single sign-on ?sso= with the rest.
+ * Opened from the portal, whose links name it as iss, it signs out first and
+ * signs on again, even when signed on: the portal sent someone, who may not
+ * be whoever the kept sign-in is for. Two people on one browser would
+ * otherwise get each other's sign-in.
+ *
+ * Anything else in the query is ignored, an old single sign-on ?sso= with the
+ * rest.
  */
 export default {
   name: 'LandingPage',
@@ -28,6 +35,7 @@ export default {
 
   methods: {
     ...mapActions(useAuthenticationStore, [
+      'logout',
       'startSignOn',
       'tokenPresent',
       'verifyToken',
@@ -35,6 +43,13 @@ export default {
   },
 
   async mounted() {
+    if (sentByPortal(window.location.search)) {
+      // Forgets and revokes whatever sign-in is kept, whoever it was for
+      await this.logout();
+      await this.startSignOn();
+      return;
+    }
+
     if (await this.tokenPresent()) {
       // forgets a rejected token itself
       await this.verifyToken();

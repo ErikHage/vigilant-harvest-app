@@ -11,14 +11,35 @@ export function createLoginPage(world, driver) {
 
         /**
          * Signs on as `user` (the reserved `gardener`) from the app's landing
-         * page, as from feral's applications page: the app signs on with
-         * PKCE, and the driver plays feral's /authorize page, skipping only
-         * feral's own pages.
+         * page: the app signs on with PKCE, and the driver plays feral's
+         * /authorize page, skipping only feral's own pages. The user's feral
+         * session stays open until the test ends.
          */
         async logIn(...args) {
             const params = parseDslArgs(args, { user: user() });
 
-            await driver.logIn(world.credentialsFor(params.user));
+            world.keepSignOnSession(await driver.logIn(world.credentialsFor(params.user)));
+        },
+
+        /**
+         * Signs on as `user` from feral's applications page, whose link
+         * names the portal as `iss`, whoever the browser was signed on as
+         * before. Where that leads is the destination's to check.
+         */
+        async arriveFromThePortalAs(...args) {
+            const params = parseDslArgs(args, { user: user() });
+
+            world.keepSignOnSession(await driver.arriveFromThePortalAs(world.credentialsFor(params.user)));
+        },
+
+        /**
+         * After `arriveFromThePortalAs`: feral ended the sign-in the browser
+         * had before. Check a page is shown first. No parameters.
+         */
+        async checkEarlierSignInEnded(...args) {
+            parseDslArgs(args, {});
+
+            await driver.earlierSignInEnded();
         },
 
         /** The sign-on card's title and SSO button are centred in it. No parameters. */

@@ -85,4 +85,48 @@ describe('LandingPage', () => {
             expect($router.push).not.toHaveBeenCalled();
         });
     });
+
+    // The portal names itself as iss (OIDC's third-party initiated login): it
+    // sent someone, who may not be whoever the kept sign-in is for. Two people
+    // on one browser would otherwise get each other's sign-in
+    describe('opened from the portal', () => {
+        const fromPortal = `?iss=${encodeURIComponent('https://app.test/auth')}`;
+
+        it('signs out, then signs on again, though signed on', async () => {
+            const { store, $router } = await landWith(fromPortal, { stored: true, accepted: true });
+
+            expect(store.logout).toHaveBeenCalledOnce();
+            expect(store.startSignOn).toHaveBeenCalledOnce();
+            expect(store.logout.mock.invocationCallOrder[0])
+                .toBeLessThan(store.startSignOn.mock.invocationCallOrder[0]);
+            expect(store.verifyToken).not.toHaveBeenCalled();
+            expect($router.push).not.toHaveBeenCalled();
+        });
+
+        it('signs on when not signed on', async () => {
+            const { store, $router } = await landWith(fromPortal, { stored: false, accepted: false });
+
+            expect(store.startSignOn).toHaveBeenCalledOnce();
+            expect($router.push).not.toHaveBeenCalled();
+        });
+
+        it('takes the portal with a trailing slash', async () => {
+            const { store } = await landWith(`?iss=${encodeURIComponent('https://app.test/auth/')}`,
+                { stored: true, accepted: true });
+
+            expect(store.logout).toHaveBeenCalledOnce();
+            expect(store.startSignOn).toHaveBeenCalledOnce();
+        });
+
+        // Only feral's own portal speaks for who is signed in
+        it.each(['https://example.invalid/auth', 'https://app.test/other', 'https://app.test'])(
+            'keeps the sign-in for an iss that is not the portal (%s)', async iss => {
+                const { store, $router } = await landWith(`?iss=${encodeURIComponent(iss)}`,
+                    { stored: true, accepted: true });
+
+                expect(store.logout).not.toHaveBeenCalled();
+                expect(store.startSignOn).not.toHaveBeenCalled();
+                expect($router.push).toHaveBeenCalledWith('/dashboard');
+            });
+    });
 });

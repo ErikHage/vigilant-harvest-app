@@ -133,10 +133,12 @@ Everything else a spec names is an alias: `plot: bed` is a handle, and the real 
 
 Signing on is a step, `loginPage.logIn('user: gardener')`. It plays feral's `/authorize` page, and leaves the rest to the app:
 1. it opens the app's own `landing`, as feral's applications page links to it. With no sign-in there, the app starts a PKCE request, and sends the browser to feral's `/authorize`;
-2. the driver answers that trip in place of feral's page: it logs in to feral as the gardener, asks feral for a code for the app's request (`POST /authorize`), and ends that session;
+2. the driver answers that trip in place of feral's page: it logs in to feral as the gardener, and asks feral for a code for the app's request (`POST /authorize`). That feral session stays open until the test's cleanup, as a person's portal session does while they use the app: feral refuses a code whose session has ended, and ending the session ends the app's sign-in;
 3. it sends the browser to the app's callback with the code, which the app redeems for an access token and a refresh token, kept by `@feral-auth/pkce-client`.
 
 So every test runs the app's own sign-on code, and only feral's pages are skipped.
+
+`loginPage.arriveFromThePortalAs('user: gardener')` signs on the same way, as when feral's applications page sends someone: its link names the portal as `iss`, so the app signs out of whatever sign-in it kept and signs on again. `checkEarlierSignInEnded()` checks that feral refuses the sign-in kept before. The suite has one user, so signing on over another user's sign-in is venerable-chronicle-app's suite to check.
 
 One spec, `sign-on/round-trip.spec.js`, signs on as a person does instead: the SSO button, feral's `/authorize` and its login page (`feralLoginPage`), and back to the app's `/callback` with a code, which the app redeems for an access token and a refresh token, kept by `@feral-auth/pkce-client`. That's the authorization code flow with PKCE. It needs feral's app running too, and the redirect URI feral has registered for the app to be its callback, `http://localhost:5174/apps/vigilant-harvest/callback`, as `VITE_PKCE_REDIRECT_URI` in `.env.development` says. Without one, feral's `/authorize` says the app can't sign the user in, and the spec fails on feral's page.
 

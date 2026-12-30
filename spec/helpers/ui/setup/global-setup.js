@@ -7,7 +7,7 @@ import { createLoginPageDriver } from '../drivers/login-page-driver';
 import { recordServiceCalls } from '../drivers/service-calls';
 import { describeBlocked, guardNetwork, wiringHint } from '../support/network-guard';
 import { checkForResidue } from '../support/residue';
-import { health, listPlots, pingAuth, probeApp } from '../support/service-client';
+import { health, listPlots, logout, pingAuth, probeApp } from '../support/service-client';
 import { asGardener, endSignInsIn } from '../support/sessions';
 
 /**
@@ -74,6 +74,8 @@ export default async function globalSetup() {
  */
 async function checkAppCallsTheServices() {
     const browser = await chromium.launch();
+    // The feral session that asks for the app's sign-in, open until the end
+    let signOnSession;
 
     try {
         const context = await browser.newContext();
@@ -90,7 +92,7 @@ async function checkAppCallsTheServices() {
 
         let signOnFailure;
         try {
-            await createLoginPageDriver(page, serviceCalls).logIn(gardener);
+            signOnSession = await createLoginPageDriver(page, serviceCalls).logIn(gardener);
         } catch (err) {
             signOnFailure = err;
         }
@@ -146,6 +148,9 @@ async function checkAppCallsTheServices() {
 
         await endSignInsIn(page);
     } finally {
+        if (signOnSession !== undefined) {
+            await logout(signOnSession);
+        }
         await browser.close();
     }
 }

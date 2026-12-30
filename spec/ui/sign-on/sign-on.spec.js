@@ -21,6 +21,31 @@ test.describe('Signing on', () => {
     });
 });
 
+// feral's applications page names itself as iss on its links, so the app
+// signs on afresh: whoever the portal sent may not be whoever signed on
+// before. The suite has one user, so another user's sign-in is
+// venerable-chronicle-app's to check; the landing page is the same
+test.describe('Opened from feral\'s applications page', () => {
+    test('signs on afresh, though signed on', async ({ loginPage, dashboardPage }) => {
+        await loginPage.logIn('user: gardener');
+        await dashboardPage.checkIsShown();
+
+        await loginPage.arriveFromThePortalAs('user: gardener');
+
+        await dashboardPage.checkIsShown();
+    });
+
+    test('ends the sign-in the browser had', async ({ loginPage, dashboardPage }) => {
+        await loginPage.logIn('user: gardener');
+        await dashboardPage.checkIsShown();
+
+        await loginPage.arriveFromThePortalAs('user: gardener');
+        await dashboardPage.checkIsShown();
+
+        await loginPage.checkEarlierSignInEnded();
+    });
+});
+
 // The Fr card left them at its start (until the follow-ups of 2026-12-12)
 test.describe('The login page', () => {
     test('centres the sign-on card\'s title and button', async ({ loginPage }) => {

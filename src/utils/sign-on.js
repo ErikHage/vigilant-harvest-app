@@ -22,6 +22,20 @@ export function signOnClient() {
     return client;
 }
 
+/**
+ * Whether the portal sent this visit: its links name it as `iss`, as OIDC's
+ * third-party initiated login does. Only feral's own portal counts, with or
+ * without a trailing slash. `iss` carries no identity, so a forged one can
+ * only start a sign-on, which returns whoever is signed in to the portal.
+ */
+export function sentByPortal(search) {
+    const iss = new URLSearchParams(search).get('iss');
+    const withoutSlash = url => url.replace(/\/$/, '');
+
+    return iss !== null && typeof feralAuthenticationAppUrl === 'string'
+        && withoutSlash(iss) === withoutSlash(feralAuthenticationAppUrl);
+}
+
 // The token to send, which the client refreshes before it expires. null when
 // no one is signed on. Rejects when feral-authentication can't refresh an
 // expired token now
