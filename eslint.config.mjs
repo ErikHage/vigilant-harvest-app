@@ -43,7 +43,7 @@ export default [
     // Findings in src/ whose fix could change what the app does, so they wait
     // for a fix of their own. Each is off only in the files that have it, so
     // new code elsewhere is still checked. Backlog rows are in
-    // ai-changelogs/projects/vigilant-harvest-app/2026-11-03-2-pinned-behaviour.md
+    // ai-changelogs/archived/projects/vigilant-harvest-app/2026-11-03-2-pinned-behaviour.md
     {
         // PlantingDetailsTab binds its fields' v-models straight to the
         // `planting` prop, so the page's copy is edited in place; the page

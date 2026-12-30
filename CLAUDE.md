@@ -26,5 +26,6 @@ only"). Keep those guards as strong as they are.
   need MySQL) and the gardener's credentials in the gitignored `spec/helpers/ui/.env.ui`.
   `spec/ui/README.md` covers the rest.
 - Wrong behaviour is pinned, not fixed, with a `// DocumentsCurrentBehavior:` comment and a
-  backlog row in `ai-changelogs/projects/vigilant-harvest-app/2026-11-03-2-pinned-behaviour.md`.
+  `BUG` issue (the `issue-tracker` skill covers how). Pins from before 2026-12-30 have a row in
+  `ai-changelogs/archived/projects/vigilant-harvest-app/2026-11-03-2-pinned-behaviour.md` instead.
   A change that makes a pin fail is a behaviour change: say so, rather than rewriting the pin.
