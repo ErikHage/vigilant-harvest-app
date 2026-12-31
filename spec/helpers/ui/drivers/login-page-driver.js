@@ -4,7 +4,7 @@ import { createRoutedPageDriver } from './routed-page-driver';
 import { openPath, urlOf } from './urls';
 import { authAppUrl } from '../setup/config';
 import { signInIn, userIdOf } from '../support/sessions';
-import { authorize, login, logout, verify } from '../support/service-client';
+import { authorize, logInToPortal, logout, verify } from '../support/service-client';
 import { status } from '../support/status-codes';
 
 // feral's /authorize page, with the app's PKCE request in its query
@@ -38,7 +38,7 @@ export function createLoginPageDriver(page, serviceCalls) {
 
         await page.route(isFeralAuthorize, async route => {
             const query = Object.fromEntries(new URL(route.request().url()).searchParams);
-            const loggedIn = await login(username, password);
+            const loggedIn = await logInToPortal(username, password);
             session = loggedIn.body?.token;
             if (typeof session !== 'string') {
                 session = undefined;

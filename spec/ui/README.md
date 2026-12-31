@@ -28,6 +28,7 @@ Any value can also be set from the shell, which wins over the file:
 - `UI_AUTH_SERVICE_URL` (default `http://localhost:8003/api/feral-authentication-service/v0`)
 - `UI_AUTH_APP_URL` (default `http://localhost:5173/auth/`): feral's app, for the specs that sign on through its login page, or are sent there to sign on
 - `UI_APPLICATION_ID` (default: the app's own `VITE_APPLICATION_ID`)
+- `UI_PORTAL_APPLICATION_ID` (default: feral's own application, which its portal logs in to; the users need a grant to it)
 
 A preflight runs before any test. It checks that both services answer, that the two gardeners can log in and are two users, that the first can read the garden with feral's token, and that the app answers. Then it signs on through the page and checks where the app's calls went, and that the browser could read the answers (a CORS refusal hides them). If any of that fails, it stops with one message naming the fix.
 

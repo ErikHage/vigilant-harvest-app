@@ -53,6 +53,12 @@ export const authAppUrl = localOnly('UI_AUTH_APP_URL', withTrailingSlash(
 export const applicationId = process.env.UI_APPLICATION_ID
     || '82d7d287-978b-4df1-bc3d-526838b2465b';
 
+// feral's own application, which its portal logs in to (that app's
+// VITE_APPLICATION_ID). Each gardener needs a grant to it too: feral gives a code
+// for an app only to a token of its own application
+export const portalApplicationId = process.env.UI_PORTAL_APPLICATION_ID
+    || 'e3304693-9a9f-48a0-ad03-f45bb3b73884';
+
 const credentials = prefix => ({
     username: process.env[`${prefix}_USERNAME`] || '',
     password: process.env[`${prefix}_PASSWORD`] || '',

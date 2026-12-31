@@ -1,4 +1,4 @@
-import { applicationId, authServiceUrl, serviceUrl } from '../setup/config';
+import { applicationId, authServiceUrl, portalApplicationId, serviceUrl } from '../setup/config';
 
 /**
  * The only place the suite calls `fetch`: the two services, and the apps'
@@ -55,6 +55,11 @@ export const verify = token => auth('POST', '/tokens/verify', { token });
 /** Logs in for the app's application; `body.token` on success. */
 export const login = (username, password) => auth('POST', '/login', {
     body: { username, password, applicationId },
+});
+
+/** Logs in as feral's own login page does; `body.token` on success, which can ask for a code. */
+export const logInToPortal = (username, password) => auth('POST', '/login', {
+    body: { username, password, applicationId: portalApplicationId },
 });
 
 /**
