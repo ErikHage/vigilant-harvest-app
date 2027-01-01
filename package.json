@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@feral-auth/pkce-client": "0.2.1",
-    "@feral-auth/vue-components": "1.5.3",
+    "@feral-auth/vue-components": "1.8.0",
     "@mdi/font": "7.4.47",
     "axios": "^1.7.2",
     "dayjs": "^1.11.13",
