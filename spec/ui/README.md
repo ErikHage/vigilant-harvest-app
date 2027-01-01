@@ -79,6 +79,8 @@ Every dashboard page has its own page object and driver. Until each had steps of
 
 **Phones.** A spec that needs the phone layout sets a narrow viewport (`test.use({ viewport: { width: 390, height: 844 } })`), below Vuetify's md breakpoint. The drivers read the viewport to know which layout they're in.
 
+**The app opens on the nearest year that exists.** `dashboardPage.rememberTheYearAfter('year: spring')` leaves the browser remembering a year that doesn't, as a new browser would in January, for the next page opened by its URL to fall back from.
+
 **`garden` isn't a page.** It arranges, through the API, what a test needs but isn't about: `garden.hasPlot('plot: bed')`, `garden.hasPlantingYear('year: spring')`. What a test *is* about is made through the page: `plotsPage.addPlot('plot: bed')`. A plant needs a subcategory, and a subcategory a category, so a plant's test arranges all three:
 
 ```js

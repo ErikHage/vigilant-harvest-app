@@ -19,6 +19,18 @@ export function createDashboardPage(world, driver) {
             await driver.pressSet();
         },
 
+        /**
+         * Leaves the browser remembering the year after the `year`, which
+         * doesn't exist: a fixture year is never the last of its worker's
+         * slice, and no other worker makes the one after. The next page opened
+         * by its URL reads it.
+         */
+        async rememberTheYearAfter(...args) {
+            const params = parseDslArgs(args, { year: year() });
+
+            await driver.rememberYear(world.plantingYearNamed(params.year).plantingYear + 1);
+        },
+
         /** The card names the `year` as chosen, and offers no Set until another is picked. */
         async checkYearIsChosen(...args) {
             const params = parseDslArgs(args, { year: year() });

@@ -62,6 +62,29 @@ test.describe('The planting years pages', () => {
         await plantingYearDetailsPage.checkListsCarriedForward('year: next', 'planting: early', 'since: last');
     });
 
+    // The picker's years were loaded once, as the app opened, so a new one
+    // couldn't be chosen until a reload (#28)
+    test('add a year that can be chosen straight away', async ({
+        garden, browserClock, dashboardPage, plantingYearsPage, addPlantingYearPage,
+    }) => {
+        await garden.hasPlantingYear('year: last');
+        await browserClock.setToNoonIn('year: last', 'on: 04-10');
+        await plantingYearsPage.open();
+        await plantingYearsPage.checkIsShown();
+        await plantingYearsPage.addYear();
+        await addPlantingYearPage.checkIsShown();
+        await addPlantingYearPage.addYear('year: next', 'after: last', 'frost: 15', 'target: 20');
+        await addPlantingYearPage.checkAsksToConfirmCarryingNothing('year: next');
+        await addPlantingYearPage.confirmCarryingNothing();
+        await plantingYearsPage.checkIsShown();
+
+        await plantingYearsPage.nav.goTo('page: dashboard');
+        await dashboardPage.checkIsShown();
+        await dashboardPage.chooseYear('year: next');
+
+        await dashboardPage.checkYearIsChosen('year: next');
+    });
+
     // Carrying nothing forward is rare, and loses the perennials, so it is
     // confirmed by typing a phrase
     test('add the year after carrying nothing forward, once confirmed', async ({

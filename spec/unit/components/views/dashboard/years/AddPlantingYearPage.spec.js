@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
 import AddPlantingYearPage from '@/components/views/dashboard/years/AddPlantingYearPage.vue';
 import { FrDateField } from '@feral-auth/vue-components';
-import { useMapsStore, usePlantingsStore, usePlantingYearsStore, usePlantsStore } from '@/store';
+import { useCommonStore, useMapsStore, usePlantingsStore, usePlantingYearsStore, usePlantsStore } from '@/store';
 import { mountWithPlugins } from '../../../../../helpers/mount';
 import { buttonLabelled, inputLabelled, typeInto } from '../../../../../helpers/fields';
 import { calendarDay, dayShown, openCalendar, pickDay } from '../../../../../helpers/date-fields';
@@ -425,6 +425,8 @@ describe('AddPlantingYearPage', () => {
             targetPlantingDate: '2027-05-17',
         });
         expect($router.push).toHaveBeenCalledWith({ name: 'PlantingYearsPage' });
+        // so the dashboard offers the new year (#28)
+        expect(useCommonStore().fetchPlantingYears).toHaveBeenCalledTimes(1);
     });
 
     // A perennial retired by mistake would leave nothing to carry, so it is
@@ -515,6 +517,7 @@ describe('AddPlantingYearPage', () => {
         await clickCreate(wrapper);
 
         expect(plantingYearsStore.addPlantingYear).toHaveBeenCalledTimes(1);
+        expect(useCommonStore().fetchPlantingYears).not.toHaveBeenCalled();
         expect($router.push).not.toHaveBeenCalled();
     });
 

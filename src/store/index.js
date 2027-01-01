@@ -34,6 +34,17 @@ function storedPlantingYear() {
     return Number.isInteger(year) && year > 0 ? year : null;
 }
 
+// The year to open on when `year` may not exist, as in January, before the new
+// one is added: itself if it does, else the latest before it, else the
+// earliest. With no years at all, itself
+function nearestYear(year, years) {
+    if (years.length === 0 || years.includes(year)) {
+        return year;
+    }
+    const before = years.filter(each => each < year);
+    return before.length > 0 ? Math.max(...before) : Math.min(...years);
+}
+
 export const useCommonStore = defineStore('common', {
     actions: {
         async fetchPlantingYears() {
@@ -45,6 +56,8 @@ export const useCommonStore = defineStore('common', {
                     return acc;
                 }, {});
                 this.availableYears = Object.keys(this.plantingYearsByYear).map(Number);
+                // not stored, as it wasn't chosen: a year added later is opened on
+                this.plantingYear = nearestYear(this.plantingYear, this.availableYears);
                 this.selectedPlantingYear = this.plantingYearsByYear[this.plantingYear];
             } catch (err) {
                 this.plantingYearsLoadError = loadFailure(err, 'error fetching planting years');

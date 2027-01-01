@@ -141,7 +141,7 @@
 
 <script>
 import {mapActions, mapState} from "pinia";
-import {useMapsStore, usePlantingsStore, usePlantingYearsStore, usePlantsStore} from "@/store";
+import {useCommonStore, useMapsStore, usePlantingsStore, usePlantingYearsStore, usePlantsStore} from "@/store";
 import {
   FrBtn, FrCard, FrCheckbox, FrChip, FrDateField, FrGrid, FrInline, FrPage, FrStack, FrTable, FrText, FrTextField,
 } from "@feral-auth/vue-components";
@@ -240,6 +240,10 @@ export default {
   },
 
   methods: {
+    ...mapActions(useCommonStore, {
+      refreshYearsToChooseFrom: 'fetchPlantingYears',
+    }),
+
     ...mapActions(usePlantingYearsStore, [
       'addPlantingYear',
       'fetchPlantingYears',
@@ -336,6 +340,9 @@ export default {
             copyMapIds: this.selectedMapIds,
           }),
         });
+        // so the dashboard offers the new one. It never rejects, and the page
+        // it goes to doesn't need it
+        this.refreshYearsToChooseFrom();
         this.$router.push({
           name: 'PlantingYearsPage',
         });

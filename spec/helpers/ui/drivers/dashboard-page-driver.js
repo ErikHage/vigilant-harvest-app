@@ -2,6 +2,9 @@ import { expectDisabled, expectEnabled, expectText, expectValue } from './assert
 import { createRoutedPageDriver } from './routed-page-driver';
 import { chooseOption } from './select';
 
+// Where the app keeps the year chosen, in localStorage
+const YEAR_KEY = 'planting-year';
+
 /**
  * The dashboard's front page, where a sign-on lands, as Playwright sees it,
  * with its card for choosing the planting year: a select of the years, a Set
@@ -20,6 +23,11 @@ export function createDashboardPageDriver(page) {
             path: 'dashboard',
             marker: main => main.getByText('You are logged in to the Vigilant Harvest Garden Tracker!'),
         }),
+
+        /** Has the browser remember `plantingYear` as the year chosen, whether it exists or not. The next load reads it. */
+        async rememberYear(plantingYear) {
+            await page.evaluate(([key, kept]) => localStorage.setItem(key, kept), [YEAR_KEY, String(plantingYear)]);
+        },
 
         /** Picks `plantingYear` in the select; Set is still to press. */
         async pickYear(plantingYear) {

@@ -81,11 +81,41 @@ describe('useCommonStore', () => {
             expect(store.selectedPlantingYear).toEqual(plantingYears[0]);
         });
 
-        it('selects nothing when the current year has not been added', async () => {
-            plantingYearsApi.fetchPlantingYears.mockResolvedValue([plantingYears[0]]);
+        // It stayed on the year that wasn't there, and every save was refused (#28)
+        it('moves to the latest year before, when the current one has not been added', async () => {
+            plantingYearsApi.fetchPlantingYears.mockResolvedValue([{ plantingYear: 2024 }, plantingYears[0], { plantingYear: 2030 }]);
 
             await store.fetchPlantingYears();
 
+            expect(store.plantingYear).toBe(2025);
+            expect(store.selectedPlantingYear).toEqual(plantingYears[0]);
+        });
+
+        it('moves to the earliest year, when there is none before the current one', async () => {
+            plantingYearsApi.fetchPlantingYears.mockResolvedValue([{ plantingYear: 2030 }, { plantingYear: 2028 }]);
+
+            await store.fetchPlantingYears();
+
+            expect(store.plantingYear).toBe(2028);
+            expect(store.selectedPlantingYear).toEqual({ plantingYear: 2028 });
+        });
+
+        it('moves from a stored year that does not exist, leaving what is stored', async () => {
+            plantingYearsApi.fetchPlantingYears.mockResolvedValue(plantingYears);
+            store = storeWithStoredYear(2029);
+
+            await store.fetchPlantingYears();
+
+            expect(store.plantingYear).toBe(2026);
+            expect(localStorage.getItem('planting-year')).toBe('2029');
+        });
+
+        it('stays on the current year, selecting nothing, when there are no years', async () => {
+            plantingYearsApi.fetchPlantingYears.mockResolvedValue([]);
+
+            await store.fetchPlantingYears();
+
+            expect(store.plantingYear).toBe(2026);
             expect(store.selectedPlantingYear).toBeUndefined();
         });
 
