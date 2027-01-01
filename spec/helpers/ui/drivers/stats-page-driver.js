@@ -1,4 +1,4 @@
-import { expectText } from './assertions';
+import { expectCount, expectText } from './assertions';
 import { dateString } from './days';
 import { createRoutedPageDriver } from './routed-page-driver';
 
@@ -11,7 +11,7 @@ const tabNames = { plants: 'Plants', plantings: 'Plantings' };
  * (stats-tab-driver.js). They were two pages, then one page told which by
  * its route (backlog B29).
  */
-export function createStatsPageDriver(page) {
+export function createStatsPageDriver(page, callControl) {
     const name = 'the stats page';
     const main = page.getByRole('main');
     const totals = main.locator('.fr-card').filter({ hasText: 'Number of Harvest Days' });
@@ -30,6 +30,21 @@ export function createStatsPageDriver(page) {
         async showsTotals({ first, last, days, harvestDays }) {
             await expectText(totals.locator('td'), [dateString(first), dateString(last), String(days), String(harvestDays)],
                 `the year's totals on ${name}`);
+        },
+
+        /** Holds the service's answers for the stats, from now until `showsNoTotalsWhileLoading`. */
+        async holdStats() {
+            await callControl.hold('GET', /^\/harvests\/stats$/);
+        },
+
+        /**
+         * With the stats held, the page shows no totals: any there would be
+         * left from the last load, and would stay, so this can't pass late.
+         * Then lets the stats go.
+         */
+        async showsNoTotalsWhileLoading() {
+            await expectCount(totals, 0, `the year's totals on ${name}, while its stats load`);
+            callControl.release();
         },
 
         /** Shows the tab, `plants` or `plantings`. */

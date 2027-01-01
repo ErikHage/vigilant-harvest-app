@@ -222,5 +222,85 @@ describe('useHarvestsStore', () => {
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.harvestStats).toEqual({ Plant: plantStats, Planting: null });
         });
+
+        // One year's stats showed under another until its own came, and stayed
+        // if they never did (#26)
+        describe('for another year', () => {
+            const nextStats = { statsType: 'Planting', stats: [{ plantId: 'plant-2' }] };
+
+            // An answer the test gives when it likes
+            function heldAnswer() {
+                let settle;
+                const promise = new Promise((resolve, reject) => {
+                    settle = { resolve, reject };
+                });
+                harvestsApi.fetchHarvestStats.mockReturnValueOnce(promise);
+                return settle;
+            }
+
+            it("drops that type's stats as the load starts, leaving the other's", async () => {
+                harvestsApi.fetchHarvestStats.mockResolvedValueOnce(plantStats).mockResolvedValueOnce(plantingStats);
+                await store.fetchHarvestStats(2026, 'Plant');
+                await store.fetchHarvestStats(2026, 'Planting');
+                const answer = heldAnswer();
+
+                const loading = store.fetchHarvestStats(2025, 'Plant');
+                expect(store.harvestStats).toEqual({ Plant: null, Planting: plantingStats });
+
+                answer.resolve(nextStats);
+                await loading;
+                expect(store.harvestStats).toEqual({ Plant: nextStats, Planting: plantingStats });
+            });
+
+            it('keeps the stats while the same year loads again', async () => {
+                harvestsApi.fetchHarvestStats.mockResolvedValueOnce(plantStats);
+                await store.fetchHarvestStats(2026, 'Plant');
+                const answer = heldAnswer();
+
+                const loading = store.fetchHarvestStats(2026, 'Plant');
+                expect(store.harvestStats.Plant).toEqual(plantStats);
+
+                answer.resolve(nextStats);
+                await loading;
+                expect(store.harvestStats.Plant).toEqual(nextStats);
+            });
+
+            it('has none, and the load error, when the load fails', async () => {
+                harvestsApi.fetchHarvestStats.mockResolvedValueOnce(plantStats).mockRejectedValueOnce(httpError(500));
+                await store.fetchHarvestStats(2026, 'Plant');
+
+                await store.fetchHarvestStats(2025, 'Plant');
+
+                expect(store.harvestStats.Plant).toBeNull();
+                expect(store.harvestStatsLoadErrors.Plant).toBe('error fetching harvest stats');
+            });
+
+            it("ignores the earlier year's stats when they come late", async () => {
+                const late = heldAnswer();
+                const loadingLate = store.fetchHarvestStats(2026, 'Plant');
+                harvestsApi.fetchHarvestStats.mockResolvedValueOnce(nextStats);
+                await store.fetchHarvestStats(2025, 'Plant');
+
+                late.resolve(plantStats);
+                await loadingLate;
+
+                expect(store.harvestStats.Plant).toEqual(nextStats);
+            });
+
+            it("logs the earlier year's failure when it comes late, and shows no load error", async () => {
+                const late = heldAnswer();
+                const loadingLate = store.fetchHarvestStats(2026, 'Plant');
+                harvestsApi.fetchHarvestStats.mockResolvedValueOnce(nextStats);
+                await store.fetchHarvestStats(2025, 'Plant');
+                const err = httpError(500);
+
+                late.reject(err);
+                await loadingLate;
+
+                expect(store.harvestStats.Plant).toEqual(nextStats);
+                expect(store.harvestStatsLoadErrors.Plant).toBeNull();
+                expect(consoleError).toHaveBeenCalledWith(err);
+            });
+        });
     });
 });

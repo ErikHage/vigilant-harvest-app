@@ -1,6 +1,7 @@
+import { flushPromises } from '@vue/test-utils';
 import { FrCard } from '@feral-auth/vue-components';
 import HarvestStatsCard from '@/components/harvests/HarvestStatsCard.vue';
-import { useHarvestsStore } from '@/store';
+import { useCommonStore, useHarvestsStore } from '@/store';
 import { loadErrorsShown } from '../../../../../helpers/load-errors';
 import { onADesktop, onAPhone } from '../../../../../helpers/display';
 import {
@@ -130,6 +131,35 @@ describe('HarvestStatsPage', () => {
         expect(tabSelect(wrapper, 'plants').props('modelValue')).toBe('plant-1');
         expect(tabCards(wrapper, 'plants')).toEqual([['count', 'pounds']]);
         expect(tabSelect(wrapper, 'plantings').props('modelValue')).toBe('planting-2');
+    });
+
+    // Nothing on the page changes the year yet, but the store's can (#26)
+    describe('when the year changes', () => {
+        it("asks for the new year's plant and planting stats", async () => {
+            const { pinia } = await mountStatsPage({ harvestStats: bothLoaded });
+            const store = useHarvestsStore(pinia);
+            store.fetchHarvestStats.mockClear();
+
+            useCommonStore(pinia).plantingYear = 2025;
+            await flushPromises();
+
+            expect(store.fetchHarvestStats.mock.calls).toEqual([[2025, 'Plant'], [2025, 'Planting']]);
+        });
+
+        // The stats stay loaded here, so a choice kept would still show its card
+        it("clears both tabs' choices", async () => {
+            const { wrapper, pinia } = await mountStatsPage({ harvestStats: bothLoaded });
+            await tabSelect(wrapper, 'plants').setValue('plant-1');
+            await tabSelect(wrapper, 'plantings').setValue('planting-2');
+
+            useCommonStore(pinia).plantingYear = 2025;
+            await flushPromises();
+
+            for (const tab of ['plants', 'plantings']) {
+                expect(tabSelect(wrapper, tab).props('modelValue')).toBeNull();
+                expect(tabCards(wrapper, tab)).toEqual([]);
+            }
+        });
     });
 
     // As the store leaves it when one of the two fetches fails

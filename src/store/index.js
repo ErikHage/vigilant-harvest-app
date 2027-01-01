@@ -635,15 +635,27 @@ export const useHarvestsStore = defineStore('harvests', {
                 this.harvestsLoadError = loadFailure(err, 'error searching harvests page');
             }
         },
+        // Never leaves one year's stats, or its load error, under another: a
+        // load for another year drops what was there, and an answer for a year
+        // since replaced is ignored. The same year's stay while it loads again
         async fetchHarvestStats(year, statType) {
+            if (this.harvestStatsYears[statType] !== year) {
+                this.harvestStatsYears[statType] = year;
+                this.harvestStats[statType] = null;
+            }
             this.harvestStatsLoadErrors[statType] = null;
             try {
-                // kept by the type asked for: the service's own statsType
-                // always says Planting
-                this.harvestStats[statType] = await harvestsApi
-                    .fetchHarvestStats(await currentToken(), year, statType);
+                const stats = await harvestsApi.fetchHarvestStats(await currentToken(), year, statType);
+                if (this.harvestStatsYears[statType] === year) {
+                    // kept by the type asked for: the service's own statsType
+                    // always says Planting
+                    this.harvestStats[statType] = stats;
+                }
             } catch (err) {
-                this.harvestStatsLoadErrors[statType] = loadFailure(err, 'error fetching harvest stats');
+                const message = loadFailure(err, 'error fetching harvest stats');
+                if (this.harvestStatsYears[statType] === year) {
+                    this.harvestStatsLoadErrors[statType] = message;
+                }
             }
         },
     },
@@ -654,6 +666,8 @@ export const useHarvestsStore = defineStore('harvests', {
             harvestQuantitiesByPlanting: {},
             // the year's stats by each type, each null until it loads
             harvestStats: { Plant: null, Planting: null },
+            // the year each type's stats were last asked for, and so are of
+            harvestStatsYears: { Plant: null, Planting: null },
             harvestSummariesLoadError: null,
             harvestsLoadError: null,
             // each null until that type's load fails

@@ -7,13 +7,14 @@
 
       <!-- on a phone, a narrower inset, so the stats card inside has room -->
       <fr-card :padding="$vuetify.display.xs ? 'x-small' : 'medium'" class="tabs-card">
-        <!-- v-show: both tabs stay mounted, so each keeps its choice -->
+        <!-- v-show: both tabs stay mounted, so each keeps its choice. The year in
+             the key: another year starts them afresh, with nothing chosen -->
         <fr-tabs v-model="tab" :options="kinds" option-label="title" option-value="tab">
           <template #default="{ tab: shown }">
             <harvest-stats-tab
                 v-for="kind in kinds"
                 v-show="shown === kind.tab"
-                :key="kind.tab"
+                :key="`${kind.tab}-${plantingYear}`"
                 :harvest-stats="harvestStats[kind.statsType]"
                 :label="kind.label"
             />
@@ -84,6 +85,12 @@ export default {
 
     async refreshData() {
       await Promise.all(kinds.map(kind => this.fetchHarvestStats(this.plantingYear, kind.statsType)));
+    },
+  },
+
+  watch: {
+    plantingYear() {
+      this.refreshData();
     },
   },
 

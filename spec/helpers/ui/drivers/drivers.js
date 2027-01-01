@@ -69,7 +69,7 @@ export function createDrivers(page) {
         journalPage: createJournalPageDriver(page),
         activityLogPage: createActivityLogPageDriver(page),
         harvestsPage: createHarvestsPageDriver(page, serviceCalls),
-        statsPage: createStatsPageDriver(page),
+        statsPage: createStatsPageDriver(page, callControl),
         statsPlantsTab: createStatsTabDriver(page, 'plant'),
         statsPlantingsTab: createStatsTabDriver(page, 'planting'),
         planningPage: createPlanningPageDriver(page),

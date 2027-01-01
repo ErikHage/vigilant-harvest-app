@@ -83,4 +83,29 @@ test.describe('The stats page', () => {
         await statsPage.plants.checkShowsStats('plant: sungold',
             'type: count', 'first: 2026-07-07', 'last: 2026-07-09', 'total: 12', 'average: 4');
     });
+
+    // The store keeps the last stats it loaded, and the page showed them, under
+    // the new year, until that year's came (#26). The drawer's links keep the
+    // store, where opening the page by its URL would empty it
+    test("shows nothing of the last year's while another year's load", async ({ garden, dashboardPage, statsPage }) => {
+        await garden.hasPlantingYear('year: autumn');
+        await garden.hasPlanting('planting: second', 'plant: sungold', 'year: autumn', 'status: planted', 'plot: bed');
+        await garden.hasHarvest('planting: second', 'quantity: 6', 'on: 2026-09-15');
+        await dashboardPage.reload();
+        await dashboardPage.checkIsShownAfterReload();
+        await dashboardPage.nav.goTo('page: stats');
+        await statsPage.checkIsShown();
+        await statsPage.checkShowsTotals('first: 2026-07-07', 'last: 2026-07-09', 'days: 3', 'harvestDays: 2');
+
+        await statsPage.nav.goTo('page: dashboard');
+        await dashboardPage.checkIsShown();
+        await dashboardPage.chooseYear('year: autumn');
+        await dashboardPage.checkYearIsChosen('year: autumn');
+        await statsPage.holdStats();
+        await dashboardPage.nav.goTo('page: stats');
+        await statsPage.checkIsShown();
+
+        await statsPage.checkShowsNoTotalsWhileLoading();
+        await statsPage.checkShowsTotals('first: 2026-09-15', 'last: 2026-09-15', 'days: 1', 'harvestDays: 1');
+    });
 });

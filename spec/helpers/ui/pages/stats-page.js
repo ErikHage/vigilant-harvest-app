@@ -27,6 +27,23 @@ export function createStatsPage(world, driver) {
             await driver.showsTotals(params);
         },
 
+        /**
+         * Holds the service's answers for the stats, for the next visit to the
+         * page, until `checkShowsNoTotalsWhileLoading`. No parameters.
+         */
+        async holdStats(...args) {
+            parseDslArgs(args, {});
+
+            await driver.holdStats();
+        },
+
+        /** After `holdStats`: the page shows no totals. Then lets the stats load. No parameters. */
+        async checkShowsNoTotalsWhileLoading(...args) {
+            parseDslArgs(args, {});
+
+            await driver.showsNoTotalsWhileLoading();
+        },
+
         /** Shows the `tab`, `plants` or `plantings`. The page opens on plants. */
         async showTab(...args) {
             const params = parseDslArgs(args, { tab: statsTab() });
