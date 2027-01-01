@@ -54,7 +54,7 @@ export function createGardenPage(world, driver) {
 
         /**
          * Opens Add Harvests and types `typed` as the `planting`'s quantity,
-         * whole or not, without saving.
+         * whatever its decimals, without saving.
          */
         async startHarvest(...args) {
             const params = parseDslArgs(args, { planting: planting(), typed: typedQuantity() });
@@ -64,12 +64,12 @@ export function createGardenPage(world, driver) {
 
         /**
          * The open Add Harvests dialog withholds Save, and says the
-         * `planting`'s quantity must be a whole number.
+         * `planting`'s quantity has too many decimals.
          */
-        async checkSaveWaitsForAWholeNumber(...args) {
+        async checkSaveWaitsForTwoDecimals(...args) {
             const params = parseDslArgs(args, { planting: planting() });
 
-            await driver.withholdsSaveForAFraction(world.plantingNamed(params.planting));
+            await driver.withholdsSaveForTooManyDecimals(world.plantingNamed(params.planting));
         },
 
         /** Confirms the harvests entered. No parameters. */

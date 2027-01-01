@@ -35,6 +35,29 @@ describe('harvestUtils', () => {
         });
     });
 
+    // The service keeps a quantity as a DECIMAL(8,2), rounding any more away
+    describe('canSaveQuantity', () => {
+        it.each([1, 0.01, 0.29, 1.1, 1.5, 999999.99])('takes %s', quantity => {
+            expect(harvestUtils.canSaveQuantity(quantity)).toBe(true);
+            expect(harvestUtils.quantityError(quantity)).toBeUndefined();
+        });
+
+        it.each([1.555, 0.001, 1.005])('refuses %s, saying why', quantity => {
+            expect(harvestUtils.canSaveQuantity(quantity)).toBe(false);
+            expect(harvestUtils.quantityError(quantity)).toBe('Two decimals at most');
+        });
+
+        // a cleared box is ''
+        it.each([0, -1, -1.555, '', null, undefined])('refuses %j, with nothing to say', quantity => {
+            expect(harvestUtils.canSaveQuantity(quantity)).toBe(false);
+            expect(harvestUtils.quantityError(quantity)).toBeUndefined();
+        });
+    });
+
+    it.each([[1.1, 2.2, 3.3], [0.1, 0.7, 0.8], [2, 3, 5]])('adds %s and %s to the hundredth', (a, b, total) => {
+        expect(harvestUtils.addQuantities(a, b)).toBe(total);
+    });
+
     describe('harvestTypeNameById', () => {
         const harvestTypes = [
             { harvestTypeId: 1, harvestTypeName: 'unspecified' },

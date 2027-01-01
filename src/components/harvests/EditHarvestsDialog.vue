@@ -39,7 +39,7 @@
           <fr-text-field
               v-model.number="harvest.quantity"
               type="number"
-              step="1"
+              step="any"
               label="Quantity"
               :disabled="isRemoved(harvest)"
               :error="quantityError(harvest)"/>
@@ -61,7 +61,6 @@ import {
   FrAlert, FrDialog, FrGrid, FrIcon, FrIconBtn, FrInline, FrSelect, FrStack, FrText, FrTextField,
 } from "@feral-auth/vue-components";
 import harvestUtils from "@/utils/harvest-utils";
-import { isWholeNumber } from '@/utils/form-rules';
 
 export default {
   name: 'EditHarvestsDialog',
@@ -118,10 +117,8 @@ export default {
       return this.harvestsCopy.filter(harvest => !this.isRemoved(harvest));
     },
 
-    // each kept quantity a whole number of at least 1: the service requires
-    // more than nothing, and stores whole numbers, rounding a fraction
     canUpdate() {
-      return this.keptHarvests.every(harvest => isWholeNumber(harvest.quantity, 1));
+      return this.keptHarvests.every(harvest => harvestUtils.canSaveQuantity(harvest.quantity));
     },
 
     // the service allows at most one harvest per planting per day per type, so rows that
@@ -135,7 +132,7 @@ export default {
         }
 
         acc[key].count += 1;
-        acc[key].quantity += Number(harvest.quantity) || 0;
+        acc[key].quantity = harvestUtils.addQuantities(acc[key].quantity, Number(harvest.quantity) || 0);
         return acc;
       }, {});
     },
@@ -156,13 +153,8 @@ export default {
           : [...this.removedIds, harvest.harvestId];
     },
 
-    // a fraction is the one case worth saying why: the box takes it, and
-    // Update waits
     quantityError(harvest) {
-      const quantity = harvest.quantity;
-      return !this.isRemoved(harvest) && typeof quantity === 'number' && quantity > 0 && !Number.isInteger(quantity)
-          ? 'A whole number'
-          : undefined;
+      return this.isRemoved(harvest) ? undefined : harvestUtils.quantityError(harvest.quantity);
     },
 
     // in the type's label, as the rest of the app shows it: none for

@@ -34,6 +34,16 @@ describe('PlantingHarvestsTab', () => {
         expect(totals(mountTab())).toEqual(['12 count', '5 pounds', '1']);
     });
 
+    // 1.1 + 2.2 is 3.3000000000000003 in JavaScript
+    it('totals fractions to the hundredth', () => {
+        const fractions = [
+            aHarvest({ harvestId: 'h-1', quantity: 1.1, harvestTypeId: 2, harvestType: 'pounds' }),
+            aHarvest({ harvestId: 'h-2', quantity: 2.2, harvestTypeId: 2, harvestType: 'pounds' }),
+        ];
+
+        expect(totals(mountTab({ harvests: fractions }))).toEqual(['3.3 pounds']);
+    });
+
     it('offers the years given, with the one given chosen', () => {
         const select = mountTab().findComponent(FrSelect);
 

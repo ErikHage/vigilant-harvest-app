@@ -60,6 +60,18 @@ test.describe('The harvests page', () => {
         await harvestsPage.checkShowsHarvest('planting: early', 'on: 2026-07-09');
     });
 
+    // It took whole numbers only, when the service stored no others (#27)
+    test('edits a harvest to a fraction', async ({ harvestsPage }) => {
+        await harvestsPage.open();
+        await harvestsPage.checkIsShown();
+        await harvestsPage.timeline.checkShowsDay('on: 2026-07-09');
+
+        await harvestsPage.editHarvest('planting: early', 'on: 2026-07-09', 'quantity: 1.25');
+
+        await harvestsPage.timeline.checkShowsDay('on: 2026-07-09');
+        await harvestsPage.checkShowsHarvest('planting: early', 'on: 2026-07-09');
+    });
+
     // The service had a delete, which the app never called (backlog B30)
     test('removes a day\'s harvest, and with it the day', async ({ harvestsPage }) => {
         await harvestsPage.open();

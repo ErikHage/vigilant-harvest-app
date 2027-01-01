@@ -189,23 +189,34 @@ describe('EditHarvestsDialog', () => {
         expect(updateButton().attributes('disabled')).toBeDefined();
     });
 
-    // The service stores a quantity as a whole number, so 1.5 was saved as 2
-    // (backlog B27)
-    it("doesn't offer Update for a quantity with a fraction, and says why", async () => {
+    // The service stores a quantity to the hundredth, and rounds the rest away
+    it.each(['1.555', '0.001'])("doesn't offer Update for a quantity of %s, and says why", async entered => {
         const wrapper = await mountDialog();
 
-        await setQuantity(0, '1.5');
+        await setQuantity(0, entered);
 
         expect(updateButton().attributes('disabled')).toBeDefined();
-        expect(quantityMessage(wrapper, 0)).toBe('A whole number');
+        expect(quantityMessage(wrapper, 0)).toBe('Two decimals at most');
     });
 
-    it("says nothing under a quantity that's whole", async () => {
+    // It took whole numbers only, when the service stored no others (#27)
+    it.each(['4', '1.5', '0.25'])('takes a quantity of %s, and says nothing under it', async entered => {
         const wrapper = await mountDialog();
 
-        await setQuantity(0, '4');
+        await setQuantity(0, entered);
 
+        expect(updateButton().attributes('disabled')).toBeUndefined();
         expect(quantityMessage(wrapper, 0)).toBe('');
+    });
+
+    it('totals fractions to the hundredth in the warning', async () => {
+        const wrapper = await mountDialog();
+        await setType(wrapper, 1, 2);
+
+        await setQuantity(0, '1.1');
+        await setQuantity(1, '2.2');
+
+        expect(warnings()[0]).toBe('Same planting and type as another row. Saving combines these into one 3.3 pounds harvest.');
     });
 
     describe('removing', () => {

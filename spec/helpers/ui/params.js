@@ -125,13 +125,13 @@ export const entries = () => optional().multiple({ separator: ', ' });
 /** A harvest type, as the service names it: `pounds`, `fruit`, ...; the plant's default if left out. */
 export const harvestType = () => optional();
 
-/** A harvest's quantity, a whole number. */
-export const quantity = () => required().asInteger();
+/** A harvest's quantity, to the hundredth at most: `3`, `1.25`. */
+export const quantity = () => required().asNumber();
 
 /** A day picked from a date field's calendar, `YYYY-MM-DD`, in the month it opens on; the day it offers if left out. */
 export const pickedDay = () => optional();
 
-/** A harvest's quantity as typed, a whole number or not: `1.5`. */
+/** A harvest's quantity as typed, whatever its decimals: `1.555`. */
 export const typedQuantity = () => required();
 
 /** A day of the month, as a date field's calendar shows it. */

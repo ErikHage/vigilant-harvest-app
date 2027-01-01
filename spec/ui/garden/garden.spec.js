@@ -60,13 +60,24 @@ test.describe('The garden', () => {
         await gardenPage.checkAddHarvestsWaitsForTheLoad();
     });
 
-    test('takes a harvest in whole numbers only', async ({ gardenPage }) => {
+    // It took whole numbers only, when the service stored no others (#27)
+    test('enters a harvest with a fraction, and shows it', async ({ gardenPage }) => {
         await gardenPage.open();
         await gardenPage.checkIsShown();
 
-        await gardenPage.startHarvest('planting: early', 'typed: 1.5');
+        await gardenPage.enterHarvest('planting: early', 'quantity: 1.25');
+        await gardenPage.confirmHarvests();
 
-        await gardenPage.checkSaveWaitsForAWholeNumber('planting: early');
+        await gardenPage.checkShowsPlanting('planting: early');
+    });
+
+    test('takes a harvest to two decimals at most', async ({ gardenPage }) => {
+        await gardenPage.open();
+        await gardenPage.checkIsShown();
+
+        await gardenPage.startHarvest('planting: early', 'typed: 1.555');
+
+        await gardenPage.checkSaveWaitsForTwoDecimals('planting: early');
     });
 
     test('saves harvests once, however often Confirm is pressed', async ({ gardenPage }) => {

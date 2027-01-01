@@ -65,7 +65,7 @@
             <fr-text-field
                 v-model.number="harvestsForm[harvestFormRecord.plantingId].quantity"
                 type="number"
-                step="1"
+                step="any"
                 label="Quantity"
                 :error="quantityError(harvestsForm[harvestFormRecord.plantingId].quantity)"/>
           </fr-grid>
@@ -226,10 +226,9 @@ export default {
       return Object.values(this.harvestsForm).filter(harvest => harvest.quantity > 0);
     },
 
-    // at least one, and each a whole number: the service stores a quantity
-    // as one, rounding a fraction
     canSave() {
-      return this.harvestsEntered.length > 0 && this.harvestsEntered.every(harvest => Number.isInteger(harvest.quantity));
+      return this.harvestsEntered.length > 0
+          && this.harvestsEntered.every(harvest => harvestUtils.canSaveQuantity(harvest.quantity));
     },
   },
 
@@ -281,10 +280,8 @@ export default {
       this.dialog = true;
     },
 
-    // a fraction is the one case worth saying why: the box takes it, and
-    // Save waits
     quantityError(quantity) {
-      return typeof quantity === 'number' && quantity > 0 && !Number.isInteger(quantity) ? 'A whole number' : undefined;
+      return harvestUtils.quantityError(quantity);
     },
 
     onDialogSelectPlotChange(plot) {

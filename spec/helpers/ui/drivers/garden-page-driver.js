@@ -94,12 +94,12 @@ export function createGardenPageDriver(page, callControl) {
             await typeQuantity(planting, typed, `starting a harvest of ${planting.name}`);
         },
 
-        /** The open Add Harvests dialog withholds Save, and says the planting's quantity must be a whole number. */
-        async withholdsSaveForAFraction({ name }) {
-            const what = `the Add Harvests dialog, with a fraction for ${name}`;
+        /** The open Add Harvests dialog withholds Save, and says the planting's quantity has too many decimals. */
+        async withholdsSaveForTooManyDecimals({ name }) {
+            const what = `the Add Harvests dialog, with too many decimals for ${name}`;
 
             await expectDisabled(save, what);
-            await expectVisible(harvestRow(name).getByText('A whole number', { exact: true }), what);
+            await expectVisible(harvestRow(name).getByText('Two decimals at most', { exact: true }), what);
         },
 
         /** Opens the page, with the service's answer for the plots held until `addHarvestsWaitsForTheLoad`. */

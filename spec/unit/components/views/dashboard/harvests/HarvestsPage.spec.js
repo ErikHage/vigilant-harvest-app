@@ -197,6 +197,16 @@ describe('HarvestsPage', () => {
             ]);
         });
 
+        // 1.1 + 2.2 is 3.3000000000000003 in JavaScript
+        it('totals fractions to the hundredth', async () => {
+            const { wrapper } = await mountPage({ state: { harvests: { harvests: [
+                aHarvest({ harvestId: 'h-1', plantingId: 'planting-1', quantity: 1.1 }),
+                aHarvest({ harvestId: 'h-2', plantingId: 'planting-3', quantity: 2.2 }),
+            ] } } });
+
+            expect(plantGroups(wrapper)).toEqual([['Provider bush bean', ['3.3 pounds']]]);
+        });
+
         it.each([
             [1, 'blue'],
             [5, 'cyan'],

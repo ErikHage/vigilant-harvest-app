@@ -83,7 +83,7 @@ export default {
           harvestType: harvest.harvestType,
           quantity: 0,
         };
-        total.quantity += harvest.quantity;
+        total.quantity = harvestUtils.addQuantities(total.quantity, harvest.quantity);
       }
       return Object.values(totals).sort(harvestUtils.sortByQuantityDescending);
     },

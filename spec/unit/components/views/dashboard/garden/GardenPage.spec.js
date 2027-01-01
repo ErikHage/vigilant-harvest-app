@@ -466,9 +466,9 @@ describe('GardenPage', () => {
             ]);
         });
 
-        // The service took it, but stores it in an INT column, so it kept 2
-        // (backlog B27)
-        it("doesn't offer Save for a quantity with a fraction, and says why", async () => {
+        // The service stores a quantity to the hundredth, and rounds the rest
+        // away. Whole numbers were all it took, when it stored no others (#27)
+        it("offers Save for a fraction to the hundredth, and says why it doesn't for more", async () => {
             const { wrapper } = await mountPage();
             const dialog = await openEntry(wrapper);
             await choosePlot(wrapper, northBed);
@@ -476,12 +476,12 @@ describe('GardenPage', () => {
             await enterQuantity(dialog, 'Sungold', '5');
             await choosePlot(wrapper, northBed);
 
-            await enterQuantity(dialog, 'Early beans', '1.5');
+            await enterQuantity(dialog, 'Early beans', '1.555');
 
             expect(buttonLabelled(dialog, 'Save').attributes('disabled')).toBeDefined();
-            expect(quantityMessage(wrapper, 'Early beans')).toBe('A whole number');
+            expect(quantityMessage(wrapper, 'Early beans')).toBe('Two decimals at most');
 
-            await enterQuantity(dialog, 'Early beans', '2');
+            await enterQuantity(dialog, 'Early beans', '1.55');
 
             expect(buttonLabelled(dialog, 'Save').attributes('disabled')).toBeUndefined();
             expect(quantityMessage(wrapper, 'Early beans')).toBe('');
