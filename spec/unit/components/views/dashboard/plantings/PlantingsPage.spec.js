@@ -20,7 +20,7 @@ const plantings = [
     { plantingId: 'planting-2', name: 'Late beans', plantId: 'plant-1', currentStatus: 'CREATED' },
 ];
 
-async function mountPage({ loadErrors = {} } = {}) {
+async function mountPage({ loadErrors = {}, plantsHeld = false } = {}) {
     const pinia = createTestingPinia({
         initialState: {
             common: { plantingYear: 2026 },
@@ -34,7 +34,7 @@ async function mountPage({ loadErrors = {} } = {}) {
     const plantsStore = usePlantsStore(pinia);
     const plotsStore = usePlotsStore(pinia);
     const plantingsStore = usePlantingsStore(pinia);
-    plantsStore.fetchPlants.mockImplementation(async () => calls.push('plants'));
+    plantsStore.fetchPlants.mockImplementation(plantsHeld ? () => new Promise(() => {}) : async () => calls.push('plants'));
     plotsStore.fetchPlots.mockImplementation(async () => calls.push('plots'));
     plantingsStore.fetchPlantingsByYear.mockImplementation(async year => calls.push(`plantings ${year}`));
     const $router = { push: vi.fn() };
@@ -48,11 +48,19 @@ async function mountPage({ loadErrors = {} } = {}) {
 }
 
 describe('PlantingsPage', () => {
-    it("loads the plants, then the plots, then the year's plantings", async () => {
+    it("loads the plants, the plots and the year's plantings", async () => {
         const { wrapper, calls } = await mountPage();
 
         expect(wrapper.find('h1').text()).toBe('Manage Plantings');
         expect(calls).toEqual(['plants', 'plots', 'plantings 2026']);
+    });
+
+    // The store drops another year's plantings only once it's asked for this
+    // year's, and the table would show them until then (#97)
+    it("asks for the year's plantings without waiting for the plants or plots", async () => {
+        const { calls } = await mountPage({ plantsHeld: true });
+
+        expect(calls).toEqual(['plots', 'plantings 2026']);
     });
 
     it('reloads it all on Refresh', async () => {

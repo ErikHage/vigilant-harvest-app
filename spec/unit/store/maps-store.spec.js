@@ -5,6 +5,7 @@ import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors
 import { aMap, aMapWithPlots } from '../../helpers/maps';
 import { lastMessage, messages } from '../../helpers/notifications';
 import { signedOnWith } from '../../helpers/sign-in';
+import { describeYearLoad } from '../../helpers/year-loads';
 
 vi.mock('@/api/maps-api');
 
@@ -58,6 +59,17 @@ describe('useMapsStore', () => {
             expect(store.mapsLoadError).toBe('error fetching maps');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.maps).toEqual([back]);
+        });
+
+        describeYearLoad({
+            useStore: useMapsStore,
+            load: (store, year) => store.fetchMaps(year),
+            fetch: mapsApi.listMaps,
+            shown: store => store.maps,
+            none: [],
+            years: [{ answer: [back], shows: [back] }, { answer: [front], shows: [front] }],
+            loadError: 'mapsLoadError',
+            message: 'error fetching maps',
         });
     });
 

@@ -9,7 +9,7 @@ const quantityOf = ({ status, numberSown, numberTransplanted }) => ({
 })[status] ?? '';
 
 /** The plantings page, for the chosen year, and its Add dialog, as Playwright sees them. */
-export function createPlantingsPageDriver(page) {
+export function createPlantingsPageDriver(page, callControl) {
     const main = page.getByRole('main');
     const dialog = page.getByRole('dialog');
     const search = main.getByRole('textbox', { name: 'Search...' });
@@ -75,6 +75,21 @@ export function createPlantingsPageDriver(page) {
         async listsNoPlantingCalled(name) {
             await search.fill(name);
             await expectCount(rows, 0, `searching the plantings for "${name}"`);
+        },
+
+        /** Holds the service's answers for all the page loads, from now until `listsNoneWhileLoading`. */
+        async holdLoads() {
+            await callControl.hold('GET', /^\/(plants|plots|plantings)$/);
+        },
+
+        /**
+         * With its loads held, the page lists no plantings: any there would be
+         * left from the last load, and would stay, so this can't pass late.
+         * Then lets the loads go.
+         */
+        async listsNoneWhileLoading() {
+            await expectCount(rows, 0, 'the plantings listed, while the page loads');
+            callControl.release();
         },
 
         /** Opens the planting's details page, by its row's magnifier, named "Open <planting>". */

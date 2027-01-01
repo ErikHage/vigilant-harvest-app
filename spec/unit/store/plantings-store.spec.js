@@ -4,6 +4,7 @@ import plantingsApi from '@/api/plantings-api';
 import { httpError } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
 import { signedOnWith } from '../../helpers/sign-in';
+import { describeYearLoad } from '../../helpers/year-loads';
 
 vi.mock('@/api/plantings-api');
 
@@ -66,6 +67,20 @@ describe('usePlantingsStore', () => {
             expect(store.plantingsLoadError).toBe('error fetching plantings by year');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.plantings).toEqual([early]);
+        });
+
+        describeYearLoad({
+            useStore: usePlantingsStore,
+            load: (store, year) => store.fetchPlantingsByYear(year),
+            fetch: plantingsApi.fetchPlantingsByYear,
+            shown: store => ({ list: store.plantings, byId: store.plantingsById }),
+            none: { list: [], byId: {} },
+            years: [
+                { answer: [early], shows: { list: [early], byId: { 'planting-1': early } } },
+                { answer: [late], shows: { list: [late], byId: { 'planting-2': late } } },
+            ],
+            loadError: 'plantingsLoadError',
+            message: 'error fetching plantings by year',
         });
     });
 

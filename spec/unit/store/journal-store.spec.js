@@ -4,6 +4,7 @@ import journalApi from '@/api/journal-api';
 import { httpError } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
 import { signedOnWith } from '../../helpers/sign-in';
+import { describeYearLoad } from '../../helpers/year-loads';
 
 vi.mock('@/api/journal-api');
 
@@ -48,11 +49,22 @@ describe('useJournalStore', () => {
             const err = httpError(400);
             journalApi.fetchJournalEntriesByYear.mockRejectedValueOnce(err);
 
-            await store.fetchJournalEntriesByYear(null);
+            await store.fetchJournalEntriesByYear(2026);
 
             expect(store.journalEntriesLoadError).toBe('error fetching journal entries by year');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.journalEntries).toEqual([entry]);
+        });
+
+        describeYearLoad({
+            useStore: useJournalStore,
+            load: (store, year) => store.fetchJournalEntriesByYear(year),
+            fetch: journalApi.fetchJournalEntriesByYear,
+            shown: store => store.journalEntries,
+            none: [],
+            years: [{ answer: [entry], shows: [entry] }, { answer: [{ ...entry, plantingYear: 2025 }], shows: [{ ...entry, plantingYear: 2025 }] }],
+            loadError: 'journalEntriesLoadError',
+            message: 'error fetching journal entries by year',
         });
     });
 

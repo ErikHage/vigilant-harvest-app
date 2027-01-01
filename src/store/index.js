@@ -15,6 +15,7 @@ import harvestTypesApi from "@/api/harvest-types-api";
 import harvestUtils from "@/utils/harvest-utils";
 import { bulkActionDone } from "@/utils/bulk-actions";
 import { loadFailure, notify, notifyFailure } from "./notifications";
+import { loadForYear } from "./year-loads";
 
 import { currentToken, signOnClient } from "@/utils/sign-on";
 import plantingYearsApi from "@/api/planting-years-api";
@@ -448,12 +449,13 @@ export const useMapsStore = defineStore('maps', {
         },
         // The planting year's maps, as `maps`
         async fetchMaps(plantingYear) {
-            this.mapsLoadError = null;
-            try {
-                this.maps = await mapsApi.listMaps(await currentToken(), plantingYear);
-            } catch (err) {
-                this.mapsLoadError = loadFailure(err, 'error fetching maps');
-            }
+            await loadForYear(this.yearsAsked, 'maps', plantingYear, {
+                clear: () => { this.maps = []; },
+                fetch: token => mapsApi.listMaps(token, plantingYear),
+                keep: answer => { this.maps = answer; },
+                setError: message => { this.mapsLoadError = message; },
+                failure: 'error fetching maps',
+            });
         },
         // Another year's maps, for the add-year page to offer as copies:
         // resolves to them, and leaves `maps`, the chosen year's, alone. A
@@ -485,6 +487,8 @@ export const useMapsStore = defineStore('maps', {
     state: () => {
         return {
             maps: [],
+            // what each list was last asked for, and so is of: see loadForYear
+            yearsAsked: { maps: null },
             map: null,
             loading: false,
             placementsLoadError: null,
@@ -539,16 +543,22 @@ export const usePlantingsStore = defineStore('plantings', {
             }
         },
         async fetchPlantingsByYear(plantingYear) {
-            this.plantingsLoadError = null;
-            try {
-                this.plantings = await plantingsApi.fetchPlantingsByYear(await currentToken(), plantingYear);
-                this.plantingsById = this.plantings.reduce((acc, planting) => {
-                    acc[planting.plantingId] = planting;
-                    return acc;
-                }, {});
-            } catch (err) {
-                this.plantingsLoadError = loadFailure(err, 'error fetching plantings by year');
-            }
+            await loadForYear(this.yearsAsked, 'plantings', plantingYear, {
+                clear: () => {
+                    this.plantings = [];
+                    this.plantingsById = {};
+                },
+                fetch: token => plantingsApi.fetchPlantingsByYear(token, plantingYear),
+                keep: answer => {
+                    this.plantings = answer;
+                    this.plantingsById = this.plantings.reduce((acc, planting) => {
+                        acc[planting.plantingId] = planting;
+                        return acc;
+                    }, {});
+                },
+                setError: message => { this.plantingsLoadError = message; },
+                failure: 'error fetching plantings by year',
+            });
         },
         // A year's plantings, returned rather than stored, for a page that
         // shows another year than the chosen one's: the store's list stays
@@ -574,6 +584,8 @@ export const usePlantingsStore = defineStore('plantings', {
     state: () => {
         return {
             plantings: [],
+            // what each list was last asked for, and so is of: see loadForYear
+            yearsAsked: { plantings: null },
             plantingsById: {},
             plantingsLoadError: null,
             yearPlantingsLoadError: null,
@@ -603,65 +615,62 @@ export const useHarvestsStore = defineStore('harvests', {
             }
         },
         async fetchHarvestSummariesByYear(plantingYear) {
-            this.harvestSummariesLoadError = null;
-            try {
-                this.harvestSummaries = await harvestsApi.fetchHarvestSummary(await currentToken(), plantingYear);
-                // the summary returns one row per planting x harvest type, so a planting can have
-                // several quantities. never sum across types, they are not the same unit.
-                this.harvestQuantitiesByPlanting = this.harvestSummaries.reduce((acc, harvestSummary) => {
-                    if (!acc[harvestSummary.plantingId]) {
-                        acc[harvestSummary.plantingId] = [];
-                    }
-                    acc[harvestSummary.plantingId].push({
-                        harvestTypeId: harvestSummary.harvestTypeId,
-                        harvestType: harvestSummary.harvestType,
-                        quantity: harvestSummary.quantity,
-                    });
-                    return acc;
-                }, {});
-                Object.values(this.harvestQuantitiesByPlanting)
-                    .forEach(quantities => quantities.sort(harvestUtils.sortByQuantityDescending));
-            } catch (err) {
-                this.harvestSummariesLoadError = loadFailure(err, 'error fetching harvest summaries by year');
-            }
+            await loadForYear(this.yearsAsked, 'harvestSummaries', plantingYear, {
+                clear: () => {
+                    this.harvestSummaries = [];
+                    this.harvestQuantitiesByPlanting = {};
+                },
+                fetch: token => harvestsApi.fetchHarvestSummary(token, plantingYear),
+                keep: answer => {
+                    this.harvestSummaries = answer;
+                    // the summary returns one row per planting x harvest type, so a planting can have
+                    // several quantities. never sum across types, they are not the same unit.
+                    this.harvestQuantitiesByPlanting = this.harvestSummaries.reduce((acc, harvestSummary) => {
+                        if (!acc[harvestSummary.plantingId]) {
+                            acc[harvestSummary.plantingId] = [];
+                        }
+                        acc[harvestSummary.plantingId].push({
+                            harvestTypeId: harvestSummary.harvestTypeId,
+                            harvestType: harvestSummary.harvestType,
+                            quantity: harvestSummary.quantity,
+                        });
+                        return acc;
+                    }, {});
+                    Object.values(this.harvestQuantitiesByPlanting)
+                        .forEach(quantities => quantities.sort(harvestUtils.sortByQuantityDescending));
+                },
+                setError: message => { this.harvestSummariesLoadError = message; },
+                failure: 'error fetching harvest summaries by year',
+            });
         },
-        // filters narrow the year's harvests: { plantingId }
+        // filters narrow the year's harvests: { plantingId }. They are part of
+        // what's asked for: one planting's harvests aren't the year's
         async searchHarvests(year, filters = {}) {
-            this.harvestsLoadError = null;
-            try {
-                this.harvests = await harvestsApi
-                    .searchHarvests(await currentToken(), year, filters);
-            } catch (err) {
-                this.harvestsLoadError = loadFailure(err, 'error searching harvests page');
-            }
+            await loadForYear(this.yearsAsked, 'harvests', `${year} ${JSON.stringify(filters)}`, {
+                clear: () => { this.harvests = []; },
+                fetch: token => harvestsApi.searchHarvests(token, year, filters),
+                keep: answer => { this.harvests = answer; },
+                setError: message => { this.harvestsLoadError = message; },
+                failure: 'error searching harvests page',
+            });
         },
-        // Never leaves one year's stats, or its load error, under another: a
-        // load for another year drops what was there, and an answer for a year
-        // since replaced is ignored. The same year's stay while it loads again
         async fetchHarvestStats(year, statType) {
-            if (this.harvestStatsYears[statType] !== year) {
-                this.harvestStatsYears[statType] = year;
-                this.harvestStats[statType] = null;
-            }
-            this.harvestStatsLoadErrors[statType] = null;
-            try {
-                const stats = await harvestsApi.fetchHarvestStats(await currentToken(), year, statType);
-                if (this.harvestStatsYears[statType] === year) {
-                    // kept by the type asked for: the service's own statsType
-                    // always says Planting
-                    this.harvestStats[statType] = stats;
-                }
-            } catch (err) {
-                const message = loadFailure(err, 'error fetching harvest stats');
-                if (this.harvestStatsYears[statType] === year) {
-                    this.harvestStatsLoadErrors[statType] = message;
-                }
-            }
+            await loadForYear(this.harvestStatsYears, statType, year, {
+                clear: () => { this.harvestStats[statType] = null; },
+                fetch: token => harvestsApi.fetchHarvestStats(token, year, statType),
+                // kept by the type asked for: the service's own statsType
+                // always says Planting
+                keep: answer => { this.harvestStats[statType] = answer; },
+                setError: message => { this.harvestStatsLoadErrors[statType] = message; },
+                failure: 'error fetching harvest stats',
+            });
         },
     },
     state: () => {
         return {
             harvests: [],
+            // what each list was last asked for, and so is of: see loadForYear
+            yearsAsked: { harvests: null, harvestSummaries: null },
             harvestSummaries: [],
             harvestQuantitiesByPlanting: {},
             // the year's stats by each type, each null until it loads
@@ -687,17 +696,20 @@ export const useJournalStore = defineStore('journal', {
             }
         },
         async fetchJournalEntriesByYear(plantingYear) {
-            this.journalEntriesLoadError = null;
-            try {
-                this.journalEntries = await journalApi.fetchJournalEntriesByYear(await currentToken(), plantingYear);
-            } catch (err) {
-                this.journalEntriesLoadError = loadFailure(err, 'error fetching journal entries by year');
-            }
+            await loadForYear(this.yearsAsked, 'journalEntries', plantingYear, {
+                clear: () => { this.journalEntries = []; },
+                fetch: token => journalApi.fetchJournalEntriesByYear(token, plantingYear),
+                keep: answer => { this.journalEntries = answer; },
+                setError: message => { this.journalEntriesLoadError = message; },
+                failure: 'error fetching journal entries by year',
+            });
         },
     },
     state: () => {
         return {
             journalEntries: [],
+            // what each list was last asked for, and so is of: see loadForYear
+            yearsAsked: { journalEntries: null },
             journalEntriesLoadError: null,
         };
     },
@@ -706,17 +718,20 @@ export const useJournalStore = defineStore('journal', {
 export const usePlanningStore = defineStore('planning', {
     actions: {
         async fetchPlanningDetailsByYear(plantingYear) {
-            this.planningDetailsLoadError = null;
-            try {
-                this.planningDetails = await planningApi.fetchPlanningDetailsByYear(await currentToken(), plantingYear);
-            } catch (err) {
-                this.planningDetailsLoadError = loadFailure(err, 'error fetching planning details by year');
-            }
+            await loadForYear(this.yearsAsked, 'planningDetails', plantingYear, {
+                clear: () => { this.planningDetails = null; },
+                fetch: token => planningApi.fetchPlanningDetailsByYear(token, plantingYear),
+                keep: answer => { this.planningDetails = answer; },
+                setError: message => { this.planningDetailsLoadError = message; },
+                failure: 'error fetching planning details by year',
+            });
         },
     },
     state: () => {
         return {
             planningDetails: null,
+            // what each list was last asked for, and so is of: see loadForYear
+            yearsAsked: { planningDetails: null },
             planningDetailsLoadError: null,
         };
     },
@@ -733,18 +748,21 @@ export const useActivityLogStore = defineStore('activity-log', {
             }
         },
         async fetchActivityLogEntriesByYear(plantingYear) {
-            this.activityLogEntriesLoadError = null;
-            try {
-                this.activityLogEntries = await activityLogApi.fetchActivityLogEntriesByYear(await currentToken(), plantingYear);
-            } catch (err) {
-                this.activityLogEntriesLoadError = loadFailure(err, 'error fetching activity log entries by year');
-            }
+            await loadForYear(this.yearsAsked, 'activityLogEntries', plantingYear, {
+                clear: () => { this.activityLogEntries = []; },
+                fetch: token => activityLogApi.fetchActivityLogEntriesByYear(token, plantingYear),
+                keep: answer => { this.activityLogEntries = answer; },
+                setError: message => { this.activityLogEntriesLoadError = message; },
+                failure: 'error fetching activity log entries by year',
+            });
         },
     },
     state: () => {
         return {
             activityTypes: activityTypesList.activityTypes,
             activityLogEntries: [],
+            // what each list was last asked for, and so is of: see loadForYear
+            yearsAsked: { activityLogEntries: null },
             activityLogEntriesLoadError: null,
         };
     },

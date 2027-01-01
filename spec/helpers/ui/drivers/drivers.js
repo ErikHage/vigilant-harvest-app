@@ -60,7 +60,7 @@ export function createDrivers(page) {
         plantDetailsPage: createPlantDetailsPageDriver(page),
         plantEditPage: createPlantEditPageDriver(page),
         plantCategoriesPage: createPlantCategoriesPageDriver(page),
-        plantingsPage: createPlantingsPageDriver(page),
+        plantingsPage: createPlantingsPageDriver(page, callControl),
         plantingDetailsPage: createPlantingDetailsPageDriver(page, pageErrors),
         plantingYearsPage: createPlantingYearsPageDriver(page, serviceCalls, callControl),
         addPlantingYearPage: createAddPlantingYearPageDriver(page),

@@ -4,6 +4,7 @@ import harvestsApi from '@/api/harvests-api';
 import { apiError, httpError, serviceErrorBody } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
 import { signedOnWith } from '../../helpers/sign-in';
+import { describeYearLoad, heldAnswer } from '../../helpers/year-loads';
 
 vi.mock('@/api/harvests-api');
 
@@ -148,6 +149,23 @@ describe('useHarvestsStore', () => {
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.harvestSummaries).toEqual(summaries);
         });
+
+        const [first, second] = summaries;
+        const quantities = ({ harvestTypeId, harvestType, quantity }) => [{ harvestTypeId, harvestType, quantity }];
+
+        describeYearLoad({
+            useStore: useHarvestsStore,
+            load: (store, year) => store.fetchHarvestSummariesByYear(year),
+            fetch: harvestsApi.fetchHarvestSummary,
+            shown: store => ({ rows: store.harvestSummaries, byPlanting: store.harvestQuantitiesByPlanting }),
+            none: { rows: [], byPlanting: {} },
+            years: [
+                { answer: [first], shows: { rows: [first], byPlanting: { 'planting-1': quantities(first) } } },
+                { answer: [second], shows: { rows: [second], byPlanting: { 'planting-2': quantities(second) } } },
+            ],
+            loadError: 'harvestSummariesLoadError',
+            message: 'error fetching harvest summaries by year',
+        });
     });
 
     describe.each([
@@ -192,6 +210,35 @@ describe('useHarvestsStore', () => {
         });
     });
 
+    describe('searchHarvests', () => {
+        const later = { ...harvest, plantingId: 'planting-2', quantity: 5 };
+
+        describeYearLoad({
+            useStore: useHarvestsStore,
+            load: (store, year) => store.searchHarvests(year),
+            fetch: harvestsApi.searchHarvests,
+            shown: store => store.harvests,
+            none: [],
+            years: [{ answer: [harvest], shows: [harvest] }, { answer: [later], shows: [later] }],
+            loadError: 'harvestsLoadError',
+            message: 'error searching harvests page',
+        });
+
+        // A planting's page searches for its own harvests, into the field the
+        // harvests page fills with the whole year's
+        it("ignores one planting's harvests when they come after the whole year's were asked for", async () => {
+            const late = heldAnswer(harvestsApi.searchHarvests);
+            const loadingLate = store.searchHarvests(2026, { plantingId: 'planting-1' });
+            harvestsApi.searchHarvests.mockResolvedValueOnce([harvest, later]);
+            await store.searchHarvests(2026);
+
+            late.resolve([harvest]);
+            await loadingLate;
+
+            expect(store.harvests).toEqual([harvest, later]);
+        });
+    });
+
     // The stats are kept by the type asked for: the service's own statsType
     // always says Planting (B29)
     describe('fetchHarvestStats', () => {
@@ -228,21 +275,11 @@ describe('useHarvestsStore', () => {
         describe('for another year', () => {
             const nextStats = { statsType: 'Planting', stats: [{ plantId: 'plant-2' }] };
 
-            // An answer the test gives when it likes
-            function heldAnswer() {
-                let settle;
-                const promise = new Promise((resolve, reject) => {
-                    settle = { resolve, reject };
-                });
-                harvestsApi.fetchHarvestStats.mockReturnValueOnce(promise);
-                return settle;
-            }
-
             it("drops that type's stats as the load starts, leaving the other's", async () => {
                 harvestsApi.fetchHarvestStats.mockResolvedValueOnce(plantStats).mockResolvedValueOnce(plantingStats);
                 await store.fetchHarvestStats(2026, 'Plant');
                 await store.fetchHarvestStats(2026, 'Planting');
-                const answer = heldAnswer();
+                const answer = heldAnswer(harvestsApi.fetchHarvestStats);
 
                 const loading = store.fetchHarvestStats(2025, 'Plant');
                 expect(store.harvestStats).toEqual({ Plant: null, Planting: plantingStats });
@@ -255,7 +292,7 @@ describe('useHarvestsStore', () => {
             it('keeps the stats while the same year loads again', async () => {
                 harvestsApi.fetchHarvestStats.mockResolvedValueOnce(plantStats);
                 await store.fetchHarvestStats(2026, 'Plant');
-                const answer = heldAnswer();
+                const answer = heldAnswer(harvestsApi.fetchHarvestStats);
 
                 const loading = store.fetchHarvestStats(2026, 'Plant');
                 expect(store.harvestStats.Plant).toEqual(plantStats);
@@ -276,7 +313,7 @@ describe('useHarvestsStore', () => {
             });
 
             it("ignores the earlier year's stats when they come late", async () => {
-                const late = heldAnswer();
+                const late = heldAnswer(harvestsApi.fetchHarvestStats);
                 const loadingLate = store.fetchHarvestStats(2026, 'Plant');
                 harvestsApi.fetchHarvestStats.mockResolvedValueOnce(nextStats);
                 await store.fetchHarvestStats(2025, 'Plant');
@@ -288,7 +325,7 @@ describe('useHarvestsStore', () => {
             });
 
             it("logs the earlier year's failure when it comes late, and shows no load error", async () => {
-                const late = heldAnswer();
+                const late = heldAnswer(harvestsApi.fetchHarvestStats);
                 const loadingLate = store.fetchHarvestStats(2026, 'Plant');
                 harvestsApi.fetchHarvestStats.mockResolvedValueOnce(nextStats);
                 await store.fetchHarvestStats(2025, 'Plant');

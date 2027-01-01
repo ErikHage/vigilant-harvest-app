@@ -133,9 +133,13 @@ export default {
     },
 
     async refreshData() {
-      await this.fetchPlants();
-      await this.fetchPlots();
-      await this.fetchPlantingsByYear(this.plantingYear);
+      // together: the store drops another year's plantings only once it's
+      // asked for this year's
+      await Promise.all([
+        this.fetchPlants(),
+        this.fetchPlots(),
+        this.fetchPlantingsByYear(this.plantingYear),
+      ]);
     },
   },
 

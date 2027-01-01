@@ -5,6 +5,7 @@ import activityTypesList from '@/api/static-data/activity-types';
 import { httpError } from '../../helpers/http-errors';
 import { lastMessage, messages } from '../../helpers/notifications';
 import { signedOnWith } from '../../helpers/sign-in';
+import { describeYearLoad } from '../../helpers/year-loads';
 
 vi.mock('@/api/activity-log-api');
 
@@ -59,6 +60,17 @@ describe('useActivityLogStore', () => {
             expect(store.activityLogEntriesLoadError).toBe('error fetching activity log entries by year');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.activityLogEntries).toEqual([entry]);
+        });
+
+        describeYearLoad({
+            useStore: useActivityLogStore,
+            load: (store, year) => store.fetchActivityLogEntriesByYear(year),
+            fetch: activityLogApi.fetchActivityLogEntriesByYear,
+            shown: store => store.activityLogEntries,
+            none: [],
+            years: [{ answer: [entry], shows: [entry] }, { answer: [{ ...entry, plantingYear: 2025 }], shows: [{ ...entry, plantingYear: 2025 }] }],
+            loadError: 'activityLogEntriesLoadError',
+            message: 'error fetching activity log entries by year',
         });
     });
 

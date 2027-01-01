@@ -3,6 +3,7 @@ import { usePlanningStore } from '@/store';
 import planningApi from '@/api/planning-api';
 import { httpError } from '../../helpers/http-errors';
 import { signedOnWith } from '../../helpers/sign-in';
+import { describeYearLoad } from '../../helpers/year-loads';
 
 vi.mock('@/api/planning-api');
 
@@ -52,6 +53,17 @@ describe('usePlanningStore', () => {
             expect(store.planningDetailsLoadError).toBe('error fetching planning details by year');
             expect(consoleError).toHaveBeenCalledWith(err);
             expect(store.planningDetails).toEqual(planningDetails);
+        });
+
+        describeYearLoad({
+            useStore: usePlanningStore,
+            load: (store, year) => store.fetchPlanningDetailsByYear(year),
+            fetch: planningApi.fetchPlanningDetailsByYear,
+            shown: store => store.planningDetails,
+            none: null,
+            years: [{ answer: planningDetails, shows: planningDetails }, { answer: { ...planningDetails, plantingYear: 2025 }, shows: { ...planningDetails, plantingYear: 2025 } }],
+            loadError: 'planningDetailsLoadError',
+            message: 'error fetching planning details by year',
         });
     });
 });

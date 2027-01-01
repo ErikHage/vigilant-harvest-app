@@ -60,6 +60,23 @@ export function createPlantingsPage(world, driver) {
             await driver.listsNoPlantingCalled(world.plantingNamed(params.planting).name);
         },
 
+        /**
+         * Holds the service's answers for all the page loads, for the next
+         * visit to it, until `checkListsNoneWhileLoading`. No parameters.
+         */
+        async holdLoads(...args) {
+            parseDslArgs(args, {});
+
+            await driver.holdLoads();
+        },
+
+        /** After `holdLoads`: the page lists no plantings. Then lets them load. No parameters. */
+        async checkListsNoneWhileLoading(...args) {
+            parseDslArgs(args, {});
+
+            await driver.listsNoneWhileLoading();
+        },
+
         /** Opens the `planting`'s details page from its row. */
         async viewPlanting(...args) {
             const params = parseDslArgs(args, { planting: planting() });

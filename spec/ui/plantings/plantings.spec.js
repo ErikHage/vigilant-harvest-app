@@ -27,6 +27,31 @@ test.describe('The plantings page', () => {
         await plantingsPage.checkPlantingFound('planting: early');
     });
 
+    // The store keeps the last list it loaded, and the page showed it, under
+    // the new year, until that year's came (#97). The drawer's links keep the
+    // store, where opening the page by its URL would empty it
+    test("lists none of the last year's while another year's load", async ({ garden, dashboardPage, plantingsPage }) => {
+        await garden.hasPlanting('planting: early', 'plant: sungold', 'year: spring', 'status: started');
+        await garden.hasPlantingYear('year: autumn');
+        await garden.hasPlanting('planting: late', 'plant: sungold', 'year: autumn', 'status: started');
+        await dashboardPage.reload();
+        await dashboardPage.checkIsShownAfterReload();
+        await dashboardPage.nav.goTo('page: plantings');
+        await plantingsPage.checkIsShown();
+        await plantingsPage.checkPlantingFound('planting: early');
+
+        await plantingsPage.nav.goTo('page: dashboard');
+        await dashboardPage.checkIsShown();
+        await dashboardPage.chooseYear('year: autumn');
+        await dashboardPage.checkYearIsChosen('year: autumn');
+        await plantingsPage.holdLoads();
+        await dashboardPage.nav.goTo('page: plantings');
+        await plantingsPage.checkIsShown();
+
+        await plantingsPage.checkListsNoneWhileLoading();
+        await plantingsPage.checkPlantingFound('planting: late');
+    });
+
     test('adds a planting to the year through its dialog', async ({ plantingsPage, plantingDetailsPage }) => {
         await plantingsPage.open();
         await plantingsPage.checkIsShown();
