@@ -22,11 +22,12 @@ describe('useCommonStore', () => {
     let store;
 
     beforeEach(() => {
+        // before the store is made, as it takes its year from the clock
+        vi.useFakeTimers({ now: new Date('2026-11-06T12:00:00') });
         localStorage.clear();
         signedOnWith('a-token');
         setActivePinia(createPinia());
         store = useCommonStore();
-        vi.useFakeTimers({ now: new Date('2026-11-06T12:00:00') });
     });
 
     afterEach(() => {
